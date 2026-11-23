@@ -2,11 +2,12 @@
 // Rodar: node --test motor.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, utimesSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, utimesSync, mkdirSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { rodarRobo, falhaAntesDeRodar, esperarRedePadrao, vigiarSeAgendado } from './motor.mjs'
-import { caminhoTrava, travar, lerRegistro } from './registro.mjs'
+import { caminhoTrava, travar, lerRegistro, registrar } from './registro.mjs'
+import { FRASE_FORA_DA_ASSINATURA } from './lib/ia.mjs'
 
 function cenario() {
   const raiz = mkdtempSync(join(tmpdir(), 'motor-'))
@@ -450,4 +451,279 @@ test('falha antes de rodar na rodada manual grava o log mas nao manda aviso: que
       assert.deepEqual(falas, [], argv.join(' '))
     } finally { rmSync(raiz, { recursive: true, force: true }) }
   }
+})
+
+test('5.75 B: com horas o motor nao roda duas vezes o mesmo horario e roda o horario seguinte', async () => {
+  const c = cenario()
+  let agora = new Date(2026, 8, 24, 8, 0)
+  const base = { ...c.base, agora: () => agora }
+  const { r, estado } = receita({ quando: { tipo: 'diario', horas: ['08:00', '14:00'] }, async rodar() { estado.rodadas++; return { relatorio: `# ${agora.getHours()}\n` } } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...base, receita: r }), { resultado: 'feito', codigo: 0 })
+    agora = new Date(2026, 8, 24, 9, 30)
+    assert.deepEqual(await rodarRobo({ ...base, receita: r }), { resultado: 'ja-rodou', codigo: 0 })
+    agora = new Date(2026, 8, 24, 14, 0)
+    assert.deepEqual(await rodarRobo({ ...base, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(estado.rodadas, 2)
+    assert.deepEqual(c.livro().map((l) => l.chave), ['robo-teste:2026-09-24@0800', 'robo-teste:2026-09-24@1400'])
+    // cada horario grava o seu relatorio, o da tarde nao apaga o da manha
+    assert.equal(readFileSync(join(c.raiz, 'relatorios', 'robo-teste-2026-09-24-0800.md'), 'utf8'), '# 8\n')
+    assert.equal(readFileSync(join(c.raiz, 'relatorios', 'robo-teste-2026-09-24-1400.md'), 'utf8'), '# 14\n')
+  } finally { c.limpar() }
+})
+
+test('5.75 B2: o relatorio da rodada perdida de ontem leva a data de ontem e nao apaga o de hoje no mesmo horario', async () => {
+  const c = cenario()
+  let agora = new Date(2026, 8, 24, 7, 0)
+  const base = { ...c.base, agora: () => agora }
+  const { r } = receita({ quando: { tipo: 'diario', horas: ['08:00', '20:00'] }, async rodar() { return { relatorio: `# ${agora.getDate()}-${agora.getHours()}\n` } } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...base, receita: r }), { resultado: 'feito', codigo: 0 })
+    agora = new Date(2026, 8, 24, 20, 0)
+    assert.deepEqual(await rodarRobo({ ...base, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.deepEqual(c.livro().map((l) => l.chave), ['robo-teste:2026-09-23@2000', 'robo-teste:2026-09-24@2000'])
+    assert.equal(readFileSync(join(c.raiz, 'relatorios', 'robo-teste-2026-09-23-2000.md'), 'utf8'), '# 24-7\n')
+    assert.equal(readFileSync(join(c.raiz, 'relatorios', 'robo-teste-2026-09-24-2000.md'), 'utf8'), '# 24-20\n')
+  } finally { c.limpar() }
+})
+
+test('5.75 B: rodada perdida de ontem a noite, rodada de manha antes do primeiro horario, fecha o horario de ontem', async () => {
+  const c = cenario()
+  const { r } = receita({ quando: { tipo: 'diario', horas: ['08:00', '20:00'] } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, agora: () => new Date(2026, 8, 24, 7, 0), receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(c.livro()[0].chave, 'robo-teste:2026-09-23@2000')
+  } finally { c.limpar() }
+})
+
+// IA do robo: o ia simulado anota cada chamada e o que o livro tinha na hora (a reserva vem antes)
+function iaFalsa(c, resposta = 'rascunho da IA') {
+  const chamadas = []
+  const ia = async (pedido, opcoes) => {
+    chamadas.push({ pedido, opcoes, livro: c.livro().map((l) => l.resultado) })
+    return resposta
+  }
+  return { chamadas, ia }
+}
+const comIa = (extra = {}) => ({ iaPorDia: 2, creditoAvulso: 'desligado', ...extra })
+
+test('5.75 C: iaPorDia 0 (ou sem ele) desliga o ctx.ia, que lanca sem chamar a IA', async () => {
+  for (const extra of [{}, { iaPorDia: 0 }]) {
+    const c = cenario()
+    const f = iaFalsa(c)
+    const erros = []
+    const { r } = receita({ ...extra, async rodar(ctx) { try { await ctx.ia('oi') } catch (e) { erros.push(e.message) } return {} } })
+    try {
+      assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'feito', codigo: 0 })
+      assert.equal(erros.length, 1)
+      assert.match(erros[0], /este robô não tem IA ligada/)
+      assert.equal(f.chamadas.length, 0)
+      assert.deepEqual(c.livro().map((l) => l.resultado), ['feito'])
+    } finally { c.limpar() }
+  }
+})
+
+test('5.75 C: ctx.ia grava a reserva no livro antes de chamar, com a chave do dia, e devolve o texto', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  let texto
+  const { r } = receita({ ...comIa(), async rodar(ctx) { texto = await ctx.ia('rascunhe a resposta'); return {} } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(texto, 'rascunho da IA')
+    assert.equal(f.chamadas.length, 1)
+    assert.equal(f.chamadas[0].pedido, 'rascunhe a resposta')
+    assert.deepEqual(f.chamadas[0].livro, ['ia-reservada'], 'a reserva tinha que estar no livro antes da chamada')
+    const reserva = c.livro()[0]
+    assert.deepEqual(Object.keys(reserva).sort(), ['chave', 'inicio', 'resultado', 'robo'])
+    assert.equal(reserva.chave, 'robo-teste:2026-09-24')
+    assert.equal(reserva.robo, 'robo-teste')
+  } finally { c.limpar() }
+})
+
+test('5.75 C: livro que nao grava a reserva nao deixa chamar a IA', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  // livro que le mas nao grava (so leitura): a contagem passa e a gravacao da reserva falha
+  const { r } = receita({ ...comIa(), async rodar(ctx) {
+    mkdirSync(join(c.raiz, 'robos'), { recursive: true }); writeFileSync(c.caminhoLivro, ''); chmodSync(c.caminhoLivro, 0o444)
+    await ctx.ia('oi'); return {}
+  } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.equal(f.chamadas.length, 0)
+  } finally { try { chmodSync(c.caminhoLivro, 0o666) } catch {} c.limpar() }
+})
+
+test('5.75 C: no teto do iaPorDia o ctx.ia lanca a frase do teto e a rodada vira o aviso de erro', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  const { r } = receita({ ...comIa(), async rodar(ctx) { for (let i = 0; i < 3; i++) await ctx.ia(`pedido ${i}`); return {} } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.equal(f.chamadas.length, 2)
+    const livro = c.livro()
+    assert.equal(livro.filter((l) => l.resultado === 'ia-reservada').length, 2)
+    assert.equal(livro.at(-1).motivo, 'o robô já usou 2 chamadas de IA de hoje')
+    assert.deepEqual(c.falas, ['O robô robo-teste já usou as chamadas de IA de hoje (2 de 2); ele volta amanhã.'])
+  } finally { c.limpar() }
+})
+
+test('5.75 C: reserva de processo que morreu (sem rodada fechada) conta no teto, e a de ontem nao', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  const { r } = receita({ ...comIa({ iaPorDia: 1 }), async rodar(ctx) { await ctx.ia('oi'); return {} } })
+  try {
+    registrar(c.caminhoLivro, { chave: 'robo-teste:2026-09-23', robo: 'robo-teste', resultado: 'ia-reservada', inicio: '2026-09-23T11:00:00.000Z' })
+    assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(f.chamadas.length, 1, 'a reserva de ontem nao conta hoje')
+  } finally { c.limpar() }
+  const d = cenario()
+  const g = iaFalsa(d)
+  try {
+    registrar(d.caminhoLivro, { chave: 'robo-teste:2026-09-24', robo: 'robo-teste', resultado: 'ia-reservada', inicio: '2026-09-24T11:00:00.000Z' })
+    assert.deepEqual(await rodarRobo({ ...d.base, ia: g.ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.equal(g.chamadas.length, 0)
+    assert.equal(d.livro().at(-1).motivo, 'o robô já usou 1 chamada de IA de hoje')
+  } finally { d.limpar() }
+})
+
+test('5.75 C: ia-reservada nao fecha o dia: rodada que morre depois da reserva roda de novo', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  let vez = 0
+  const { r } = receita({ ...comIa(), async rodar(ctx) { vez++; await ctx.ia('oi'); if (vez === 1) throw new Error('caiu depois da IA'); return {} } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(vez, 2)
+    assert.deepEqual(c.livro().map((l) => l.resultado), ['ia-reservada', 'falhou', 'ia-reservada', 'feito'])
+  } finally { c.limpar() }
+})
+
+test('5.75 C: com horas a reserva usa a chave do dia, sem o @HHMM, e o teto vale pro dia inteiro', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  let agora = new Date(2026, 8, 24, 8, 0)
+  const { r } = receita({ ...comIa({ iaPorDia: 1 }), quando: { tipo: 'diario', horas: ['08:00', '14:00'] }, async rodar(ctx) { await ctx.ia('oi'); return {} } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, agora: () => agora, ia: f.ia, receita: r }), { resultado: 'feito', codigo: 0 })
+    agora = new Date(2026, 8, 24, 14, 0)
+    assert.deepEqual(await rodarRobo({ ...c.base, agora: () => agora, ia: f.ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.equal(f.chamadas.length, 1)
+    const livro = c.livro()
+    assert.equal(livro[0].chave, 'robo-teste:2026-09-24')
+    assert.equal(livro[0].resultado, 'ia-reservada')
+    assert.equal(livro[1].chave, 'robo-teste:2026-09-24@0800')
+  } finally { c.limpar() }
+})
+
+test('5.75 C2: no --teste a reserva vai pro livro (so ela) e conta no teto: o teste nao fura o iaPorDia', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  const telas = []
+  const { r } = receita({ ...comIa({ iaPorDia: 1 }), async rodar(ctx) { await ctx.ia('oi'); return { avisos: ['rascunho'] } } })
+  const teste = { argv: ['node', 'motor.mjs', '--teste'], naTela: (t) => telas.push(t) }
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, ...teste, ia: f.ia, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(f.chamadas.length, 1)
+    assert.deepEqual(f.chamadas[0].livro, ['ia-reservada'], 'a reserva do teste entra antes da chamada')
+    assert.deepEqual(c.livro().map((l) => [l.resultado, l.chave, l.teste]), [['ia-reservada', 'robo-teste:2026-09-24', true]], 'o resto do teste nao grava')
+    // segundo teste no mesmo dia: para no teto, sem chamar, com o aviso do teto
+    assert.deepEqual(await rodarRobo({ ...c.base, ...teste, ia: f.ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.equal(f.chamadas.length, 1)
+    assert.equal(telas.at(-1), 'O robô robo-teste já usou as chamadas de IA de hoje (1 de 1); ele volta amanhã.')
+    // e a rodada de verdade do dia tambem: a cota que o teste gastou conta
+    assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.equal(f.chamadas.length, 1)
+    assert.equal(c.livro().at(-1).motivo, 'o robô já usou 1 chamada de IA de hoje')
+  } finally { c.limpar() }
+})
+
+test('5.75 C2: aviso do teto e o especifico, sem "deu erro e parou", com plural certo', async () => {
+  for (const [n, frase] of [[1, '1 chamada'], [3, '3 chamadas']]) {
+    const c = cenario()
+    const f = iaFalsa(c)
+    const { r } = receita({ ...comIa({ iaPorDia: n }), async rodar(ctx) { for (let i = 0; i <= n; i++) await ctx.ia('oi'); return { avisos: ['nao sai'] } } })
+    try {
+      assert.deepEqual(await rodarRobo({ ...c.base, ia: f.ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+      assert.equal(f.chamadas.length, n)
+      assert.deepEqual(c.falas, [`O robô robo-teste já usou as chamadas de IA de hoje (${n} de ${n}); ele volta amanhã.`])
+      assert.equal(c.falas.join('').includes('deu erro e parou'), false)
+      assert.equal(c.livro().at(-1).motivo, `o robô já usou ${frase} de IA de hoje`)
+    } finally { c.limpar() }
+  }
+})
+
+test('5.75 C2: a reserva usa o dia da chamada: rodada que passa da meia-noite gasta do dia novo', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  let agora = new Date(2026, 8, 24, 23, 59)
+  const { r } = receita({ ...comIa({ iaPorDia: 1 }), async rodar(ctx) { agora = new Date(2026, 8, 25, 0, 1); await ctx.ia('oi'); return {} } })
+  try {
+    // o dia 24 ja tinha gasto a cota: a chamada das 00:01 e do dia 25 e passa
+    registrar(c.caminhoLivro, { chave: 'robo-teste:2026-09-24', robo: 'robo-teste', resultado: 'ia-reservada', inicio: '2026-09-24T11:00:00.000Z' })
+    assert.deepEqual(await rodarRobo({ ...c.base, agora: () => agora, ia: f.ia, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(f.chamadas.length, 1)
+    const livro = c.livro()
+    assert.equal(livro[1].resultado, 'ia-reservada')
+    assert.equal(livro[1].chave, 'robo-teste:2026-09-25')
+    assert.equal(livro.at(-1).chave, 'robo-teste:2026-09-24', 'a rodada segue com a chave do dia em que comecou')
+  } finally { c.limpar() }
+})
+
+test('5.75 C: a chamada da IA leva o que sobra do prazo da rodada, com folga antes do cao de guarda', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  const { r } = receita({ ...comIa(), async rodar(ctx) { await ctx.ia('oi'); return {} } })
+  try {
+    await rodarRobo({ ...c.base, ia: f.ia, receita: r })
+    const ms = f.chamadas[0].opcoes.prazoMs
+    assert.ok(ms > 0 && ms <= 5 * 60_000 - 10_000, `prazo da IA ${ms}`)
+    assert.ok(ms > 5 * 60_000 - 20_000, `prazo da IA ${ms} comeu demais`)
+  } finally { c.limpar() }
+})
+
+test('5.75 C: depois do cao de guarda o ctx.ia nao chama mais', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  let seguir
+  const erros = []
+  const { r } = receita({ ...comIa(), async rodar(ctx) { await new Promise((res) => { seguir = res }); try { await ctx.ia('oi') } catch (e) { erros.push(e.message) } return {} } })
+  try {
+    const p = rodarRobo({ ...c.base, ia: f.ia, receita: r })
+    await new Promise((res) => setImmediate(res))
+    await c.armados[0].aoEstourar()
+    seguir()
+    await p
+    assert.equal(f.chamadas.length, 0)
+    assert.match(erros[0], /passou do prazo/)
+  } finally { c.limpar() }
+})
+
+test('5.75 C: IA fora da assinatura vira aviso com a frase do login, e a rodada fecha falhou', async () => {
+  const c = cenario()
+  const ia = async () => { throw Object.assign(new Error(FRASE_FORA_DA_ASSINATURA), { foraDaAssinatura: true }) }
+  const { r } = receita({ ...comIa(), async rodar(ctx) { await ctx.ia('oi'); return {} } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.deepEqual(c.falas, [`O robô robo-teste parou: ${FRASE_FORA_DA_ASSINATURA}.`])
+    assert.equal(c.livro().at(-1).motivo, FRASE_FORA_DA_ASSINATURA)
+  } finally { c.limpar() }
+})
+
+test('5.75 C: a chave do .env do projeto nunca vai pro ctx.ia nem aparece no livro ou no aviso', async () => {
+  const c = cenario()
+  const f = iaFalsa(c)
+  const isca = 'isca-' + 'motor-' + Date.now()
+  const env = { ANTHROPIC_API_KEY: isca, ANTHROPIC_AUTH_TOKEN: isca, CLAUDE_CODE_USE_BEDROCK: isca, CLAUDE_CODE_USE_VERTEX: isca }
+  const { r } = receita({ ...comIa(), async rodar(ctx) { return { avisos: [await ctx.ia('oi')] } } })
+  try {
+    await rodarRobo({ ...c.base, env, ia: f.ia, receita: r })
+    assert.equal(f.chamadas.length, 1)
+    assert.equal(JSON.stringify(f.chamadas[0].opcoes).includes(isca), false)
+    assert.deepEqual(Object.keys(f.chamadas[0].opcoes), ['prazoMs'])
+    assert.equal(readFileSync(c.caminhoLivro, 'utf8').includes(isca), false)
+    assert.equal(c.falas.join('\n').includes(isca), false)
+  } finally { c.limpar() }
 })

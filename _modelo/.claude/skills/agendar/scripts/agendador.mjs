@@ -17,13 +17,13 @@ import { writeFileSync, mkdirSync, unlinkSync, existsSync, readdirSync, realpath
 import { fileURLToPath } from 'node:url'
 import { RAIZ } from './lib/raiz.mjs'
 import { carregarReceita } from './receita.mjs'
-import { lerRegistro, registrar, chaveDa, dataLocal } from './registro.mjs'
+import { lerRegistro, registrar, chaveDa, dataLocal, RESERVA_IA } from './registro.mjs'
 import { MINUTOS_BOOT } from './motor.mjs'
 
 const MOTOR = join(dirname(fileURLToPath(import.meta.url)), 'motor.mjs')
 const DIAS_WINDOWS = { dom: 'Sunday', seg: 'Monday', ter: 'Tuesday', qua: 'Wednesday', qui: 'Thursday', sex: 'Friday', sab: 'Saturday' }
 const DIAS_LAUNCHD = { dom: 0, seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6 }
-const FOLGA_MIN = 5
+export const FOLGA_MIN = 5
 const FS_PADRAO = { writeFileSync, mkdirSync, unlinkSync, existsSync, readdirSync }
 
 const limpar = (s) => String(s).replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
@@ -45,9 +45,13 @@ export function rotuloMac(raiz, nome) {
 }
 
 export function scriptWindows({ tarefa, node, motor, receita, raiz, quando, prazoMinutos }) {
-  const gatilho = quando.tipo === 'semanal'
-    ? `New-ScheduledTaskTrigger -Weekly -DaysOfWeek ${DIAS_WINDOWS[quando.dia]} -At ${aspasPs(quando.hora)}`
-    : `New-ScheduledTaskTrigger -Daily -At ${aspasPs(quando.hora)}`
+  const um = (hora) => (quando.tipo === 'semanal'
+    ? `New-ScheduledTaskTrigger -Weekly -DaysOfWeek ${DIAS_WINDOWS[quando.dia]} -At ${aspasPs(hora)}`
+    : `New-ScheduledTaskTrigger -Daily -At ${aspasPs(hora)}`)
+  // varios horarios: um gatilho por horario, todos juntos no -Trigger da mesma tarefa
+  const gatilho = Array.isArray(quando.horas)
+    ? `@(${quando.horas.map((h) => `(${um(h)})`).join(', ')})`
+    : um(quando.hora)
   // conhost --headless roda o node sem abrir janela; chamando o node direto, cada rodada
   // abria a janela preta na cara do usuario.
   const argumento = `--headless "${node}" "${motor}" "${receita}" --agendado`
@@ -61,8 +65,15 @@ export function scriptWindows({ tarefa, node, motor, receita, raiz, quando, praz
 }
 
 export function plistMac({ rotulo, node, motor, receita, raiz, quando, nome }) {
-  const [h, m] = quando.hora.split(':').map(Number)
-  const dia = quando.tipo === 'semanal' ? `\n    <key>Weekday</key><integer>${DIAS_LAUNCHD[quando.dia]}</integer>` : ''
+  const intervalo = (hora, recuo) => {
+    const [h, m] = hora.split(':').map(Number)
+    const dia = quando.tipo === 'semanal' ? `\n${recuo}  <key>Weekday</key><integer>${DIAS_LAUNCHD[quando.dia]}</integer>` : ''
+    return `${recuo}<dict>\n${recuo}  <key>Hour</key><integer>${h}</integer>\n${recuo}  <key>Minute</key><integer>${m}</integer>${dia}\n${recuo}</dict>`
+  }
+  // varios horarios: o launchd aceita uma lista de dicionarios no StartCalendarInterval
+  const calendario = Array.isArray(quando.horas)
+    ? `  <array>\n${quando.horas.map((h) => intervalo(h, '    ')).join('\n')}\n  </array>`
+    : intervalo(quando.hora, '  ')
   const log = posix.join(raiz, 'robos', `${nome}.log`)
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -78,10 +89,7 @@ export function plistMac({ rotulo, node, motor, receita, raiz, quando, nome }) {
   </array>
   <key>WorkingDirectory</key><string>${xml(raiz)}</string>
   <key>StartCalendarInterval</key>
-  <dict>
-    <key>Hour</key><integer>${h}</integer>
-    <key>Minute</key><integer>${m}</integer>${dia}
-  </dict>
+${calendario}
   <key>StandardOutPath</key><string>${xml(log)}</string>
   <key>StandardErrorPath</key><string>${xml(log)}</string>
 </dict>
@@ -221,10 +229,15 @@ export async function listarRobos(deps) {
   })
 }
 
-const MARCAS_DO_AGENDADOR = ['agendado', 'removido']
+// a reserva de IA do robo tambem vai pro livro e tambem nao e rodada
+const MARCAS_DO_AGENDADOR = ['agendado', 'removido', RESERVA_IA]
 const RODADAS = ['feito', 'pulou:acesso', 'falhou']
 const linhasDo = (linhas, nome) => linhas.filter((l) => l.robo === nome)
-const dataDa = (linha) => linha.chave.split(':')[1]
+// a data sao os 10 caracteres logo depois do primeiro ':', com ou sem o @HHMM no fim
+export const dataDa = (linha) => {
+  const i = linha.chave.indexOf(':')
+  return linha.chave.slice(i + 1, i + 11)
+}
 
 const DIA_MS = 24 * 60 * 60_000
 const diasEntre = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DIA_MS)

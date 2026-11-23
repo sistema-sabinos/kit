@@ -5,7 +5,9 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { nomeTarefa, rotuloMac, scriptWindows, plistMac, registrarRobo, removerRobo, listarRobos, robosAtrasados } from './agendador.mjs'
+import { nomeTarefa, rotuloMac, scriptWindows, plistMac, registrarRobo, removerRobo, listarRobos, robosAtrasados, dataDa, FOLGA_MIN } from './agendador.mjs'
+import { MINUTOS_BOOT } from './motor.mjs'
+import { FOLGA_DO_AGENDADOR_MIN } from './receita.mjs'
 import { registrar, lerRegistro } from './registro.mjs'
 
 const AGORA = () => new Date(2026, 8, 24, 9, 0)
@@ -27,6 +29,12 @@ function executor(respostas = []) {
 }
 
 const BASE = { node: '/usr/local/bin/node', motor: '/m/motor.mjs', quando: { tipo: 'diario', hora: '08:00' }, prazoMinutos: 10 }
+
+test('5.75 C2: a folga que a receita soma ao prazo e a mesma do limite do agendador (boot do motor + margem)', () => {
+  assert.equal(FOLGA_DO_AGENDADOR_MIN, MINUTOS_BOOT + FOLGA_MIN)
+  const s = scriptWindows({ ...BASE, prazoMinutos: 7, tarefa: 't', receita: '/r.mjs', raiz: '/p' })
+  assert.ok(s.includes(`-ExecutionTimeLimit (New-TimeSpan -Minutes ${7 + FOLGA_DO_AGENDADOR_MIN})`), s)
+})
 
 test('nome da tarefa e rotulo do Mac limpam espaco e apostrofo da pasta do projeto', () => {
   assert.equal(nomeTarefa("/home/x/Loja da Ana's", 'estoque'), 'SabinOS-Loja-da-Ana-s--estoque')
@@ -303,4 +311,76 @@ test('listar no Windows nao confunde o projeto Loja com o projeto Loja-Nova grac
 test('listar no Windows lanca erro quando o proprio comando de leitura falha', async () => {
   const ex = executor([{ status: 1, stdout: '', stderr: 'falha geral do powershell' }])
   await assert.rejects(listarRobos({ raiz: '/home/Loja', plataforma: 'win32', executar: ex.executar }), /nao consegui ler o agendador do Windows: falha geral do powershell/)
+})
+
+test('5.75 B: script do Windows com horas traz um gatilho por horario, juntos no -Trigger', () => {
+  const s = scriptWindows({ ...BASE, quando: { tipo: 'diario', horas: ['08:00', '14:00', '20:00'] }, tarefa: 't', receita: '/r.mjs', raiz: '/p' })
+  assert.ok(s.includes("$gatilho = @((New-ScheduledTaskTrigger -Daily -At '08:00'), (New-ScheduledTaskTrigger -Daily -At '14:00'), (New-ScheduledTaskTrigger -Daily -At '20:00'))"), s)
+  assert.ok(s.includes('-Trigger $gatilho'), s)
+  const w = scriptWindows({ ...BASE, quando: { tipo: 'semanal', dia: 'sex', horas: ['09:00', '18:00'] }, tarefa: 't', receita: '/r.mjs', raiz: '/p' })
+  assert.ok(w.includes("@((New-ScheduledTaskTrigger -Weekly -DaysOfWeek Friday -At '09:00'), (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Friday -At '18:00'))"), w)
+  // receita so com hora: o gatilho de sempre, sem lista
+  const um = scriptWindows({ ...BASE, tarefa: 't', receita: '/r.mjs', raiz: '/p' })
+  assert.ok(um.includes("$gatilho = New-ScheduledTaskTrigger -Daily -At '08:00'"), um)
+})
+
+test('5.75 B: plist do Mac com horas vira array de dict no StartCalendarInterval', () => {
+  const p = plistMac({ ...BASE, rotulo: 'r', nome: 'estoque', receita: '/r.mjs', raiz: '/p', quando: { tipo: 'semanal', dia: 'seg', horas: ['08:00', '14:30'] } })
+  assert.ok(p.includes('<key>StartCalendarInterval</key>\n  <array>\n    <dict>\n      <key>Hour</key><integer>8</integer>\n      <key>Minute</key><integer>0</integer>\n      <key>Weekday</key><integer>1</integer>\n    </dict>\n    <dict>\n      <key>Hour</key><integer>14</integer>\n      <key>Minute</key><integer>30</integer>\n      <key>Weekday</key><integer>1</integer>\n    </dict>\n  </array>\n  <key>StandardOutPath</key>'), p)
+  const um = plistMac({ ...BASE, rotulo: 'r', nome: 'estoque', receita: '/r.mjs', raiz: '/p' })
+  assert.ok(um.includes('<key>StartCalendarInterval</key>\n  <dict>\n    <key>Hour</key><integer>8</integer>\n    <key>Minute</key><integer>0</integer>\n  </dict>'), um)
+  assert.equal(um.includes('<array>\n    <dict>\n      <key>Hour'), false)
+})
+
+test('5.75 B: dataDa le a data da chave velha e da chave com @HHMM', () => {
+  assert.equal(dataDa({ chave: 'estoque:2026-09-24' }), '2026-09-24')
+  assert.equal(dataDa({ chave: 'estoque:2026-09-24@1400' }), '2026-09-24')
+})
+
+test('5.75 B: atrasados conta por dia na receita de varios horarios', async () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'agendador-'))
+  const pasta = join(raiz, 'robos')
+  const livro = join(pasta, 'execucoes.jsonl')
+  const horas = { tipo: 'diario', horas: ['08:00', '20:00'] }
+  try {
+    mkdirSync(pasta)
+    for (const nome of ['em-dia', 'atrasado']) writeFileSync(join(pasta, `${nome}.mjs`), receitaTexto(nome, horas))
+    registrar(livro, { chave: 'em-dia:2026-09-23@2000', robo: 'em-dia', resultado: 'feito' })
+    registrar(livro, { chave: 'atrasado:2026-09-22@0800', robo: 'atrasado', resultado: 'feito' })
+    const lista = await robosAtrasados({ raiz, agora: new Date(2026, 8, 24, 9, 0) })
+    assert.deepEqual(lista, [{ nome: 'atrasado', desde: '2026-09-22' }])
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('5.75 C: a reserva de IA nao conta como rodada no atrasados', async () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'agendador-'))
+  const pasta = join(raiz, 'robos')
+  const livro = join(pasta, 'execucoes.jsonl')
+  try {
+    mkdirSync(pasta)
+    writeFileSync(join(pasta, 'com-ia.mjs'), receitaTexto('com-ia', { tipo: 'diario', hora: '08:00' }))
+    registrar(livro, { chave: 'com-ia:2026-09-20', robo: 'com-ia', resultado: 'agendado' })
+    // so reserva de IA nos dias seguintes (processo que morreu depois de chamar): nao e rodada
+    registrar(livro, { chave: 'com-ia:2026-09-23', robo: 'com-ia', resultado: 'ia-reservada' })
+    registrar(livro, { chave: 'com-ia:2026-09-24', robo: 'com-ia', resultado: 'ia-reservada' })
+    const lista = await robosAtrasados({ raiz, agora: new Date(2026, 8, 24, 9, 0) })
+    assert.deepEqual(lista, [{ nome: 'com-ia', desde: '2026-09-20', nuncaRodou: true }])
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('5.75 C: o listar mostra a ultima rodada, nunca a reserva de IA', async () => {
+  const pj = projeto()
+  const prefixo = nomeTarefa(pj.raiz, '')
+  const ex = executor([{ status: 0, stdout: `${prefixo}estoque\r\n${prefixo}vendas\r\n`, stderr: '' }])
+  try {
+    const livro = join(pj.raiz, 'robos', 'execucoes.jsonl')
+    registrar(livro, { chave: 'estoque:2026-09-24', robo: 'estoque', resultado: 'feito' })
+    registrar(livro, { chave: 'estoque:2026-09-25', robo: 'estoque', resultado: 'ia-reservada' })
+    registrar(livro, { chave: 'vendas:2026-09-24', robo: 'vendas', resultado: 'ia-reservada' })
+    const lista = await listarRobos({ raiz: pj.raiz, plataforma: 'win32', executar: ex.executar })
+    assert.equal(lista.length, 2)
+    assert.equal(lista[0].ultima.resultado, 'feito')
+    assert.equal(lista[0].ultima.chave, 'estoque:2026-09-24')
+    assert.equal(lista[1].ultima, null)
+  } finally { pj.limpar() }
 })

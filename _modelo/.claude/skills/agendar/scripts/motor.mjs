@@ -19,7 +19,8 @@ import { esperarSeBootRecente } from './lib/boot-guard.mjs'
 import { armarCaoDeGuarda } from './lib/watchdog.mjs'
 import { fetchComTimeout } from './lib/fetch-timeout.mjs'
 import { avisar as avisarTelegram } from './avisar.mjs'
-import { dataLocal, chaveDa, jaRodou, registrar, caminhoTrava, travar } from './registro.mjs'
+import { dataLocal, chaveDa, chaveDaRodada, jaRodou, registrar, caminhoTrava, travar, RESERVA_IA, reservasDeIa } from './registro.mjs'
+import { chamarIa } from './lib/ia.mjs'
 import { validarReceita, carregarReceita } from './receita.mjs'
 import { vigiarPai } from './vigia.mjs'
 
@@ -27,6 +28,9 @@ export const MINUTOS_BOOT = 10
 // Mais longo que o timeout do fetch em avisar.mjs (PRAZO_MS = 15s): um envio que falha
 // ainda tem tempo de cair no arquivo de pendentes antes de o cao de guarda matar o processo.
 export const PRAZO_AVISO_MS = 20_000
+// A chamada da IA para antes do cao de guarda: o claude -p filho morre pela mao da propria
+// rodada, e nao fica orfao quando o cao derruba o processo.
+export const FOLGA_IA_MS = 10_000
 
 // Notebook que acorda pra rodada perdida pode levar um tempo pra pegar o Wi-Fi. Sem esperar,
 // o conferirAcesso da receita veria "sem rede" e o dia fecharia como acesso caido, errado.
@@ -82,6 +86,7 @@ export async function rodarRobo({
   armar = armarCaoDeGuarda,
   pastaTrava,
   naTela = (texto) => console.log(texto),
+  ia = chamarIa,
 }) {
   validarReceita(receita)
   const nome = receita.nome
@@ -97,7 +102,7 @@ export async function rodarRobo({
 
   const inicio = agora()
   const data = dataLocal(inicio)
-  const chave = chaveDa(nome, data)
+  const chave = chaveDaRodada(nome, receita.quando, inicio)
   const livro = join(raiz, 'robos', 'execucoes.jsonl')
   const anotar = (resultado, motivo) => {
     if (teste) return
@@ -137,6 +142,7 @@ export async function rodarRobo({
   const anotarPrincipalSeguro = (resultado, motivo) => { if (!encerrado) anotarSeguro(resultado, motivo) }
   const falarPrincipal = (texto) => (encerrado ? Promise.resolve({ entregue: true }) : falar(texto))
 
+  const fimDoPrazo = Date.now() + prazoMs
   const cao = armar({
     ms: prazoMs,
     nome,
@@ -149,8 +155,28 @@ export async function rodarRobo({
     },
   })
 
+  // IA do robo (lib/ia.mjs): teto do dia contado pelas reservas do livro, gravadas ANTES de
+  // abrir o claude -p. A chamada do --teste gasta cota de verdade: a reserva dele vai pro livro
+  // tambem (so ela; o resto do teste segue sem gravar) e conta no teto do dia.
+  const iaPorDia = receita.iaPorDia ?? 0
+  const pedirIa = async (pedido) => {
+    if (!iaPorDia) throw new Error('este robô não tem IA ligada (iaPorDia na receita)')
+    if (encerrado) throw new Error(`o robô ${nome} passou do prazo e não chama mais a IA nesta rodada`)
+    // o dia da chamada, nao o do inicio da rodada: rodada que passa da meia-noite gasta do dia novo
+    const chaveDoDia = chaveDa(nome, dataLocal(agora()))
+    if (reservasDeIa(livro, chaveDoDia) >= iaPorDia) {
+      throw Object.assign(new Error(`o robô já usou ${iaPorDia === 1 ? '1 chamada' : `${iaPorDia} chamadas`} de IA de hoje`), { tetoDeIa: true })
+    }
+    const resta = fimDoPrazo - Date.now() - FOLGA_IA_MS
+    if (resta <= 0) throw new Error(`o robô ${nome} ficou sem prazo pra chamar a IA nesta rodada`)
+    const reserva = { chave: chaveDoDia, robo: nome, resultado: RESERVA_IA, inicio: agora().toISOString() }
+    if (teste) reserva.teste = true
+    registrar(livro, reserva)
+    return ia(pedido, { prazoMs: resta })
+  }
+
   try {
-    const ctx = { raiz, data, env, teste, fetch: fetchComTimeout }
+    const ctx = { raiz, data, env, teste, fetch: fetchComTimeout, ia: pedirIa }
     const acesso = await receita.conferirAcesso(ctx)
     // O cao pode ter estourado enquanto isso esperava: a trava ja foi solta la, entao daqui
     // pra frente nao da mais pra confiar nela, e rodar() nao pode comecar (uma disparada
@@ -167,8 +193,12 @@ export async function rodarRobo({
     const avisos = Array.isArray(saida.avisos) ? saida.avisos.filter((a) => typeof a === 'string' && a.trim()) : []
     if (!encerrado && typeof saida.relatorio === 'string' && saida.relatorio.trim()) {
       mkdirSync(join(raiz, 'relatorios'), { recursive: true })
-      // o relatorio do teste vai num arquivo proprio pra nao apagar o da rodada de verdade
-      writeFileSync(join(raiz, 'relatorios', `${nome}-${data}${teste ? '-teste' : ''}.md`), saida.relatorio)
+      // o relatorio do teste vai num arquivo proprio pra nao apagar o da rodada de verdade; na
+      // receita de varios horarios, cada horario tem o seu, com a data e a hora da propria chave: a
+      // rodada perdida de ontem as 20h, rodada hoje cedo, e de ontem e nao apaga a de hoje as 20h
+      // (Codex comum do bloco B e C)
+      const doHorario = chave.includes('@') ? chave.slice(nome.length + 1).replace('@', '-') : data
+      writeFileSync(join(raiz, 'relatorios', `${nome}-${doHorario}${teste ? '-teste' : ''}.md`), saida.relatorio)
     }
     if (avisos.length) await falarPrincipal(`${teste ? '[teste] ' : ''}${nome}:\n${avisos.join('\n')}`)
     else if (teste) await falarPrincipal(`[teste] ${nome}: rodou e não achou nada pra avisar.`)
@@ -177,7 +207,15 @@ export async function rodarRobo({
     return { resultado: 'feito', codigo: 0 }
   } catch (e) {
     anotarPrincipalSeguro('falhou', String(e?.message || e))
-    await falarPrincipal(`O robô ${nome} deu erro e parou. Abra o projeto e peça pra olhar o robos/execucoes.jsonl.`).catch(() => {})
+    // IA fora da assinatura: o aviso diz o motivo, porque o conserto e no login, nao na receita.
+    // Teto da IA: nao e erro da receita, e o limite do dia; os avisos que a rodada juntava antes
+    // nao saem (o rodar lancou antes de devolver), so este.
+    const aviso = e?.foraDaAssinatura
+      ? `O robô ${nome} parou: ${e.message}.`
+      : e?.tetoDeIa
+        ? `O robô ${nome} já usou as chamadas de IA de hoje (${iaPorDia} de ${iaPorDia}); ele volta amanhã.`
+        : `O robô ${nome} deu erro e parou. Abra o projeto e peça pra olhar o robos/execucoes.jsonl.`
+    await falarPrincipal(aviso).catch(() => {})
     return { resultado: 'falhou', codigo: 1 }
   } finally {
     cao.desarmar()

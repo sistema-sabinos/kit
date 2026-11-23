@@ -25,6 +25,13 @@
   "tipo", "semelhante" ou "igual a" (Mercado Livre, conferido em 2026-10-12).
   Nunca dar a entender que é distribuidor ou loja oficial sem autorização da
   marca.
+- **Modelo na ficha** (busca de 2026-11-19 sem regra oficial do Mercado
+  Livre sobre isso; é prática testada de vendedor). Produto com modelo de
+  fábrica leva o modelo real. Produto sem modelo de fábrica (genérico,
+  dropshipping, kit de itens sem marca) leva no Modelo uma busca que o
+  comprador faria e que o título não cobre, tipo título "Moedor de Café
+  Elétrico" e Modelo "Triturador de Grãos". Nunca a marca de outro fabricante
+  no Modelo.
 - **Título com até 60 caracteres** (conferido em 2026-09-24). O que não
   coube vai pra descrição, que também ranqueia.
 - **Campos do Bling que chegam no anúncio** (conferido em 2026-09-24). A

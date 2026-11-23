@@ -123,7 +123,7 @@ Pra cada um, responder sempre as mesmas 4 coisas: **o que te deixa fazer**, **é
 
 ### 7. Tarefa que roda sozinha e aviso no celular
 
-Quem quer que uma tarefa rode sozinha no horário marcado (o relatório da semana toda segunda, a checagem dos anúncios todo dia) e que o resultado chegue no celular usa o `/agendar`: um robô agendado pelo próprio Windows ou Mac, avisando no Telegram (ou, sem ele, num recado no projeto), sem custo. O gate humano fica na hora de agendar: antes de ligar, você fica sabendo o que ele executa e quanto gasta por rodada e por mês, e o seu "pode ir" ali vale pra toda execução (a regra do `/agendar`).
+Quem quer que uma tarefa rode sozinha no horário marcado (o relatório da semana toda segunda, a checagem dos anúncios todo dia) e que o resultado chegue no celular usa o `/agendar`: um robô agendado pelo próprio Windows ou Mac, avisando no Telegram (ou, sem ele, num recado no projeto). Robô que pede texto à IA usa a cota do seu plano do Claude, a mesma da conversa, e o `/agendar` pergunta antes se o crédito avulso da conta está desligado. O gate humano fica na hora de agendar: antes de ligar, você fica sabendo o que ele executa e quanto gasta por rodada e por mês, e o seu "pode ir" ali vale pra toda execução (a regra do `/agendar`).
 
 ### 8. Mercado Livre e Bling (pra quem instalou o pacote de marketplace)
 
