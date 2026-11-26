@@ -1,5 +1,5 @@
 {
- "versao": "5.61",
+ "versao": "5.62",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -102,8 +102,10 @@
    "1a5cac3833e96dca": "5.48",
    "25130c1222651fe1": "5.11",
    "3800300bd226095a": "5.53",
+   "438d5cc791a7f12d": "5.62",
    "5c9f23b0ee26c871": "5.41",
    "7279a4d3dc0f4e34": "5.60",
+   "788e0deb6119d03d": "5.62",
    "a207d0ca0847e383": "anterior-5.41",
    "a50d4bbc6d7e3829": "5.42",
    "ac4ccca8f230e2f3": "anterior-5.42",
@@ -160,11 +162,14 @@
    "9dedbceac251ce65": "anterior-5.31",
    "a44a1b8e5f4d1725": "5.41",
    "b38feb2e3505bcfd": "5.42",
+   "b9ea19a85eec189e": "5.62",
+   "cfb55a73f2e9ceae": "5.62",
    "dc6645080c92f7ba": "5.27",
    "fa1419833a314eb9": "anterior-5.25"
   },
   ".claude/hooks/barrar-perigoso.mjs": {
    "03e19e75385b235d": "anterior-5.18",
+   "049b990106f8a4f3": "5.62",
    "04fba520a25b91bb": "anterior-5.25",
    "075a92a6568455fe": "5.41",
    "08efd5a088d7ae21": "anterior-5.25",
@@ -172,6 +177,7 @@
    "0a8cc8afdc7accf5": "anterior-5.41",
    "0b5dfb2374e89b5e": "anterior-5.2",
    "0c4453f6478b0c32": "anterior-5.42",
+   "11f4e786f31060ad": "5.62",
    "13fdd42c8935dfa6": "anterior-5.41",
    "1562595618caeaad": "anterior-5.42",
    "1860d44e7f07bf1a": "anterior-5.42",
@@ -186,6 +192,7 @@
    "347cdcd8331a58bb": "anterior-5.25",
    "4c8ed1cd92061a29": "anterior-5.25",
    "5c10d1994106faa7": "anterior-3.4",
+   "5d55513f2669187e": "5.62",
    "5ffd8508c7dd0570": "5.34",
    "674ef4ee189695e7": "anterior-5.16",
    "69abaccc92f8f447": "anterior-3.4",
@@ -200,6 +207,7 @@
    "7e2f5249847a016e": "anterior-5.14",
    "7f20430b4e1d91df": "anterior-5.42",
    "7f49bdedf01aa4cb": "anterior-5.25",
+   "7fa6dec3ea3dac77": "5.62",
    "80c28918c3dbcf24": "anterior-3.4",
    "81247075fa4314c9": "anterior-5.42",
    "85f36e068692ed3c": "5.37",
@@ -212,6 +220,7 @@
    "92b524d2230c73d0": "5.20",
    "97d787854e560346": "anterior-3.4",
    "98ee8f4fb87b51f2": "anterior-5.41",
+   "993bd6aa36a2e7ba": "5.62",
    "9ac027150d098274": "5.14",
    "9ce2505b107785e8": "anterior-5.25",
    "a04e48ec15d76695": "anterior-5.20",
@@ -229,6 +238,7 @@
    "c18cb4d20ca7ec60": "anterior-3.4",
    "c756f0bfcb7c93e2": "anterior-5.17",
    "c7f4b1d8fb0c6b55": "anterior-5.41",
+   "c85a3b317a1dceda": "5.62",
    "cde3337045e2b22b": "anterior-5.25",
    "ce7f522a92c43398": "anterior-5.37",
    "ce8c301e96d76591": "5.35",
@@ -240,12 +250,24 @@
    "dc7b2245bb529b80": "5.16",
    "de1e65f3a11c5190": "anterior-5.34",
    "e01b1eb119cc7801": "anterior-3.4",
+   "e3706b84032f8fc7": "5.62",
    "e5f2500bb71cc44b": "5.42",
    "e9ec13b55be20c51": "anterior-5.41",
    "eeafddc6716393dc": "anterior-5.25",
    "f1368f1bb0300b93": "anterior-5.35"
   },
+  ".claude/hooks/lib/claude-filho.mjs": {
+   "d4d4641214672c2d": "5.62"
+  },
+  ".claude/hooks/lib/fiscal-ia.mjs": {
+   "5cab40bcdd6f2264": "5.62",
+   "84e7a3b0761e9f05": "5.62",
+   "db4f2059eea8466d": "5.62",
+   "df2f3ce3e56e0afa": "5.62",
+   "f13388272381efb8": "5.62"
+  },
   ".claude/settings.json": {
+   "2d552cd708cc109b": "5.62",
    "388f86e186bd40a6": "5.28",
    "41d9cd645c4ce95f": "anterior-3.0",
    "48f7184c1a3c84e9": "3.4",
@@ -272,9 +294,9 @@
    "45894983c58e5aab": "anterior-5.41",
    "4c10e977e5c3cc50": "5.26",
    "5c2b406782b75d73": "anterior-3.7",
-   "8ea9a7822d373a2d": "5.61",
+   "8ea9a7822d373a2d": "anterior-5.61",
    "aadd8d45a14f5b4b": "4.3",
-   "ba71f03e34bbbac5": "5.61",
+   "ba71f03e34bbbac5": "anterior-5.61",
    "bf55fdb1c7c3c251": "5.61",
    "f36add9b42324990": "3.7",
    "fee1a7f33d1d580b": "5.30"
@@ -282,11 +304,11 @@
   ".claude/skills/agendar/scripts/agendador.mjs": {
    "29e54bc4034e92fe": "anterior-3.7",
    "2e545cffe3cb8714": "anterior-3.7",
-   "4f5b18ba135b678d": "5.61",
+   "4f5b18ba135b678d": "anterior-5.61",
    "73a9800dea52c97d": "anterior-3.7",
    "8c77cfb666185930": "anterior-3.7",
    "a48bb50be24605fa": "3.7",
-   "a9c24788e496aafb": "5.61",
+   "a9c24788e496aafb": "anterior-5.61",
    "aff7f109cd2ecb3a": "5.61",
    "e64a878ba493146c": "anterior-3.7",
    "f2dbc9fa34277b1d": "5.20"
@@ -310,8 +332,9 @@
   },
   ".claude/skills/agendar/scripts/lib/ia.mjs": {
    "6760879471b0d5a6": "5.61",
-   "e3eaeca062042fd6": "5.61",
-   "fc867be0eadbdf80": "5.61"
+   "e3eaeca062042fd6": "anterior-5.61",
+   "ee2fb6246751f840": "5.62",
+   "fc867be0eadbdf80": "anterior-5.61"
   },
   ".claude/skills/agendar/scripts/lib/raiz.mjs": {
    "24315e648d3bc99b": "3.7"
@@ -320,31 +343,31 @@
    "fe414adc881c6168": "3.7"
   },
   ".claude/skills/agendar/scripts/motor.mjs": {
-   "1529e3364fb3e6f3": "5.61",
+   "1529e3364fb3e6f3": "anterior-5.61",
    "23e692e1adffdbec": "anterior-3.7",
    "44581b9c86a05730": "anterior-3.7",
    "60be9d6b2afc394c": "3.7",
    "7ddc7ea741a4b158": "anterior-3.7",
    "8813119eac2b92bc": "anterior-3.7",
    "8912d283a5e1732f": "anterior-3.7",
-   "98a05f75c81e7278": "5.61",
+   "98a05f75c81e7278": "anterior-5.61",
    "9e3891459a5146f7": "anterior-3.7",
    "a9e5d9c59f940e92": "5.61",
-   "cd7eb1073924a770": "5.61",
+   "cd7eb1073924a770": "anterior-5.61",
    "e1c571faa624e334": "4.5",
    "fac9e7be5944d5b7": "5.20"
   },
   ".claude/skills/agendar/scripts/receita.mjs": {
-   "4bfdf96f809444f3": "5.61",
+   "4bfdf96f809444f3": "anterior-5.61",
    "62f32f076c4e99e0": "5.61",
    "8e0be49926a14a32": "3.7",
-   "d98d4903aad43740": "5.61"
+   "d98d4903aad43740": "anterior-5.61"
   },
   ".claude/skills/agendar/scripts/registro.mjs": {
    "4b121dd7d8e1f507": "3.7",
    "8a09ecadba7ed586": "5.61",
-   "940b53b07106138d": "5.61",
-   "eaceb1041916e848": "5.61"
+   "940b53b07106138d": "anterior-5.61",
+   "eaceb1041916e848": "anterior-5.61"
   },
   ".claude/skills/agendar/scripts/vigia.mjs": {
    "3e6ef227381bfbfc": "3.7"
@@ -663,6 +686,7 @@
   },
   ".claude/skills/atendimento/SKILL.md": {
    "094be7ce59ff4827": "anterior-4.6",
+   "3619d44994eb26c9": "5.62",
    "64256890b55ffd47": "5.7",
    "715abe1585089044": "anterior-5.3",
    "949b42022b91bde0": "5.3",
@@ -719,6 +743,7 @@
    "847b1c82510b9fb7": "4.1",
    "86f229e656258c90": "anterior-4.4",
    "8c584a09e89228ce": "4.5",
+   "97041e782e868c99": "5.62",
    "9b58ecccceb50148": "anterior-5.53",
    "ab878a4d099e53da": "5.53",
    "aec1cb70945b3a81": "4.8",
@@ -896,6 +921,7 @@
    "437ef0e3af1d1ac6": "3.7",
    "43ef8777e194413c": "anterior-5.11",
    "447596f984c3f0f4": "anterior-5.11",
+   "4ac76de55e2f63ee": "5.62",
    "4d368a3911ee161d": "anterior-5.43",
    "5561de102ca7da80": "anterior-5.45",
    "5e04e8a533fa510d": "anterior-5.46",
@@ -913,8 +939,10 @@
    "8f4a6c02af777da0": "anterior-5.25",
    "973227ebd8cd3b57": "3.1",
    "9c2720e50f41d4ac": "5.41",
+   "9f7f3bc224aff3a0": "5.62",
    "a0bb7d4415245c54": "anterior-5.45",
    "a2869d8599fbcea7": "5.43",
+   "aa0af7a3b31f9ff4": "5.62",
    "b9269d733929e216": "4.5",
    "b9629b5d17cbf43a": "anterior-5.43",
    "bb0630a2a770e236": "anterior-4.3",
@@ -1222,7 +1250,7 @@
    "502523061d46a295": "5.30",
    "565a327091a62a23": "3.7",
    "7e2bf49dc2485386": "5.45",
-   "885160ca12296782": "5.61",
+   "885160ca12296782": "anterior-5.61",
    "8962a5144872359b": "5.47",
    "8ff86dfa3dff582f": "4.1",
    "924bfd9b715a6ea4": "anterior-5.26",
@@ -2593,6 +2621,7 @@
    "2a433ba29c96fdd3": "anterior-4.9",
    "362a16db38753dc3": "anterior-5.42",
    "3d3284bc731bccdd": "3.7",
+   "3fceb90ca2b95868": "5.62",
    "43dc9067c62ea131": "5.58",
    "510b3ef18a0bda57": "5.20",
    "63401f20e683f3d1": "anterior-3.6",
@@ -3331,6 +3360,7 @@
    "a69eb1399eae4a57": "anterior-4.5",
    "b87616141d5772d1": "5.7",
    "bafd8cb09706d421": "5.46",
+   "cfdb8a929353be5a": "5.62",
    "d1f038b977bc6ec8": "4.3",
    "d333931d1e48f303": "anterior-5.46",
    "d410fb5efbc68214": "4.5",
@@ -3639,11 +3669,13 @@
    "6cdba6709dfd7a9f": "5.6",
    "73d15982291ff407": "5.0",
    "7ab5d71f0d0bbb52": "anterior-4.4",
+   "7bd8ff84657bc5ec": "5.62",
    "8447b70610c8d43f": "5.48",
    "92bc6d286098ec04": "5.47",
    "99784d6fef25933b": "anterior-5.42",
    "99c9c8a351548bb1": "4.4",
    "9aaad516c45d4136": "5.11",
+   "9b579bd3c1072e5b": "5.62",
    "a0048bb00495a8f9": "anterior-5.56",
    "a2472a4de5c2c1fd": "anterior-3.0",
    "a25184ad3cff1991": "5.55",
@@ -3787,6 +3819,7 @@
    "e3b0c44298fc1c14": "3.0"
   },
   ".claude/skills/atualizar-kit/SKILL.md": {
+   "0a4016fc1519bcc4": "5.62",
    "117a8911a84840b3": "3.4",
    "1927540836678015": "5.21",
    "1a87f2c7ee41e0fe": "5.56",
@@ -3851,6 +3884,7 @@
   },
   ".claude/skills/novo-projeto/SKILL.md": {
    "04f0e024ee9215e5": "5.18",
+   "0771708e22cbd17b": "5.62",
    "0ae2eecb987d4e80": "5.12",
    "15f819b72e6833e6": "5.11",
    "1a940fc0ae981fb5": "5.7",
@@ -3895,6 +3929,7 @@
   ".claude/skills/segunda-opiniao/SKILL.md": {
    "b87616141d5772d1": "5.7",
    "bafd8cb09706d421": "5.46",
+   "cfdb8a929353be5a": "5.62",
    "d1f038b977bc6ec8": "4.3",
    "d410fb5efbc68214": "4.5"
   },
@@ -3918,6 +3953,7 @@
    "5d3c24d00496f4b3": "4.9",
    "5ddf4efb0fc5465e": "5.9",
    "5e4046cb44be0302": "3.4",
+   "600767b71f67843d": "5.62",
    "6210c46c4a97a60f": "4.4",
    "6ce90c2d055e6b96": "5.2",
    "76c4cca5c0e29886": "4.1",
@@ -3977,6 +4013,7 @@
    "d5fb69eb763a765b": "5.11",
    "de7f8afa8ad194d7": "5.26",
    "df8d9e9b256728c6": "5.17",
+   "ea34a12d11a160fd": "5.62",
    "eb844c5caa370b12": "5.41",
    "ecd3232132b695d8": "3.3"
   },
@@ -3999,6 +4036,7 @@
    "f7f61efc83413951": "5.48"
   },
   "README.md": {
+   "03270e27810d43df": "5.62",
    "058db98d523fff38": "5.22",
    "05be77632b53a860": "4.3",
    "076376b0bbf3550b": "5.44",
@@ -4127,6 +4165,7 @@
    "7a41a41354ab8049": "3.10",
    "7e65105918b29105": "5.24",
    "8048d1e7e392843d": "4.6",
+   "8249313067eb52ae": "5.62",
    "874a9f1c75203954": "5.55",
    "91be9d180dc478ae": "5.35",
    "9868ab9757b93aa2": "5.26",
@@ -4169,6 +4208,7 @@
    "351ae1b8fd6c631b": "5.56",
    "3857fa5c3e4c3037": "5.20",
    "41dce7067bcc89d3": "5.42",
+   "675c67092bac25b8": "5.62",
    "6a320240619378aa": "5.25",
    "89b0b8fb87d2a427": "5.49",
    "a13ea640cbc38600": "5.14",
@@ -4183,6 +4223,7 @@
    "3a650c374b51b9ca": "4.5",
    "3c18e3a4d06f99ac": "5.43",
    "481ed7729c322f06": "5.25",
+   "6bff243713c68246": "5.62",
    "6f9a2c77fa65b9f6": "5.33",
    "75230ec0c3531d6d": "4.1",
    "832d890ec58b7c3d": "5.42",
@@ -4199,6 +4240,7 @@
    "071e87c26b41c0e2": "5.6",
    "109c6fd0ae146c3f": "4.3",
    "1601eb8bc28390db": "5.25",
+   "1be048d50eaeffc2": "5.62",
    "3ff2596b0b589d23": "5.33",
    "56741ca5d7f0cf0a": "5.1",
    "5710de7e1a542ab9": "5.9",
@@ -4326,6 +4368,7 @@
    "e5d7522dfa0b2b3b": "5.12",
    "e68ea0f34b4e78d9": "5.17",
    "e9533b4dcffb25cf": "3.6",
+   "ea8a52c82f1e5a82": "5.62",
    "ee8194cb197ea007": "4.5",
    "ef43618f0617c69a": "5.32",
    "f4dec7e16452a8c5": "5.27",
@@ -4378,7 +4421,8 @@
    "e3b6547f0173e547": "5.2",
    "e8c1122b4d9c59fe": "5.22",
    "ebbf59d5933e9c86": "5.17",
-   "f4787b818a462d38": "5.47"
+   "f4787b818a462d38": "5.47",
+   "f506b430c792527d": "5.62"
   },
   "_ferramentas/verificar-kit.test.mjs": {
    "11ba4307cfb44b7b": "5.22",
@@ -4407,6 +4451,7 @@
    "dd965451105ea336": "5.21",
    "ddc457125349264d": "4.1",
    "de7f8113fc5f832b": "5.8",
+   "ea461853d4f26c61": "5.62",
    "ef7f3cd657999dcc": "4.9",
    "f5dd4204fa51e29d": "5.56",
    "f706e8d2d13772a5": "5.18",
@@ -4435,6 +4480,7 @@
    "1377f72bf55ae99a": "5.41",
    "1d3528473ad91ed8": "5.27",
    "34614a98547d9a66": "5.43",
+   "37cda7255cd33da6": "5.62",
    "65a0450d5700d899": "5.42",
    "dcece4ca3f111e9a": "5.28",
    "fed444f3839c664a": "5.31"
@@ -4452,9 +4498,13 @@
    "8d5dbf4d676c7eb7": "5.41",
    "91eb746eb7517bea": "3.4",
    "a3861312da974ad0": "5.18",
+   "a7675a6f676ae64b": "5.62",
    "aa35ce3c32d6f8a0": "5.35",
    "ae57bf8bf4f8024f": "5.16",
    "b5a3d01ddd11b0f2": "5.2"
+  },
+  "_modelo/.claude/hooks/lib/fiscal-ia.test.mjs": {
+   "8f1b4cdb8c51d21d": "5.62"
   },
   "_modelo/.claude/skills/agendar/scripts/agendador.test.mjs": {
    "158c9f6e2695d9fb": "5.61",

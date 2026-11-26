@@ -87,6 +87,16 @@ const semHookAviso = lista => lista
   .filter(b => !Array.isArray(b.hooks) || b.hooks.length > 0)
 const EVENTOS_DO_AVISO = { SessionStart: 'inicio da conversa', PreCompact: 'antes de compactar' }
 
+// 5.76 (bloco D, decisoes 12 a 14, 2026-11-25): os dois blocos da barrar-perigoso (o do shell e o da edicao, com o
+// --edicao), pela mesma regra do nome do script. Fica so quando os dois blocos do kit estao iguais e nao ha outra chamada
+const RE_HOOK_PERIGOSO = /^\s*node(?:\.exe)?(?:\s+--?[\w-]+(?:=\S*)?)*\s+(?:"(?:[^"]*[\\/])?barrar-perigoso\.mjs"|(?:\S*[\\/])?barrar-perigoso\.mjs)(?:\s+--edicao)?\s*$/i
+const ehHookPerigoso = h => typeof h?.command === 'string' && RE_HOOK_PERIGOSO.test(h.command)
+const citaPerigoso = b => (b?.hooks || []).some(ehHookPerigoso)
+const semHookPerigoso = lista => lista
+  .map(b => (citaPerigoso(b) ? { ...b, hooks: b.hooks.filter(h => !ehHookPerigoso(h)) } : b))
+  .filter(b => !Array.isArray(b.hooks) || b.hooks.length > 0)
+const citaEdicao = b => (b?.hooks || []).some(h => ehHookPerigoso(h) && /\s--edicao\s*$/.test(h.command))
+
 // 5.49 (bloco B, 2026-11-03, blocos 1, 2 e 11): o que o kit ja pos no settings e tirou. O deny de
 // leitura do .env, das pastas de chave e de sessao e do perfil do Chrome (as formas ./ do _modelo, as **/
 // da pasta-mae e o Read(./.env.*) de antes da 5.28), o deny do run_code_unsafe, o ask velho do .env e o
@@ -101,15 +111,16 @@ export const TIRADAS_DO_KIT = {
     'Read(~/AppData/Local/Google/Chrome/User Data/**)', 'Read(~/Library/Application Support/Google/Chrome/**)',
     'mcp__playwright__browser_run_code_unsafe', 'mcp__navegador__browser_run_code_unsafe',
   ],
-  ask: ['Read(./.env)', 'Read(./.env.*)'],
+  // 5.76 (bloco D, decisao 14): a regra ask da permissao escrita pergunta em todo modo e ganha do allow do fiscal;
+  // quem confere o autonomia.md agora e a trava, pelo bloco da edicao
+  ask: ['Read(./.env)', 'Read(./.env.*)', 'Edit(/_contexto/autonomia.md)'],
   allow: [],
   SessionStart: 'anotação do navegador (barrar-mcp)',
 }
 
 // 5.52 (chat 3, Task 3c, decisoes 2 e 18): o que o settings do _modelo traz em permissions, lista fechada (a mesma
-// que o Gate 9 do verificar-kit cobra). O ask pergunta antes de a Edit ou a Write mexer na permissao escrita
-// (_contexto/autonomia.md), em todo modo; o / da frente prende o caminho na pasta do settings, o ./ seguiria a
-// pasta corrente. O allow solta da caixinha so o script do kit, o git do backup, a instalacao das skills e o
+// que o Gate 9 do verificar-kit cobra). 5.76 (bloco D): o ask da permissao escrita saiu (TIRADAS_DO_KIT.ask), e o
+// _modelo fica sem ask nenhum, porque regra ask pergunta ate no bypass. O allow solta da caixinha so o script do kit, o git do backup, a instalacao das skills e o
 // ffmpeg: nada de node ou python soltos (node -e apaga), rm, Remove-Item, mcp__, Edit nem Write amplos. O allow
 // so vale depois de a pessoa confiar na pasta e nao muda nada no modo bypass; a trava barrar-perigoso roda antes
 // dele em todo comando. A pasta-mae fica sem allow (ela nao liga o barrar-perigoso no shell). O allow casa pelo
@@ -118,7 +129,6 @@ export const TIRADAS_DO_KIT = {
 // nomeados no T53: o script gravado dentro de .claude/skills/ ou _ferramentas/ roda calado, e o ffmpeg -y grava por
 // cima de outro arquivo do aluno sem pergunta
 export const PERMISSOES_DO_KIT = {
-  ask: ['Edit(/_contexto/autonomia.md)'],
   allow: [
     'Bash(node .claude/skills/*)', 'Bash(node _ferramentas/*)',
     'Bash(git status *)', 'Bash(git diff *)', 'Bash(git log *)', 'Bash(git add *)', 'Bash(git commit *)', 'Bash(git pull *)', 'Bash(git push *)',
@@ -160,6 +170,19 @@ export function mesclarSettings(daPessoa, doKit) {
     if (!daLista.some(b => JSON.stringify(b) === JSON.stringify(blocoKit))) {
       settings.hooks.PreToolUse = semHookMcp(daLista).concat(structuredClone(blocoKit))
       faltava.push('trava do MCP (barrar-mcp)')
+    }
+  }
+  // 5.76 (bloco D, decisao 14): os blocos da barrar-perigoso do kit (shell e edicao, com onFailure e timeout) entram
+  // inteiros; a chamada antiga sai do bloco dela e o resto do bloco (outro hook da pessoa) fica
+  const blocosPerigoso = (doKit?.hooks?.PreToolUse ?? []).filter(citaPerigoso)
+  if (blocosPerigoso.length) {
+    settings.hooks ??= {}
+    const daLista = settings.hooks.PreToolUse ?? []
+    const chamadas = daLista.flatMap(b => b?.hooks || []).filter(ehHookPerigoso).length
+    const iguais = blocosPerigoso.every(k => daLista.some(b => JSON.stringify(b) === JSON.stringify(k)))
+    if (!iguais || chamadas !== blocosPerigoso.length) {
+      settings.hooks.PreToolUse = semHookPerigoso(daLista).concat(structuredClone(blocosPerigoso))
+      faltava.push('trava barrar-perigoso (shell e edicao, com onFailure e timeout)')
     }
   }
   // a chamada do barrar-mcp sai do bloco SessionStart; o resto do bloco (outro hook da pessoa) fica
@@ -617,7 +640,7 @@ function principal(argv) {
     const { settings, faltava, tirou } = mesclarSettings(daPessoa, lerJson(join(kit, '_modelo', '.claude', 'settings.json')))
     const listas = s => JSON.stringify({
       deny: s.permissions?.deny ?? [], ask: s.permissions?.ask ?? [], allow: s.permissions?.allow ?? [],
-      travaDoMcp: (s.hooks?.PreToolUse ?? []).some(citaMcp), anotacaoDoNavegador: (s.hooks?.SessionStart ?? []).some(citaMcp),
+      travaDoMcp: (s.hooks?.PreToolUse ?? []).some(citaMcp), travaDaEdicao: (s.hooks?.PreToolUse ?? []).some(citaEdicao), anotacaoDoNavegador: (s.hooks?.SessionStart ?? []).some(citaMcp),
       avisoDeFechamento: Object.keys(EVENTOS_DO_AVISO).every(ev => (s.hooks?.[ev] ?? []).some(citaAviso)),
     })
     console.log(`antes: ${listas(daPessoa)}`)
@@ -631,6 +654,15 @@ function principal(argv) {
       // 5.54 (C2): hook do aviso sem o script da erro de hook em toda conversa nova e compactacao
       const chamaAviso = Object.keys(EVENTOS_DO_AVISO).some(ev => (settings.hooks?.[ev] ?? []).some(citaAviso))
       if (chamaAviso && !existsSync(join(projeto, '.claude', 'hooks', 'aviso-fechamento.mjs'))) throw recusa('settings-sem-trava', 'falta o .claude/hooks/aviso-fechamento.mjs no projeto: rodar o aplicar antes')
+      // 5.76 (bloco D, decisao 14): o ask da permissao escrita so sai com a trava nova no lugar, a que le a Edit e tem
+      // a lib do fiscal; com a velha, o autonomia.md ficaria sem conferencia nenhuma pela Edit
+      if ((settings.hooks?.PreToolUse ?? []).some(citaEdicao)) {
+        const trava = join(projeto, '.claude', 'hooks', 'barrar-perigoso.mjs')
+        let texto = ''
+        try { texto = readFileSync(trava, 'utf8') } catch {}
+        if (!texto.includes("'--edicao'") || !existsSync(join(projeto, '.claude', 'hooks', 'lib', 'fiscal-ia.mjs')))
+          throw recusa('settings-trava-velha', 'o .claude/hooks/barrar-perigoso.mjs do projeto e de antes da 5.76 (nao le a Edit) ou falta a .claude/hooks/lib/: rodar o aplicar antes')
+      }
       const texto = JSON.stringify(settings, null, 2) + '\n'
       JSON.parse(texto)
       writeFileSync(arqProjeto, texto)

@@ -1,8 +1,5 @@
 {
   "permissions": {
-    "ask": [
-      "Edit(/_contexto/autonomia.md)"
-    ],
     "allow": [
       "Bash(node .claude/skills/*)",
       "Bash(node _ferramentas/*)",
@@ -30,7 +27,20 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/barrar-perigoso.mjs\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/barrar-perigoso.mjs\"",
+            "onFailure": "block",
+            "timeout": 40
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/barrar-perigoso.mjs\" --edicao",
+            "onFailure": "block",
+            "timeout": 40
           }
         ]
       },

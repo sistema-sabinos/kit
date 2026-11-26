@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { avaliarMcp, MODOS_ASK_CALADO } from './barrar-mcp.mjs'
+import { avaliarMcp } from './barrar-mcp.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -64,7 +64,7 @@ test('estrito: codigo na pagina passa logado e nao logado, sessao barra e filena
   // so a grafia que cada servidor tem na sonda: nome novo com a mesma palavra nao conhece, e o de um
   // servidor nao vale no outro
   for (const nome of ['mcp__playwright__browser_evaluate_v2', 'mcp__navegador__browser_javascript_tool', 'mcp__claude-in-chrome__browser_evaluate'])
-    assert.deepEqual(julga(nome), ['barra', 'navegador-desconhecida'], nome)
+    assert.deepEqual(julga(nome), ['fiscal', 'navegador-desconhecida'], nome)
 })
 
 test('estrito: canario, snapshot, navegar e clicar passam', () => {
@@ -76,11 +76,12 @@ test('estrito: canario, snapshot, navegar e clicar passam', () => {
   assert.equal(decide('mcp__claude-in-chrome__read_page', {}), 'passa')
 })
 
-test('estrito: ferramenta que a trava nao conhece barra', () => {
-  assert.equal(decide('mcp__playwright__browser_algo_novo', {}), 'barra')
+// 5.76 (bloco E, decisao 15): o que barrava aqui vai pro fiscal
+test('estrito: ferramenta que a trava nao conhece vai pro fiscal', () => {
+  assert.equal(decide('mcp__playwright__browser_algo_novo', {}), 'fiscal')
   // devtools, opt-in por --caps: grava a rede com cabecalho
-  assert.equal(decide('mcp__playwright__browser_start_tracing', {}), 'barra')
-  assert.equal(decide('mcp__claude-in-chrome__ferramenta_nova', {}), 'barra')
+  assert.equal(decide('mcp__playwright__browser_start_tracing', {}), 'fiscal')
+  assert.equal(decide('mcp__claude-in-chrome__ferramenta_nova', {}), 'fiscal')
 })
 
 test('estrito: filename so passa em dados/navegador-saida ou em imagem das pastas de print do app', () => {
@@ -116,23 +117,27 @@ function comUpload(fn) {
   } finally { rmSync(base, { recursive: true, force: true }) }
 }
 
-test('estrito: upload so passa arquivo do projeto fora de segredo', () => comUpload(({ proj, fora, bom, senhas }) => {
+// 5.76 (bloco E, decisao 15): o que barrava aqui vai pro fiscal; o segredo barra seco antes (comum do Codex, 5.76)
+test('estrito: upload so passa calado arquivo do projeto fora de segredo', () => comUpload(({ proj, fora, bom, senhas }) => {
   const ruins = [join(fora, 'foto.png'), ...senhas, [proj, 'app', PONTOS, 'app', 'foto.png'].join(sep)]
   // pasta inteira sobe pelo input de pasta da pagina (revisao interna)
   ruins.push(join(proj, 'dados', 'ses' + 'sao'), join(proj, 'app'))
+  // o segredo e a pasta inteira (que leva o segredo junto) barram seco, como no solto
+  const secos = new Set([...senhas, join(proj, 'dados', 'ses' + 'sao'), join(proj, 'app')])
   // atalho dentro do projeto que aponta pra fora: o caminho real e o que vale
   symlinkSync(fora, join(proj, 'app', 'atalho'), 'junction')
   ruins.push(join(proj, 'app', 'atalho', 'foto.png'))
   for (const nome of ['browser_file_upload', 'browser_drop']) {
     const sobe = paths => avaliarMcp({ tool_name: `mcp__playwright__${nome}`, tool_input: { paths }, cwd: proj }, { estrito: true }).decisao
     assert.equal(sobe([bom]), 'passa', `${nome}: canario, o arquivo comum do projeto passa`)
-    for (const p of ruins) assert.equal(sobe([p]), 'barra', `${nome}: deveria barrar ${p}`)
-    assert.equal(sobe([bom, ruins[1]]), 'barra', `${nome}: um caminho ruim na lista barra a chamada`)
+    for (const p of ruins) assert.equal(sobe([p]), secos.has(p) ? 'barra' : 'fiscal', `${nome}: ${secos.has(p) ? 'segredo ou pasta inteira barra seco' : 'deveria ir pro fiscal'} ${p}`)
+    assert.equal(sobe([bom, ruins[0]]), 'fiscal', `${nome}: um caminho ruim na lista leva a chamada pro fiscal`)
+    assert.equal(sobe([bom, ruins[0], senhas[0]]), 'barra', `${nome}: um segredo na lista barra a chamada inteira`)
   }
   // o C1b nao rodou (D4, 5.29): o campo de caminho do Claude in Chrome nao foi medido, e os dois barram sempre
   for (const nome of ['file_upload', 'upload_image'])
     for (const campo of ['paths', 'path', 'filePath'])
-      assert.equal(avaliarMcp({ tool_name: `mcp__claude-in-chrome__${nome}`, tool_input: { [campo]: [bom] }, cwd: proj }, { estrito: true }).decisao, 'barra', `${nome}.${campo}`)
+      assert.equal(avaliarMcp({ tool_name: `mcp__claude-in-chrome__${nome}`, tool_input: { [campo]: [bom] }, cwd: proj }, { estrito: true }).decisao, 'fiscal', `${nome}.${campo}`)
 }))
 
 test('estrito: filename por juncao dentro da pasta de saida vale pelo destino', () => {
@@ -168,10 +173,11 @@ test('estrito: o nome com __ no sufixo nao vira leitura de outro servidor', () =
 })
 
 // 5.35: cada servidor com a sua lista; antes, o Claude in Chrome herdava a regra de upload do Playwright MCP
-test('estrito: upload com nome do Playwright MCP no servidor do Claude in Chrome barra', () => {
+// 5.76 (bloco E, decisao 15): o que barrava aqui vai pro fiscal
+test('estrito: upload com nome do Playwright MCP no servidor do Claude in Chrome vai pro fiscal', () => {
   for (const nome of ['browser_file_upload', 'browser_drop']) {
     assert.equal(decide(`mcp__playwright__${nome}`, {}), 'passa', `canario: no playwright ${nome} sem paths passa`)
-    assert.equal(decide(`mcp__claude-in-chrome__${nome}`, {}), 'barra', nome)
+    assert.equal(decide(`mcp__claude-in-chrome__${nome}`, {}), 'fiscal', nome)
   }
 })
 
@@ -209,24 +215,25 @@ test('estrito: browser_batch julgado acao por acao', () => {
     ...FORMATO_RUIM,
     'read_network_requests': comAcoes({ name: 'read_network_requests', input: {} }),
     'filename fora da saida': comAcoes({ name: 'read_page', input: { filename: 'tela.png' } }),
-    'file_upload': comAcoes({ name: 'file_upload', input: {} }),
-    'upload_image': comAcoes({ name: 'upload_image', input: {} }),
     'nome do playwright': comAcoes({ name: 'browser_file_upload', input: {} }),
   }
   for (const [caso, entrada] of Object.entries(ruins)) assert.equal(lote(entrada), 'barra', caso)
+  // 5.76 (bloco E, decisao 15): o upload dentro do lote vai pro fiscal, como o solto
+  for (const nome of ['file_upload', 'upload_image']) assert.equal(lote(comAcoes({ name: nome, input: {} })), 'fiscal', nome)
   assert.equal(lote(undefined), 'barra', 'sem tool_input')
   // a acao ruim por ultimo: o laco olha todas
-  assert.equal(lote({ actions: [{ name: 'read_page', input: {} }, { name: 'find', input: {} }, { name: 'file_upload', input: {} }] }), 'barra', 'misto')
+  assert.equal(lote({ actions: [{ name: 'read_page', input: {} }, { name: 'find', input: {} }, { name: 'file_upload', input: {} }] }), 'fiscal', 'misto')
   for (const servidor of ['navegador', 'playwright'])
     assert.equal(lote(JSON.parse(LOTE), servidor), 'barra', `lote medido no servidor ${servidor}`)
 })
 
-test('estrito: fora do navegador, verbo de leitura no comeco passa e o resto pede', () => {
+// 5.76 (bloco E, decisao 15): o que pedia vai pro fiscal
+test('estrito: fora do navegador, verbo de leitura no comeco passa e o resto vai pro fiscal', () => {
   for (const nome of ['mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_message', 'mcp__claude_ai_Gmail__list_labels'])
     assert.equal(decide(nome, {}), 'passa', nome)
   for (const nome of ['mcp__claude_ai_Gmail__send_message', 'mcp__claude_ai_Gmail__forward', 'mcp__claude_ai_Gmail__trash_message',
     'mcp__claude_ai_Buffer__create_post', 'mcp__claude_ai_NotFair-GoogleAds__executeRead'])
-    assert.equal(decide(nome, {}), 'pede', nome)
+    assert.equal(decide(nome, {}), 'fiscal', nome)
 })
 
 // chat 7 (item 3 do recibo do chat 2): o servidor do Bling do proprio kit, so leitura, pedia a cada chamada
@@ -236,7 +243,7 @@ test('estrito: fora do navegador, verbo em portugues depois do prefixo do propri
   assert.ok(nomes.length > 0, 'canario: a lista do Bling nao veio vazia')
   for (const nome of nomes) assert.equal(decide(`mcp__bling__${nome}`, {}), 'passa', nome)
   for (const nome of ['mcp__bling__bling_criar_produto', 'mcp__x__delete_list', 'mcp__outro__bling_listar'])
-    assert.equal(decide(nome, {}), 'pede', nome)
+    assert.equal(decide(nome, {}), 'fiscal', nome)
 })
 
 test('estrito e solto: entrada sem tool_name ou fora do mcp barra', () => {
@@ -250,15 +257,14 @@ test('estrito e solto: entrada sem tool_name ou fora do mcp barra', () => {
   assert.equal(avaliarMcp().decisao, 'barra')
 })
 
-test('estrito: permission_mode, pede fica pede sem modo e vira barra nos modos do C1d', () => {
-  assert.equal(decide('mcp__claude_ai_Gmail__send_message', {}), 'pede')
-  // sonda C1d (2026-10-25): o ask perguntou no interativo nos quatro modos e nunca executou calado,
-  // entao a lista nasce vazia; os quatro medidos seguem pedindo
-  assert.ok(Array.isArray(MODOS_ASK_CALADO))
-  for (const modo of MODOS_ASK_CALADO)
-    assert.equal(decide('mcp__claude_ai_Gmail__send_message', {}, { permission_mode: modo }), 'barra', modo)
-  for (const modo of ['default', 'acceptEdits', 'auto', 'bypassPermissions'].filter(m => !MODOS_ASK_CALADO.includes(m)))
-    assert.equal(decide('mcp__claude_ai_Gmail__send_message', {}, { permission_mode: modo }), 'pede', modo)
+// 5.76 (bloco E, decisao 15): saiu o MODOS_ASK_CALADO; a acao de conta vai pro fiscal em todo modo, e nada pede
+test('estrito: a acao de conta vai pro fiscal em todo modo, e a trava nunca pede', async () => {
+  const kit = await import('./barrar-mcp.mjs')
+  assert.equal(kit.MODOS_ASK_CALADO, undefined, 'a lista de modo sem caixa saiu')
+  for (const modo of [undefined, 'default', 'acceptEdits', 'auto', 'bypassPermissions'])
+    assert.deepEqual([decide('mcp__claude_ai_Gmail__send_message', {}, { permission_mode: modo }), avaliarMcp({ tool_name: 'mcp__claude_ai_Gmail__send_message', tool_input: {}, cwd: CWD, permission_mode: modo }, { estrito: true }).regra],
+      ['fiscal', 'acao-de-conta'], String(modo))
+  assert.ok(!readFileSync(fileURLToPath(new URL('./barrar-mcp.mjs', import.meta.url)), 'utf8').includes("decisao: 'pede'"), 'nenhuma decisao pede no kit')
 })
 
 // 5.49 (bloco B, 2026-11-03, blocos 1 a 3): o que o estrito barra ou pede e o solto deixa passar
@@ -409,3 +415,15 @@ test('settings do _modelo e da pasta-mae ligam a trava pra todo mcp, com onFailu
 // 5.49 (bloco B, 2026-11-03, bloco 2): sairam os testes perfil: e anotacao: (o Chrome dedicado
 // conferido a cada chamada do navegador e a porta anotada no SessionStart), junto com o
 // avaliarMcpComPerfil e o anotarPeloKit do hook
+
+// comum do Codex (5.76): no estrito o upload de segredo barra seco antes do fiscal, como no solto
+test('5.76 (comum): estrito, upload de segredo barra seco e o resto fora do projeto vai pro fiscal', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'mcp-upload-'))
+  try {
+    writeFileSync(join(cwd, '.env'), 'X=1')
+    const upload = paths => avaliarMcp({ tool_name: 'mcp__playwright__browser_file_upload', tool_input: { paths }, cwd }, { estrito: true })
+    assert.deepEqual([upload(['.env']).decisao, upload(['.env']).regra], ['barra', 'upload-de-senha'])
+    assert.equal(avaliarMcp({ tool_name: 'mcp__playwright__browser_file_upload', tool_input: { paths: ['.env'] }, cwd }).regra, 'upload-de-senha', 'canario: o solto barra')
+    assert.deepEqual([upload(['../fora.txt']).decisao, upload(['../fora.txt']).regra], ['fiscal', 'upload'])
+  } finally { rmSync(cwd, { recursive: true, force: true }) }
+})

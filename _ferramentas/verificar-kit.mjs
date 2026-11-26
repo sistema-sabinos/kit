@@ -407,6 +407,9 @@ function ehSoPonteiroClaude(txt) {
 // as ferramentas e ter cada nome na lista, em qualquer ordem. O Monitor (comando em segundo
 // plano) entrou na 5.20 (N11): sem ele, rm -rf mandado pelo Monitor passava pela trava.
 const MATCHER_DA_TRAVA = ['Bash', 'PowerShell', 'Monitor']
+// 5.76 (bloco D, decisao 13): login 5 s, fiscal 15 s, espera do transcript 1,5 s e a partida do node; abaixo disso o
+// hook morre no meio do fiscal (com onFailure block, barra o que o fiscal deixaria)
+const PRAZO_MINIMO_DA_TRAVA = 30
 function faltaNoMatcher(matcher) {
   const partes = typeof matcher === 'string' ? matcher.split(/[|,]/).map(s => s.trim()) : []
   return MATCHER_DA_TRAVA.filter(n => !partes.includes(n))
@@ -836,8 +839,9 @@ export function rodarGates(dirKit, opcoes = {}) {
     if (JSON.stringify(cfg).includes('"bypassPermissions"'))
       falhas.push({ gate: 9, arquivo: rel, detalhe: 'settings.json liga o modo bypassPermissions; o kit nunca desliga as perguntas' })
     if (rel.startsWith('_modelo/')) {
-      for (const regra of PERMISSOES_DO_KIT.ask) if (!ask.includes(regra))
-        falhas.push({ gate: 9, arquivo: rel, detalhe: `permissions.ask sem a regra ${regra} (a caixinha antes de mexer na permissao escrita)` })
+      // 5.76 (bloco D, decisao 14): regra ask pergunta ate no bypass e ganha do allow do fiscal; o _modelo fica sem nenhuma
+      for (const regra of ask)
+        falhas.push({ gate: 9, arquivo: rel, detalhe: `permissions.ask com a regra ${regra}; a trava nunca pergunta, e quem confere o autonomia.md e o bloco da edicao` })
       for (const regra of PERMISSOES_DO_KIT.allow) if (!allow.includes(regra))
         falhas.push({ gate: 9, arquivo: rel, detalhe: `permissions.allow sem a regra ${regra} da lista fechada` })
       for (const regra of allow) if (!PERMISSOES_DO_KIT.allow.includes(regra))
@@ -859,8 +863,26 @@ export function rodarGates(dirKit, opcoes = {}) {
     // a pasta-mae faz setup e atualizacao, e leva a do MCP (5.28; a de leitura saiu na 5.49)
     if (rel.startsWith('_modelo/')) {
       const pre = (cfg.hooks && cfg.hooks.PreToolUse) || []
-      const entradaComBarreira = pre.find(entrada =>
-        (entrada.hooks || []).some(h => typeof h.command === 'string' && h.command.includes('barrar-perigoso')))
+      const chamaTrava = (entrada, daEdicao) => (entrada.hooks || []).some(h => typeof h.command === 'string' && h.command.includes('barrar-perigoso') &&
+        /\s--edicao\s*$/.test(h.command) === daEdicao)
+      const entradaComBarreira = pre.find(entrada => chamaTrava(entrada, false))
+      // 5.76 (bloco D, decisoes 12 e 13): o bloco da edicao (Edit, Write e MultiEdit, com --edicao) confere o autonomia.md, e
+      // os dois blocos levam onFailure block (trava que cai barra, nunca deixa passar) e timeout que cobre o fiscal
+      const entradaDaEdicao = pre.find(entrada => chamaTrava(entrada, true))
+      for (const [nome, entrada] of [['do shell', entradaComBarreira], ['da edicao', entradaDaEdicao]]) {
+        if (!entrada) continue
+        const h = entrada.hooks.find(x => typeof x.command === 'string' && x.command.includes('barrar-perigoso'))
+        if (h.onFailure !== 'block') falhas.push({ gate: 9, arquivo: rel, detalhe: `barrar-perigoso ${nome} sem onFailure block` })
+        if (!(typeof h.timeout === 'number' && h.timeout >= PRAZO_MINIMO_DA_TRAVA && h.timeout <= 600))
+          falhas.push({ gate: 9, arquivo: rel, detalhe: `barrar-perigoso ${nome} sem timeout entre ${PRAZO_MINIMO_DA_TRAVA} e 600 s (o fiscal leva ate uns 22 s no pior caso)` })
+      }
+      if (!entradaDaEdicao) {
+        falhas.push({ gate: 9, arquivo: rel, detalhe: 'hooks.PreToolUse sem o bloco da edicao do barrar-perigoso (--edicao), que confere o autonomia.md' })
+      } else {
+        const partes = typeof entradaDaEdicao.matcher === 'string' ? entradaDaEdicao.matcher.split(/[|,]/).map(s => s.trim()) : []
+        const faltam = ['Edit', 'Write', 'MultiEdit'].filter(n => !partes.includes(n))
+        if (faltam.length) falhas.push({ gate: 9, arquivo: rel, detalhe: `matcher do bloco da edicao do barrar-perigoso sem ${faltam.join(', ')}` })
+      }
       if (!entradaComBarreira) {
         falhas.push({ gate: 9, arquivo: rel, detalhe: 'hooks.PreToolUse sem o barrar-perigoso' })
       } else if (faltaNoMatcher(entradaComBarreira.matcher).length) {

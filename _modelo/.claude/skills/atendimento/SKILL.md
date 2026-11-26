@@ -151,7 +151,7 @@ travas do script (ficha completa e em dia, cada frase com um trecho da ficha, ne
 assunto da lista de rascunho e no máximo 20 por dia); o resto continua como rascunho. Não
 mexe com dinheiro. Antes de gravar, passar a escolha pela `/segunda-opiniao` uma vez e
 contar o que ela disse. Com o sim, gravar dentro do bloco `autonomia` do
-`_contexto/autonomia.md` (pela caixinha de confirmar), uma linha por campo:
+`_contexto/autonomia.md` (pela ferramenta de editar, com a frase dela), uma linha por campo:
 `area: atendimento-ml`, `pode: responder-pergunta`, `definido_em: <data de hoje>`,
 `definido_por: <o .origem da raiz, ou dono>` e `frase: <o sim dela>`. Mostrar o que
 entrou. Tirar é só ela dizer: gravar a área de novo com `pode:` vazio. Sem resposta clara,

@@ -4,8 +4,8 @@ description: >
   Passa a proposta por um revisor que não viu a conversa, com ordem de derrubar:
   contradição, furo, suposição sem prova e o que quebra na prática. Cada achado se
   confere nos arquivos; o que se sustenta se corrige antes de mostrar. Use antes de
-  pedir o ok de algo de risco alto (não tem volta, gasta dinheiro fora da permissão,
-  publica ou manda pra fora); uma vez quando nasce permissão nova no
+  pedir o ok de algo de risco alto (não tem volta ou gasta dinheiro fora da
+  permissão); uma vez quando nasce permissão nova no
   `_contexto/autonomia.md`; quando a skill da tarefa mandar; e quando o usuário
   chamar /segunda-opiniao ou disser "revisa isso", "se autorrevisa", "se
   autoverifica", "tem furo nisso?", "pede uma segunda opinião".
@@ -23,12 +23,10 @@ Uma revisão custa caro (uma rodada medida passou de 100 mil tokens e um minuto 
 meio de espera), então ela fica pro que pesa e pro que a pessoa pede. Entra
 sempre, sem precisar pedir:
 
-- antes do ok de tudo que é de risco alto: o que não tem volta (apagar de vez,
-  mandar uma pasta pra fora), gasto que passa do teto ou que a permissão do
+- antes do ok de tudo que é de risco alto: o que não tem volta (apagar de vez),
+  gasto que passa do teto ou que a permissão do
   `_contexto/autonomia.md` não cobre (o crédito avulso do Codex entra aqui, e
-  pede o "pode ir"), domínio e cartão, publicar o que vai pro ar, a primeira
-  mensagem pra cliente num formato novo, campanha nova, verba total maior ou
-  objetivo de campanha trocado, e a estrutura de pasta e o pacote de skills que
+  pede o "pode ir"), domínio e cartão, verba total maior de campanha, e a estrutura de pasta e o pacote de skills que
   o `/setup` e o `/novo-projeto` criam (a mesma lista da seção "Risco alto" do
   `detalhe-regras.md`);
 - uma vez quando nasce permissão nova no `_contexto/autonomia.md`, antes de

@@ -450,9 +450,8 @@ de forma, nesta ordem de importância:
   português); economia de conversa (processo fechado, conversa nova); chave de
   API só no `.env`, nunca no chat nem em outro arquivo, e senha de site também vai
   no `.env`, que a IA lê pra fazer o login e nunca mostra no chat; e gate humano
-  (nada que gasta dinheiro, manda mensagem pra fora, publica ou altera conta de
-  terceiro roda sem o "pode ir" da pessoa naquele momento, fora da permissão escrita
-  de cada projeto). No rodapé, a mesma regra do gate já na forma curta, "naquele momento,
+  (nada que gasta dinheiro roda sem o "pode ir" da pessoa naquele momento, fora da
+  permissão escrita de cada projeto). No rodapé, a mesma regra do gate já na forma curta, "naquele momento,
   fora da permissão escrita" (sem o "de cada projeto"), pra o `/atualizar-kit` achar "permissão
   escrita" ali e não propor troca de uma linha recém-gravada. Depois delas, o tom
   de escrita resumido em poucas linhas.
@@ -548,8 +547,8 @@ Opções, nesta ordem, com o Colaborativo como padrão:
 4. **Executivo:** o delegado, e escolha de gosto eu faço sem parar pra perguntar e te digo
    qual foi.
 
-Em todo modo, publicar, mandar mensagem pra fora e mexer em conta de terceiro (anúncio,
-tráfego pago) seguem com o seu "pode ir". Resposta fora das opções ou "não sei" fica no
+Em todo modo, o que gasta dinheiro (verba de anúncio, tráfego pago, crédito avulso) segue
+com o seu "pode ir". Resposta fora das opções ou "não sei" fica no
 Colaborativo. Guardar a escolha para o `preferencias.md` (Passo 5, "O que copiar").
 
 O limite do gasto sozinho entra só pelo passo do orçamento do mês do `/configurar-video`,
@@ -928,6 +927,9 @@ linha.
   ferramentas de fora (navegador, email, redes); o que ela segura também está na regra 12
   do `.claude/detalhe-regras.md`. Vai sempre, como a
   outra trava: o `settings.json` copiado já chama ela.
+- `.claude/hooks/lib/`, a pasta inteira, só os scripts (nunca os `.test.mjs`). É o fiscal
+  da trava: quando ela fica em dúvida, pergunta a ele se pode, em vez de abrir uma caixa
+  pra pessoa. Vai sempre, junto das duas travas: sem ela, toda dúvida vira não pode.
 - `.claude/hooks/auto-sync.mjs`, só o script (nunca o `auto-sync.test.mjs`). É o
   backup automático que o bloco `Stop` do `settings.json` chama: manda o trabalho
   pro GitHub ao fim de cada resposta e, se outro computador mexeu no mesmo

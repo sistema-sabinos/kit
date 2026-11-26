@@ -103,16 +103,19 @@ O `.gitignore` e o `.claude/settings.json` da pasta-mãe têm parte do kit e par
 
 ## Bloco global (linha do gate)
 
-O `~/.claude/CLAUDE.md` é da pessoa, e o `/setup` grava nele um bloco entre `<!-- sabinos:inicio -->` e `<!-- sabinos:fim -->`. Desde a 5.42 a linha do gate humano desse bloco diz que nada que gasta dinheiro, manda mensagem pra fora, publica ou altera conta de terceiro roda sem o "pode ir" da pessoa naquele momento, fora da permissão escrita de cada projeto.
+O `~/.claude/CLAUDE.md` é da pessoa, e o `/setup` grava nele um bloco entre `<!-- sabinos:inicio -->` e `<!-- sabinos:fim -->`. Desde a 5.62 a linha do gate humano desse bloco diz que nada que gasta dinheiro roda sem o "pode ir" da pessoa naquele momento, fora da permissão escrita de cada projeto. Da 5.42 à 5.61 ela também segurava mandar mensagem pra fora, publicar e alterar conta de terceiro.
 
 Roda logo depois dos arquivos misturados, antes do Passo 4.
 
 1. Ler o arquivo. Sem ele ou sem os dois marcadores, nada a fazer.
 2. Saída antes de qualquer troca: se o bloco diz só "regras de casa: ... já no começo deste arquivo", sem repetir o "pode ir" em nenhuma linha, o gate mora fora dos marcadores e é texto da pessoa. Nada dentro do bloco muda, rodapé incluso. Contar em uma frase que a regra de cada projeto já traz a permissão escrita, e parar aqui.
-3. Entre os marcadores, achar a linha do gate humano (a que fala do "pode ir") e a do rodapé que repete as regras de casa, se ela também falar do "pode ir". Linha que já tem "permissão escrita" fica como está.
+3. Entre os marcadores, achar a linha do gate humano (a que fala do "pode ir") e a do rodapé que repete as regras de casa, se ela também falar do "pode ir". Linha que já tem "permissão escrita" pula o passo 4.
 4. Pra cada linha que falta, propor a mesma linha com "fora da permissão escrita de cada projeto" no fim da frase do gate, logo depois de "naquele momento" (no rodapé, a forma curta "fora da permissão escrita"). Mostrar o antes e o depois e gravar só com o sim, trocando só essa linha: o resto do arquivo, dentro e fora dos marcadores, não muda. Exemplo com a linha da v5.41:
    - Antes: `sem o "pode ir" da pessoa naquele momento`
    - Depois: `sem o "pode ir" da pessoa naquele momento, fora da permissão escrita de cada projeto`
+5. Pra cada uma dessas linhas que ainda fala em mandar mensagem pra fora, publicar ou conta de terceiro, propor a mesma linha sem esse trecho, porque desde a 5.62 o gate vale só pra dinheiro. Mesmo jeito do passo 4: o antes e o depois, gravar só com o sim, só essa linha. Exemplo com a linha da v5.61:
+   - Antes: `nada que gasta dinheiro, manda mensagem pra fora, publica ou altera conta de terceiro roda sem`
+   - Depois: `nada que gasta dinheiro roda sem`
 
 ## Passo 4, levar pros projetos (opcional, um projeto de cada vez)
 

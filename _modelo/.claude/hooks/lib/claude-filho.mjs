@@ -1,0 +1,103 @@
+// Chamar o Claude Code filho (claude -p) sem shell: lib unica da IA do robo (agendar) e do fiscal da trava.
+// 5.76 (bloco B, 2026-11-25, decisao 1): saiu do agendar/scripts/lib/ia.mjs, que passa a importar daqui; a trava
+// nunca importa de pasta de skill. Nada daqui imprime valor de variavel.
+import { spawn } from 'node:child_process'
+import { existsSync, realpathSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { posix, win32 } from 'node:path'
+
+// Com chave de API a chamada vai pra cobranca da API, fora do plano; o endereco trocado manda o pedido pra outro
+// servidor; o perfil fica acima do login da assinatura (interna da 5.75). O .env do projeto nunca entra no filho
+export const VARIAVEIS_FORA = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'ANTHROPIC_BASE_URL', 'ANTHROPIC_PROFILE']
+
+const segundos = (ms) => Math.ceil(ms / 1000)
+export const erroDePrazo = (prazoMs, pid, quem = 'a IA do robô') => Object.assign(new Error(`${quem} passou do prazo de ${segundos(prazoMs)} s e foi parada`), { prazo: true, pid })
+
+// Valor de variavel sem diferenciar maiuscula (no Windows vem Path, PATH ou APPDATA).
+const variavel = (env, nome) => env[nome] ?? Object.entries(env).find(([k]) => k.toUpperCase() === nome)?.[1]
+
+// 5.76 (bloco B, revisao interna, 2026-11-25): a lista fechada deixava passar provedor que o binario 2.1.331 conhece
+// (CLAUDE_CODE_USE_FOUNDRY, _GATEWAY, _MANTLE, ANTHROPIC_FOUNDRY_API_KEY, CLAUDE_CODE_GATEWAY_TOKEN...), que manda o
+// pedido pra outra nuvem com cobranca. Saem tambem por prefixo
+const PREFIXOS_FORA = ['ANTHROPIC_', 'CLAUDE_CODE_USE_', 'AWS_BEARER_TOKEN_BEDROCK', 'CLAUDE_CODE_GATEWAY_']
+
+// No Windows o nome da variavel nao diferencia maiuscula: compara sempre em maiuscula.
+export function ambienteDoFilho(base = process.env) {
+  const fora = new Set(VARIAVEIS_FORA)
+  const env = {}
+  for (const [k, v] of Object.entries(base)) {
+    const K = k.toUpperCase()
+    if (!fora.has(K) && !PREFIXOS_FORA.some((p) => K.startsWith(p))) env[k] = v
+  }
+  return env
+}
+
+// Acha o claude sem shell. Primeiro o CLAUDE_CODE_EXECPATH, que o Claude Code poe no ambiente do hook apontando pro
+// binario que esta rodando (a extensao do VS Code traz o dela fora do PATH; sem doc, medido na sonda de 2026-11-25).
+// Terminando em .mjs ele roda pelo node: e a costura do fiscal falso dos testes (decisao 7 da 5.76), furo nomeado
+// igual ao de quem edita a propria trava. Windows: o instalador nativo deixa claude.exe; o do npm deixa claude.cmd,
+// que o spawn sem shell nao roda, entao vai direto no programa de dentro do pacote: o bin/claude.exe (o campo bin do
+// pacote hoje, `npm view @anthropic-ai/claude-code bin`) ou, no pacote antigo, o cli.js pelo node. A pasta do npm vem
+// do PATH (onde mora o claude.cmd) ou da pasta padrao do npm dentro do APPDATA, sem rodar o npm.
+// O agendador (launchd no Mac) roda com PATH curto: as pastas de instalacao entram no fim.
+export function acharClaude({ env = process.env, plataforma = process.platform, casa = homedir(), existe = existsSync, node = process.execPath } = {}) {
+  // revisao interna: no pacote npm antigo o EXECPATH e o node.exe, e o `node -p <pedido>` rodaria o pedido como
+  // JavaScript; so vale o nome claude, claude.exe ou o .mjs da costura
+  const exec = variavel(env, 'CLAUDE_CODE_EXECPATH')
+  if (exec && /(?:^|[\\/])claude(?:\.exe)?$|\.mjs$/i.test(exec) && existe(exec)) return /\.mjs$/i.test(exec) ? { comando: node, antes: [exec] } : { comando: exec, antes: [] }
+  const caminho = variavel(env, 'PATH') ?? ''
+  if (plataforma === 'win32') {
+    const pastas = String(caminho).split(win32.delimiter).filter(Boolean)
+    for (const p of [...pastas, win32.join(casa, '.local', 'bin')]) {
+      if (existe(win32.join(p, 'claude.exe'))) return { comando: win32.join(p, 'claude.exe'), antes: [] }
+    }
+    const appdata = variavel(env, 'APPDATA')
+    const doNpm = [...pastas.filter((p) => existe(win32.join(p, 'claude.cmd'))), ...(appdata ? [win32.join(appdata, 'npm')] : [])]
+    for (const p of doNpm) {
+      const pacote = win32.join(p, 'node_modules', '@anthropic-ai', 'claude-code')
+      if (existe(win32.join(pacote, 'bin', 'claude.exe'))) return { comando: win32.join(pacote, 'bin', 'claude.exe'), antes: [] }
+      if (existe(win32.join(pacote, 'cli.js'))) return { comando: node, antes: [win32.join(pacote, 'cli.js')] }
+    }
+  } else {
+    const pastas = String(caminho).split(posix.delimiter).filter(Boolean)
+    for (const p of [...pastas, posix.join(casa, '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin']) {
+      if (existe(posix.join(p, 'claude'))) return { comando: posix.join(p, 'claude'), antes: [] }
+    }
+  }
+  throw new Error('não achei o Claude Code neste computador; abra o projeto e peça pra olhar o robô')
+}
+
+// Roda o filho sem shell, com prazo: no prazo, mata e rejeita. A frase diz o prazo da chamada
+// inteira (prazoDitoMs), nao o pedaco que sobrou pra este filho; quem diz de quem e o prazo.
+export function rodarFilho({ executar = spawn, comando, args, env, cwd, entrada = '', prazoMs, prazoDitoMs = prazoMs, quem }) {
+  return new Promise((ok, falha) => {
+    let filho
+    try {
+      filho = executar(comando, args, { env, cwd, shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
+    } catch (e) { falha(e); return }
+    let saida = ''
+    let erro = ''
+    let acabou = false
+    const relogio = setTimeout(() => {
+      if (acabou) return
+      acabou = true
+      // revisao interna: no Windows o kill nao leva o neto, que segurava os canais abertos; fecha os dois aqui
+      try { filho.kill() } catch {}
+      try { filho.stdout?.destroy(); filho.stderr?.destroy() } catch {}
+      falha(erroDePrazo(prazoDitoMs, filho.pid, quem))
+    }, prazoMs)
+    filho.stdout?.on('data', (d) => { saida += d })
+    filho.stderr?.on('data', (d) => { erro += d })
+    filho.on('error', (e) => { if (acabou) return; acabou = true; clearTimeout(relogio); falha(e) })
+    filho.on('close', (status) => { if (acabou) return; acabou = true; clearTimeout(relogio); ok({ status, saida, erro, pid: filho.pid }) })
+    filho.stdin?.on('error', () => {})
+    filho.stdin?.end(entrada)
+  })
+}
+
+// O filho roda numa pasta neutra (fora do projeto, sem CLAUDE.md nem hook dele), pelo caminho
+// longo: no Windows o tmpdir pode vir curto (8.3, com ~1), e nele o claude -p pede aprovacao
+// manual e trava (licao de 2026-11-14).
+export function pastaNeutra() {
+  try { return realpathSync.native(tmpdir()) } catch { return tmpdir() }
+}

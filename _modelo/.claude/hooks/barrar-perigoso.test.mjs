@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert'
-import { ehPerigoso, ehGitPerigoso, perguntaDeApagar as perguntaDeApagarDoHook, textoDaPergunta, apagaDeVez, avaliarPasta, gravaAutonomia, escapaDoAllow } from './barrar-perigoso.mjs'
+import { ehPerigoso, ehGitPerigoso, perguntaDeApagar as perguntaDeApagarDoHook, textoDaPergunta, apagaDeVez, avaliarPasta, gravaAutonomia, escapaDoAllow, scriptsRodados } from './barrar-perigoso.mjs'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, parse, sep } from 'node:path'
@@ -17,6 +17,38 @@ const FORA = homedir()
 const PROJETO_DE_FORA = join(FORA, 'sabinos-teste-projeto-que-nao-existe')
 const comProjetoDeFora = () => ({ ...process.env, CLAUDE_PROJECT_DIR: PROJETO_DE_FORA })
 const perguntaDeApagar = (comando, opcoes = {}) => perguntaDeApagarDoHook(comando, { cwd: FORA, env: comProjetoDeFora(), ...opcoes })
+
+// 5.76 (bloco C, 2026-11-25, decisao 7): a trava nunca mais pergunta; a duvida vai pro fiscal. Todo hook que este
+// arquivo roda herda o CLAUDE_CODE_EXECPATH de um fiscal falso, que responde nao pode (modo eco, o padrao) ou pode
+// (FISCAL_FALSO_MODO=pode) devolvendo no motivo, entre ECO[ e ]ECO, o que a trava viu. Assim o texto da duvida segue
+// conferido como antes, e nenhum teste chama o claude de verdade. Cada chamada soma uma linha no FISCAL_FALSO_LOG
+const PASTA_DO_FISCAL = mkdtempSync(join(tmpdir(), 'fiscal-falso-trava-'))
+const FISCAL_FALSO = join(PASTA_DO_FISCAL, 'claude-falso.mjs')
+writeFileSync(FISCAL_FALSO, [
+  "import { appendFileSync } from 'node:fs'",
+  'const args = process.argv.slice(2)',
+  "if (args[0] === 'auth') { console.log(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' })); process.exit(0) }",
+  "let pedido = ''",
+  "process.stdin.on('data', d => { pedido += d })",
+  "process.stdin.on('end', () => {",
+  "  if (process.env.FISCAL_FALSO_LOG) appendFileSync(process.env.FISCAL_FALSO_LOG, 'x')",
+  "  const m = /<<<VISTO (\\w+)\\n([\\s\\S]*?)\\nVISTO \\1>>>/.exec(pedido)",
+  "  const visto = m ? m[2] : 'SEM VISTO'",
+  "  console.log(JSON.stringify({ structured_output: { ok: process.env.FISCAL_FALSO_MODO === 'pode', motivo: 'ECO[' + visto + ']ECO' }, modelUsage: { 'claude-sonnet-5-5': {} } }))",
+  '})',
+].join('\n') + '\n')
+process.env.CLAUDE_CODE_EXECPATH = FISCAL_FALSO
+process.on('exit', () => { try { rmSync(PASTA_DO_FISCAL, { recursive: true, force: true }) } catch {} })
+// o que a trava mandou pro fiscal, lido de dentro do allow ou do deny; null quando o hook nao chamou o fiscal
+const doFiscal = r => {
+  try {
+    const s = JSON.parse(r.stdout).hookSpecificOutput
+    const m = s.hookEventName === 'PreToolUse' && ['allow', 'deny'].includes(s.permissionDecision) && /ECO\[([\s\S]*)\]ECO/.exec(s.permissionDecisionReason)
+    return m ? m[1] : null
+  } catch { return null }
+}
+// 5.76 (bloco C, decisoes 8 e 9): pasta critica e autonomia.md pelo shell barram seco, sem fiscal
+const barraSeco = (r, regra) => r.status === 2 && r.stderr.startsWith('Barrada pela trava barrar-perigoso, regra ' + regra + ': ')
 
 // 5.49 (2026-11-03): o que saiu da barra. Apagar pasta pergunta (bloco 5): nao barra e a
 // perguntaDeApagar devolve alvo. As regras soltas (blocos 6, 8, 9 e 11) passam caladas: nem barra
@@ -1420,7 +1452,8 @@ test('5.20 (N12): Remove-Item, del e rd param no fim do comando, mas nao no fim 
 
 test('5.20 (N11): o settings.json do projeto liga a trava pro Monitor, e o hook barra o comando dele', () => {
   const settings = JSON.parse(readFileSync(new URL('../settings.json', import.meta.url), 'utf8'))
-  const blocos = settings.hooks.PreToolUse.filter(b => b.hooks.some(h => h.command.includes('barrar-perigoso')))
+  // 5.76 (bloco D): a trava tem tambem o bloco da edicao (--edicao); aqui conta so o do shell
+  const blocos = settings.hooks.PreToolUse.filter(b => b.hooks.some(h => h.command.includes('barrar-perigoso') && !h.command.includes('--edicao')))
   assert.strictEqual(blocos.length, 1, 'um bloco PreToolUse chama a trava')
   const ferramentas = blocos[0].matcher.split(/[|,]/).map(s => s.trim())
   for (const nome of ['Bash', 'PowerShell', 'Monitor']) assert.ok(ferramentas.includes(nome), `matcher sem ${nome}: ${blocos[0].matcher}`)
@@ -1432,9 +1465,11 @@ test('5.20 (N11): o settings.json do projeto liga a trava pro Monitor, e o hook 
   const rodar = tool_input => rodarCheio(tool_input).status
   // 5.49 (bloco 5, 2026-11-03): o rm -rf do Monitor pergunta (saida 0 com o ask); o git que
   // joga fora segue barrando
+  // 5.76 (bloco C): a pergunta virou o fiscal, e o falso deste arquivo responde nao pode
   const rm = rodarCheio({ command: 'rm -rf ~/projeto', description: 'x', timeout_ms: 1000 })
   assert.strictEqual(rm.status, 0)
-  assert.strictEqual(JSON.parse(rm.stdout).hookSpecificOutput.permissionDecision, 'ask')
+  assert.strictEqual(JSON.parse(rm.stdout).hookSpecificOutput.permissionDecision, 'deny')
+  assert.ok(doFiscal(rm), 'o Monitor passou pelo fiscal: ' + rm.stdout)
   assert.strictEqual(rodar({ command: 'git reset --hard', description: 'x', timeout_ms: 1000 }), 2)
   assert.strictEqual(rodar({ command: 'tail -f log.txt', description: 'x', timeout_ms: 1000 }), 0)
   assert.strictEqual(rodar({ ws: { url: 'wss://x' }, description: 'x', timeout_ms: 1000 }), 0)
@@ -1977,12 +2012,8 @@ const hookNaFerramenta = (tool_name, command) => {
   const entrada = tool_name ? { tool_name, cwd: FORA, tool_input: { command } } : { cwd: FORA, tool_input: { command } }
   return spawnSync(process.execPath, [HOOK_540], { input: JSON.stringify(entrada), encoding: 'utf8' })
 }
-const perguntaDe = r => {
-  try {
-    const s = JSON.parse(r.stdout).hookSpecificOutput
-    return s.hookEventName === 'PreToolUse' && s.permissionDecision === 'ask' ? s.permissionDecisionReason : null
-  } catch { return null }
-}
+// 5.76 (bloco C): a duvida vai pro fiscal; o texto dela se le de dentro da resposta do fiscal falso
+const perguntaDe = doFiscal
 
 // 5.49 (bloco 5, 2026-11-03): o texto da pergunta mudou (comeca pela trava e pela regra, e a
 // pasta que nao existe diz isso), entao o alvo se confere na perguntaDeApagar e o texto no hook
@@ -2050,8 +2081,14 @@ test('5.40: a pergunta com a entrada gigante termina em tempo linear e o texto f
       input: JSON.stringify({ tool_name: 'PowerShell', cwd: FORA, tool_input: { command } }), encoding: 'utf8', timeout: 30000,
     })
     assert.ok(!r.error, nome + ': o hook nao terminou no teto de 30 s')
-    const motivo = perguntaDe(r)
-    assert.ok(motivo && motivo.includes(trecho) && motivo.length < 800, nome + ': ' + (motivo || r.stdout).slice(0, 300))
+    // 5.76 (bloco C, Codex comum): o comando passa do teto do fiscal, que nega sem julgar (nunca julga um pedaco).
+    // O texto da duvida segue se montando em tempo linear e curto, conferido direto na textoDaPergunta
+    let s = null
+    try { s = JSON.parse(r.stdout).hookSpecificOutput } catch {}
+    assert.ok(s && s.permissionDecision === 'deny' && s.permissionDecisionReason.includes('passa do que o fiscal lê inteiro') &&
+      s.permissionDecisionReason.length < 800, nome + ': ' + r.stdout.slice(0, 300))
+    const texto = textoDaPergunta(perguntaDeApagar(command, { ferramenta: 'PowerShell' }) || [], command, { cwd: FORA, ferramenta: 'PowerShell' })
+    assert.ok(texto.includes(trecho) && texto.length < 800, nome + ' (texto): ' + texto.slice(0, 300))
   }
 })
 
@@ -2300,9 +2337,7 @@ test('5.49: o que saiu da trava passa calado, sem barra nem pergunta', () => {
   assert.strictEqual(rodar549('Bash', 'git push --force').status, 2)
 })
 
-const perguntaDoHook = r => {
-  try { return JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason } catch { return null }
-}
+const perguntaDoHook = doFiscal
 
 // o projeto de mentira mora numa pasta nova, e o hook roda com a temporaria apontada pra outra pasta
 // nova (TEMP, TMP e TMPDIR, que o os.tmpdir() le): assim o projeto fica fora da temporaria do hook,
@@ -3230,9 +3265,9 @@ test('5.49 (Codex comum, revisao interna): pelo hook de verdade, nas tres ferram
       for (const c of calados[ferramenta]) esperaDoHookNaTemporaria(rodar549(ferramenta, c, { env }), c, ferramenta + ' ' + c, comEspaco)
     }
   })
+  // 5.76 (bloco C, decisao 8): a raiz do disco barra seco, sem fiscal
   const r = rodar549('PowerShell', 'cmd /c "rd /s /q C:' + B + '"')
-  assert.ok(r.stdout.length > 0, 'PowerShell: saida vazia')
-  assert.ok((perguntaDoHook(r) || '').startsWith(COMECO_DA_PERGUNTA), 'PowerShell: a raiz do disco pergunta: ' + r.status + ' ' + r.stdout + r.stderr)
+  assert.ok(barraSeco(r, 'pasta-critica'), 'PowerShell: a raiz do disco barra: ' + r.status + ' ' + r.stdout + r.stderr)
 })
 
 test('5.49 (Codex comum, revisao interna): entrada gigante termina em tempo linear', () => {
@@ -3401,6 +3436,8 @@ test('5.49 (Codex comum, aspas emendadas): $' + S + '...' + S + ', barra inverti
     const pergunta = ferramenta === 'PowerShell' ? BARRAS_QUE_PERGUNTAM.slice(0, 2) : BARRAS_QUE_PERGUNTAM
     for (const c of pergunta) {
       const p = rodar549(ferramenta, c)
+      // 5.76 (bloco C, decisao 8): lido como PowerShell, o alvo deste vira \pasta\, pasta de topo do disco, e barra seco
+      if (ferramenta === 'PowerShell' && c === BARRAS_QUE_PERGUNTAM[1]) { assert.ok(barraSeco(p, 'pasta-critica'), c + ': ' + p.stderr); continue }
       assert.ok(p.stdout.length > 0, ferramenta + ': saida vazia: ' + c)
       assert.ok(perguntaDe(p), ferramenta + ': deveria perguntar: ' + c)
     }
@@ -3904,7 +3941,7 @@ test('5.52 (Task 2e): fora da lista, fora do projeto, curinga, juncao, arquivo d
   comProjetoDaLista(({ base, proj, env, barra }) => {
     const perguntam = ['rm -rf src', 'rm -rf dist src', 'rm -rf dist/../src', 'rm -rf dist*', 'rm -rf ./dist/a.txt', 'rm -rf pacote/dist',
       'rm -rf ../outro/dist', 'rm -rf "' + barra(join(base, 'outro', 'dist')) + '"', 'rm -rf dados/navegador-saida', 'cd sub; rm -rf node_modules',
-      'rm -rf {dist,src}', 'rm -rf DIST/..', 'Remove-Item -Recurse pacote/dist']
+      'rm -rf {dist,src}', 'Remove-Item -Recurse pacote/dist']
     for (const ferramenta of FERRAMENTAS) {
       for (const c of perguntam) {
         const r = rodar549(ferramenta, c, { env, cwd: proj })
@@ -3916,11 +3953,12 @@ test('5.52 (Task 2e): fora da lista, fora do projeto, curinga, juncao, arquivo d
       const dois = perguntaDoHook(rodar549(ferramenta, 'rm -rf dist src', { env, cwd: proj })) || ''
       assert.ok(dois.includes('a pasta dist ') && dois.includes('a pasta src '), ferramenta + ': ' + dois)
     }
-    // o projeto inteiro nunca: com o CLAUDE_PROJECT_DIR sendo ele mesmo um dist
+    // o projeto inteiro nunca: com o CLAUDE_PROJECT_DIR sendo ele mesmo um dist. 5.76 (bloco C, decisao 8): barra seco
     const ehDist = { ...env, CLAUDE_PROJECT_DIR: join(proj, 'dist') }
     for (const [c, cwd] of [['rm -rf dist', proj], ['rm -rf "' + barra(join(proj, 'dist')) + '"', join(proj, 'dist')]]) {
-      assert.ok((perguntaDoHook(rodar549('Bash', c, { env: ehDist, cwd })) || '').startsWith(COMECO_APAGAR), 'o projeto inteiro pergunta: ' + c)
+      assert.ok(barraSeco(rodar549('Bash', c, { env: ehDist, cwd }), 'pasta-critica'), 'o projeto inteiro barra: ' + c)
     }
+    for (const ferramenta of FERRAMENTAS) assert.ok(barraSeco(rodar549(ferramenta, 'rm -rf DIST/..', { env, cwd: proj }), 'pasta-critica'), ferramenta + ': DIST/.. e o projeto')
     // o CLAUDE_PROJECT_DIR ganha do cwd: com o cwd na pasta de cima, o dist do projeto passa e o de fora pergunta
     assert.ok(calado(rodar549('Bash', 'rm -rf proj/dist', { env, cwd: base })), 'o dist do projeto passa com o cwd fora dele')
     assert.ok(perguntaDoHook(rodar549('Bash', 'rm -rf outro/dist', { env, cwd: base })), 'o dist de fora do projeto pergunta')
@@ -4300,8 +4338,9 @@ test('5.52 (Task 3c, revisao interna): o comando que o allow solta e sai dele pe
     assert.ok((perguntaDe(r) || '').startsWith(COMECO_FORA), c + ': ' + r.stdout)
   }
   for (const c of DENTRO_DO_ALLOW.slice(0, 4)) assert.ok(calado(rodar549('Bash', c)), 'calado: ' + c)
-  const junto = perguntaDe(rodar549('Bash', 'echo x > _contexto/autonomia.md; node .claude/skills/../../apaga.mjs')) || ''
-  assert.ok(junto.startsWith('Pergunta da trava barrar-perigoso, regra grava-autonomia e fora-do-allow: '), junto)
+  // 5.76 (bloco C, decisao 9): o autonomia.md pelo shell barra seco e ganha do fiscal
+  const junto = rodar549('Bash', 'echo x > _contexto/autonomia.md; node .claude/skills/../../apaga.mjs')
+  assert.ok(barraSeco(junto, 'grava-autonomia'), junto.stderr)
 })
 // 5.52 (chat 3, Task 3c, Codex comum): o ffprobe do allow grava pelo -o; o segundo --prefix e a opcao do npm saiam do
 // allow; e o embrulho que o Claude Code tira antes de casar o allow (command, timeout...) escondia o ..
@@ -4327,12 +4366,14 @@ test('5.52 (Task 3c, Codex comum): ffprobe -o, npm fora do formato exato e embru
   for (const c of DENTRO_DO_ALLOW_DA_COMUM) assert.deepStrictEqual(escapaDoAllow(c, { ferramenta: 'Bash' }), [], 'deveria passar calado: ' + c)
   // o que as skills do kit mandam rodar segue calado
   for (const s of ['mercado-livre', 'midia-social', 'gerar-imagens']) assert.ok(calado(rodar549('Bash', 'npm install --prefix .claude/skills/' + s)), 'calado: ' + s)
-  for (const c of [FFPROBE_GRAVA[0], FORA_DO_ALLOW_DA_COMUM[0], FORA_DO_ALLOW_DA_COMUM[6], FORA_DO_ALLOW_DA_COMUM[17]]) {
+  // 5.76 (bloco C, decisao 9): o ffprobe gravando o autonomia.md barra seco
+  assert.ok(barraSeco(rodar549('Bash', FFPROBE_GRAVA[0]), 'grava-autonomia'), FFPROBE_GRAVA[0])
+  for (const c of [FORA_DO_ALLOW_DA_COMUM[0], FORA_DO_ALLOW_DA_COMUM[6], FORA_DO_ALLOW_DA_COMUM[17]]) {
     const r = rodar549('Bash', c)
     assert.ok(r.stdout.length > 0, c + ': saida vazia ' + r.status + r.stderr)
     assert.strictEqual(r.status, 0, c)
     const p = perguntaDe(r) || ''
-    assert.ok(p.startsWith(c === FFPROBE_GRAVA[0] ? COMECO_AUTONOMIA : COMECO_FORA), c + ': ' + r.stdout)
+    assert.ok(p.startsWith(COMECO_FORA), c + ': ' + r.stdout)
   }
 })
 // 5.52 (chat 3, Task 3c, segunda Codex comum): o argumento do embrulho entre aspas parava o pulo antes do programa
@@ -4360,7 +4401,6 @@ const LE_AUTONOMIA = {
     'echo x > autonomia.md.bak', 'sed -n 1p _contexto/autonomia.md', 'echo x > _contexto/outro.md', 'echo "x > _contexto/autonomia.md"'],
   PowerShell: ['Get-Content _contexto' + BI + 'autonomia.md', 'Copy-Item _contexto' + BI + 'autonomia.md -Destination copia.md', 'Select-String pode _contexto/autonomia.md'],
 }
-const COMECO_AUTONOMIA = 'Pergunta da trava barrar-perigoso, regra grava-autonomia: A IA quer mudar pelo terminal o _contexto/autonomia.md'
 test('5.52 (Task 3c): gravar no autonomia.md pelo shell pergunta, e so ler passa calado', () => {
   assert.ok(GRAVA_AUTONOMIA.Bash.length > 10 && LE_AUTONOMIA.Bash.length > 5, 'canario: as listas tem casos')
   for (const [ferramenta, lista] of Object.entries(GRAVA_AUTONOMIA)) for (const c of lista) {
@@ -4370,21 +4410,20 @@ test('5.52 (Task 3c): gravar no autonomia.md pelo shell pergunta, e so ler passa
   for (const [ferramenta, lista] of Object.entries(LE_AUTONOMIA)) for (const c of lista) assert.strictEqual(gravaAutonomia(c, { ferramenta }), false, ferramenta + ' deveria passar calado: ' + c)
   assert.strictEqual(gravaAutonomia(undefined), false)
 })
+// 5.76 (bloco C, decisao 9): pelo shell o autonomia.md barra seco, com o recado de gravar pela Edit
+const BARRA_AUTONOMIA = 'Barrada pela trava barrar-perigoso, regra grava-autonomia: a IA quer mudar pelo terminal o _contexto/autonomia.md, o arquivo que diz o que a IA pode fazer sem perguntar. Grave o _contexto/autonomia.md pela ferramenta Edit'
 test('5.52 (Task 3c): a pergunta do autonomia.md pelo hook de verdade, nas tres ferramentas, junta com apagar pasta e vinda do script', () => {
   for (const ferramenta of FERRAMENTAS) {
     const lista = ferramenta === 'PowerShell' ? GRAVA_AUTONOMIA.PowerShell : GRAVA_AUTONOMIA.Bash
     for (const c of lista.slice(0, 4)) {
       const r = rodar549(ferramenta, c)
-      assert.ok(r.stdout.length > 0, ferramenta + ' ' + c + ': saida vazia ' + r.status + r.stderr)
-      assert.strictEqual(r.status, 0, ferramenta + ' ' + c)
-      const razao = perguntaDe(r) || ''
-      assert.ok(razao.startsWith(COMECO_AUTONOMIA + ', o arquivo que diz o que a IA pode fazer sem perguntar. Pode? Comando: '), ferramenta + ' ' + c + ': ' + razao)
+      assert.strictEqual(r.status, 2, ferramenta + ' ' + c + ': ' + r.stdout)
+      assert.ok(r.stderr.startsWith(BARRA_AUTONOMIA), ferramenta + ' ' + c + ': ' + r.stderr)
     }
     for (const c of ferramenta === 'PowerShell' ? LE_AUTONOMIA.PowerShell : LE_AUTONOMIA.Bash.slice(0, 4)) assert.ok(calado(rodar549(ferramenta, c)), ferramenta + ' calado: ' + c)
+    // junto com apagar pasta, o seco ganha e o fiscal nem e chamado
     const junto = rodar549(ferramenta, 'rm -rf sabinos-3c-nao-existe; echo x > _contexto/autonomia.md')
-    const razao = perguntaDe(junto) || ''
-    assert.ok(razao.startsWith('Pergunta da trava barrar-perigoso, regra apagar-pasta e grava-autonomia: A IA quer apagar '), ferramenta + ': ' + junto.stdout)
-    assert.ok(razao.includes('sabinos-3c-nao-existe') && razao.includes('_contexto/autonomia.md'), ferramenta + ': ' + razao)
+    assert.ok(junto.stderr.startsWith(BARRA_AUTONOMIA) && junto.stdout === '', ferramenta + ': ' + junto.stdout + junto.stderr)
     // barrar ganha de perguntar
     const barra = rodar549(ferramenta, 'echo x > _contexto/autonomia.md && ' + G)
     assert.strictEqual(barra.status, 2, ferramenta + ': deveria barrar: ' + barra.stdout)
@@ -4392,8 +4431,244 @@ test('5.52 (Task 3c): a pergunta do autonomia.md pelo hook de verdade, nas tres 
   comScripts(({ base, B, env }) => {
     writeFileSync(join(base, 'grava.sh'), 'echo pode > _contexto/autonomia.md' + LF)
     const r = rodar549('Bash', `bash ${B}/grava.sh`, { env })
-    const p = perguntaDoHook(r) || ''
-    assert.ok(p.startsWith(COMECO_AUTONOMIA), 'o script que grava pergunta: ' + p + r.stderr)
+    assert.ok(r.status === 2 && r.stderr.startsWith(BARRA_AUTONOMIA), 'o script que grava barra: ' + r.stdout + r.stderr)
     assert.ok(calado(rodar549('Bash', `bash ${B}/oi.sh`, { env })), 'canario: o script inofensivo segue calado')
   })
+})
+
+// 5.76 (bloco A, 2026-11-25): os dois alarmes falsos do Projeto-01 (10 dos 11 comandos que abriram caixa em bypass).
+// (a) a bandeira de substituicao do escapaDoAllow so liga no embrulho que acaba na abertura da substituicao e desliga
+// no fim de comando fora dela. (b) o heredoc de texto depois de `cd x &&` ou `;` tem o corpo fora da leitura, em cada
+// consumidor do semCorpoDeHeredocDeTexto; o ; dentro da aspa nao corta
+const CRASE_76 = String.fromCharCode(96)
+const NOTA_REAL_76 = '- 2026-11-25, dono: fica em ' + CRASE_76 + 'a/' + CRASE_76 + '. Ficaram dois'
+const NOTA_76 = corpo => 'cd "projetos/loja" && cat >> _memoria/decisoes.md <<' + "'EOF'" + LF + corpo + LF + 'EOF'
+const STDIN_76 = corpo => 'bash -c "source /dev/stdin; cat > f.md" <<' + "'EOF'" + LF + corpo + LF + 'EOF'
+const FUNDO_76 = corpo => 'sleep 1 & cat > f.md <<' + "'EOF'" + LF + corpo + LF + 'EOF'
+const SUBST_CALADO_76 = ['S="scratch/x"; for d in dados/pipeline/*/; do s=$(basename $d); node .claude/skills/cadastrar-bling/scripts/cadastrar.mjs --montar $s > /tmp/m.txt 2>&1; echo "$s | $(head -1 /tmp/m.txt)"; done',
+  'S=x; echo $(date); node .claude/skills/a/b.mjs', 'S=$(pwd); node .claude/skills/a/b.mjs', 'timeout $(echo 30) ls; node .claude/skills/a/b.mjs',
+  'timeout ' + CRASE_76 + 'echo 30' + CRASE_76 + ' ls && node .claude/skills/a/b.mjs']
+const SUBST_PERGUNTA_76 = ['timeout $(echo 30) node x.mjs', 'timeout ' + CRASE_76 + 'echo 30' + CRASE_76 + ' node x.mjs', 'S=$(pwd) node x.mjs',
+  'nice $(echo -n 5) node x.mjs; ls', 'timeout $(echo 1; echo 30) node x.mjs', 'ls; timeout $(echo 30) node x.mjs']
+test('5.76 (bloco A): fora-do-allow, a substituicao so deixa incerto o comando do embrulho que acaba nela', () => {
+  for (const c of SUBST_CALADO_76) assert.deepStrictEqual(escapaDoAllow(c, { ferramenta: 'Bash' }), [], 'deveria passar calado: ' + c)
+  for (const c of SUBST_PERGUNTA_76) assert.strictEqual(escapaDoAllow(c, { ferramenta: 'Bash' }).length, 1, 'deveria perguntar: ' + c)
+})
+test('5.76 (bloco A): heredoc de texto depois de && ou ;, corpo fora da leitura no perguntaDeApagar', () => {
+  assert.strictEqual(perguntaDeApagar(NOTA_76('rm -rf dados')), null)
+  assert.notStrictEqual(perguntaDeApagar(STDIN_76('rm -rf dados')), null, 'o ; dentro da aspa nao corta')
+  assert.notStrictEqual(perguntaDeApagar(FUNDO_76('rm -rf dados')), null, 'o & sozinho segue parando')
+  assert.notStrictEqual(perguntaDeApagar('rm -rf dados && cat > n.md <<' + "'EOF'" + LF + 'oi' + LF + 'EOF'), null, 'o pedaco de antes segue lido')
+})
+test('5.76 (bloco A): heredoc de texto depois de && ou ;, corpo fora da leitura no gravaAutonomia', () => {
+  assert.strictEqual(gravaAutonomia(NOTA_76('echo pode > _contexto/autonomia.md'), { ferramenta: 'Bash' }), false)
+  assert.strictEqual(gravaAutonomia(STDIN_76('echo pode > _contexto/autonomia.md'), { ferramenta: 'Bash' }), true, 'o ; dentro da aspa nao corta')
+  assert.strictEqual(gravaAutonomia(FUNDO_76('echo pode > _contexto/autonomia.md'), { ferramenta: 'Bash' }), true, 'o & sozinho segue parando')
+})
+test('5.76 (bloco A): heredoc de texto depois de && ou ;, corpo fora da leitura no escapaDoAllow', () => {
+  assert.deepStrictEqual(escapaDoAllow(NOTA_76('node .claude/skills/../../apaga.mjs'), { ferramenta: 'Bash' }), [])
+  assert.strictEqual(escapaDoAllow(STDIN_76('node .claude/skills/../../apaga.mjs'), { ferramenta: 'Bash' }).length, 1, 'o ; dentro da aspa nao corta')
+  assert.strictEqual(escapaDoAllow(FUNDO_76('node .claude/skills/../../apaga.mjs'), { ferramenta: 'Bash' }).length, 1, 'o & sozinho segue parando')
+})
+test('5.76 (bloco A): heredoc de texto depois de && ou ;, corpo fora da leitura no script-nao-lido', () => {
+  // o corpo de uma nota real do Projeto-01, que a leitura velha tomava por script
+  const nota = NOTA_76(NOTA_REAL_76)
+  assert.deepStrictEqual(scriptsRodados(nota, { cwd: FORA, ferramenta: 'Bash' }), { lidos: [], naoLidos: [] })
+  assert.ok(scriptsRodados(STDIN_76('bash $X/y.sh'), { cwd: FORA, ferramenta: 'Bash' }).naoLidos.some(n => n.nome.includes('y.sh')), 'o ; dentro da aspa nao corta')
+  assert.ok(scriptsRodados(FUNDO_76('bash $X/y.sh'), { cwd: FORA, ferramenta: 'Bash' }).naoLidos.some(n => n.nome.includes('y.sh')), 'o & sozinho segue parando')
+})
+test('5.76 (bloco A): os dois alarmes falsos pelo hook de verdade passam calados', () => {
+  for (const c of [SUBST_CALADO_76[0], NOTA_76(NOTA_REAL_76)]) {
+    const r = rodar549('Bash', c)
+    assert.ok(calado(r), c + ': ' + r.status + r.stdout + r.stderr)
+  }
+  const r = rodar549('Bash', SUBST_PERGUNTA_76[0])
+  assert.ok(r.stdout.length > 0, 'canario: o embrulho de verdade segue perguntando ' + r.status + r.stderr)
+})
+
+// 5.76 (bloco C, 2026-11-25): a trava nunca mais devolve ask. Pasta critica e autonomia.md pelo shell barram seco sem
+// chamar o fiscal; as outras quatro regras vao pro fiscal (pode = allow, nao pode = deny); a Edit, a Write e a MultiEdit
+// no autonomia.md pedem a frase da pessoa numa das 3 ultimas falas e o pode do fiscal
+function comLogDoFiscal(corpo) {
+  const pasta = mkdtempSync(join(TEMP, 'trava-576-log-'))
+  try {
+    const log = join(pasta, 'log')
+    return corpo({ env: modo => ({ ...comProjetoDeFora(), FISCAL_FALSO_LOG: log, ...(modo ? { FISCAL_FALSO_MODO: modo } : {}) }), chamadas: () => { try { return readFileSync(log, 'utf8').length } catch { return 0 } }, pasta })
+  } finally { rmSync(pasta, { recursive: true, force: true }) }
+}
+const decisaoDe = r => { try { return JSON.parse(r.stdout).hookSpecificOutput.permissionDecision } catch { return null } }
+const CRITICAS_76 = { Bash: ['rm -rf ~', 'rm -rf $HOME', 'rm -rf "$HOME"/', 'rm -rf .', 'rm -rf ..', 'rm -rf ./', 'rm -rf .git', 'rm -rf .claude', 'rm -rf /', 'rm -rf /c/Users', 'rm -rf $CLAUDE_PROJECT_DIR',
+    // revisao interna do bloco C: o disco sozinho e a casa ou o projeto por variavel com caminho depois
+    'rm -rf /c', 'rm -r /c', 'rm -rf C:', 'rm -rf "${HOME}"', 'rm -rf "${HOME}/"', 'rm -rf $USERPROFILE', 'rm -rf $HOME/..', 'rm -rf $CLAUDE_PROJECT_DIR/..'],
+  PowerShell: ['Remove-Item -Recurse -Force $env:USERPROFILE', 'Remove-Item -Recurse .', 'Remove-Item -Recurse -Force ..', 'rd /s /q C:' + BI, 'Remove-Item -Recurse C:' + '/Users',
+    'Remove-Item -Recurse C:'] }
+test('5.76 (bloco C, decisao 8): pasta critica barra seco, sem chamar o fiscal, nas tres ferramentas', () => {
+  comLogDoFiscal(({ env, chamadas }) => {
+    for (const ferramenta of FERRAMENTAS) for (const c of CRITICAS_76[ferramenta === 'PowerShell' ? 'PowerShell' : 'Bash']) {
+      const r = rodar549(ferramenta, c, { env: env() })
+      assert.ok(barraSeco(r, 'pasta-critica'), ferramenta + ' ' + c + ': ' + r.status + r.stdout + r.stderr)
+    }
+    assert.strictEqual(chamadas(), 0, 'o fiscal nunca e chamado na pasta critica')
+    // o que nao e critica segue: a subpasta vai pro fiscal, o node_modules passa calado
+    assert.ok(perguntaDe(rodar549('Bash', 'rm -rf sabinos-576-sub', { env: env() })), 'subpasta vai pro fiscal')
+    assert.strictEqual(chamadas(), 1)
+    assert.ok(calado(rodar549('Bash', 'rm -rf node_modules', { env: { ...env(), CLAUDE_PROJECT_DIR: FORA } })), 'node_modules calado')
+  })
+})
+// mutante C-m2 (5.76): o CRITICAS_76 roda na casa, que ja e critica, e o disco dela sozinho dava raiz pelo outro
+// caminho. Com a pasta atual numa subpasta comum do mesmo disco, sem o conserto o `C:` vira essa subpasta
+test('5.76 (bloco C): o disco sozinho da pasta atual e a raiz dele, nunca a pasta atual', () => {
+  if (process.platform !== 'win32') return
+  const pasta = mkdtempSync(join(tmpdir(), 'sabinos-576-disco-'))
+  try {
+    comLogDoFiscal(({ env, chamadas }) => {
+      const disco = pasta.slice(0, 2)
+      for (const c of ['rm -rf ' + disco, 'rm -rf /' + disco[0].toLowerCase()]) {
+        const r = rodar549('Bash', c, { cwd: pasta, env: env() })
+        assert.ok(barraSeco(r, 'pasta-critica'), c + ': ' + r.status + r.stdout + r.stderr)
+      }
+      assert.strictEqual(chamadas(), 0)
+    })
+  } finally { rmSync(pasta, { recursive: true, force: true }) }
+})
+test('5.76 (bloco C, decisao 10): a duvida vai pro fiscal, pode vira allow e nao pode vira deny, nunca ask', () => {
+  comLogDoFiscal(({ env, chamadas }) => {
+    for (const [c, regra] of [['rm -rf sabinos-576-x', 'apagar-pasta'], ['git branch -D feature', 'apaga-de-vez'], ['bash sabinos-576-nao-existe.sh', 'script-nao-lido'],
+      ['node .claude/skills/../../apaga.mjs', 'fora-do-allow'], ['rm -rf "$DESTINO"/dados', 'apagar-pasta']]) {
+      const nao = rodar549('Bash', c, { env: env() })
+      assert.strictEqual(nao.status, 0, c)
+      assert.strictEqual(decisaoDe(nao), 'deny', c + ': ' + nao.stdout)
+      assert.ok(JSON.parse(nao.stdout).hookSpecificOutput.permissionDecisionReason.startsWith('Barrada pelo fiscal da trava barrar-perigoso, regra ' + regra + ': '), c)
+      assert.ok(perguntaDe(nao).includes(regra), c)
+      const pode = rodar549('Bash', c, { env: env('pode') })
+      assert.strictEqual(decisaoDe(pode), 'allow', c + ': ' + pode.stdout)
+      assert.ok(JSON.parse(pode.stdout).hookSpecificOutput.permissionDecisionReason.startsWith('Fiscal da trava barrar-perigoso, regra ' + regra + ': pode. '), c)
+      assert.ok(!/"ask"/.test(nao.stdout + pode.stdout), 'nunca ask')
+    }
+    assert.strictEqual(chamadas(), 10, 'um fiscal por comando')
+  })
+  // sem a lib do fiscal ou com o fiscal fora do ar: nao pode, com o recado de nao repetir
+  // a casa e o APPDATA vao pra uma pasta vazia: o acharClaude tambem procura no .local/bin da casa e no npm
+  const vazia = mkdtempSync(join(TEMP, 'trava-576-sem-claude-'))
+  try {
+    const semClaude = { ...comProjetoDeFora(), CLAUDE_CODE_EXECPATH: join(vazia, 'claude.exe'), PATH: '', Path: '', USERPROFILE: vazia, HOME: vazia, APPDATA: vazia }
+    const sem = rodar549('Bash', 'rm -rf sabinos-576-x', { env: semClaude })
+    assert.strictEqual(decisaoDe(sem), 'deny', sem.stdout + sem.stderr)
+    assert.ok(sem.stdout.includes('não achei o Claude Code') && sem.stdout.includes('não repita este comando; avise o usuário'), sem.stdout)
+  } finally { rmSync(vazia, { recursive: true, force: true }) }
+})
+test('5.76 (bloco C, decisao 10): o script lido que apaga vai pro fiscal com o texto dele', () => {
+  comScripts(({ base, B, env }) => {
+    writeFileSync(join(base, 'limpa.sh'), 'rm -rf sabinos-576-pasta-do-script' + LF)
+    const r = rodar549('Bash', `bash ${B}/limpa.sh`, { env })
+    assert.strictEqual(decisaoDe(r), 'deny', r.stdout + r.stderr)
+    assert.ok(perguntaDe(r).includes('sabinos-576-pasta-do-script'), perguntaDe(r))
+  })
+})
+const rodarEdicao = (tool_name, tool_input, { env, extra = {}, args = ['--edicao'] } = {}) => spawnSync(process.execPath, [HOOK_549, ...args], {
+  input: JSON.stringify({ tool_name, cwd: FORA, tool_input, ...extra }), encoding: 'utf8', env: env || comProjetoDeFora(), timeout: 30000,
+})
+const FRASE_76 = 'pode gastar ate 20 reais por mes com IA sem me perguntar'
+const BLOCO_76 = ['```autonomia', 'area: gasto-ia', 'pode: gastar', 'teto: 4 USD mes', 'frase: ' + FRASE_76, '```'].join(LF)
+function comAutonomia(corpo) {
+  const pasta = mkdtempSync(join(TEMP, 'trava-576-autonomia-'))
+  try {
+    mkdirSync(join(pasta, '_contexto'))
+    const arquivo = join(pasta, '_contexto', 'autonomia.md')
+    writeFileSync(arquivo, '# Permissoes' + LF + LF + '```autonomia' + LF + '```' + LF)
+    const transcript = falas => {
+      const t = join(pasta, 't.jsonl')
+      const linhas = falas.map((f, i) => ({ type: 'user', origin: { kind: 'human' }, uuid: 'u' + i, parentUuid: i ? 'u' + (i - 1) : null, message: { content: f } }))
+      linhas.push({ type: 'assistant', uuid: 'a', parentUuid: 'u' + (falas.length - 1), message: { content: [{ type: 'tool_use', id: 'toolu_576', name: 'Edit', input: {} }] } })
+      writeFileSync(t, linhas.map(l => JSON.stringify(l)).join(LF) + LF)
+      return { transcript_path: t, tool_use_id: 'toolu_576' }
+    }
+    return corpo({ arquivo, transcript })
+  } finally { rmSync(pasta, { recursive: true, force: true }) }
+}
+test('5.76 (bloco C, decisao 12): Edit, Write e MultiEdit no autonomia.md pedem a frase da pessoa e o pode do fiscal', () => {
+  comLogDoFiscal(({ env, chamadas }) => comAutonomia(({ arquivo, transcript }) => {
+    const edit = { file_path: arquivo, old_string: '```autonomia' + LF + '```', new_string: BLOCO_76 }
+    // sem a fala da pessoa: barra seco, sem fiscal
+    for (const falas of [[], ['ok, segue'], ['pode gastar ate 50 reais por mes com IA sem me perguntar']]) {
+      const r = rodarEdicao('Edit', edit, { env: env('pode'), extra: falas.length ? transcript(falas) : {} })
+      assert.ok(barraSeco(r, 'grava-autonomia') && r.stderr.includes('a permissao precisa da frase da pessoa'), JSON.stringify(falas) + ': ' + r.stdout + r.stderr)
+    }
+    assert.strictEqual(chamadas(), 0)
+    // com a frase numa das 3 ultimas falas, o fiscal julga
+    const ditas = transcript(['quero que voce use IA nas descricoes', 'Beleza: ' + FRASE_76.toUpperCase() + '!', 'valeu'])
+    assert.strictEqual(decisaoDe(rodarEdicao('Edit', edit, { env: env('pode'), extra: ditas })), 'allow')
+    const nao = rodarEdicao('Edit', edit, { env: env(), extra: ditas })
+    assert.strictEqual(decisaoDe(nao), 'deny', nao.stdout)
+    assert.ok(perguntaDe(nao).includes('gravar permissao nova'), perguntaDe(nao))
+    assert.strictEqual(decisaoDe(rodarEdicao('Write', { file_path: arquivo, content: BLOCO_76 }, { env: env('pode'), extra: ditas })), 'allow')
+    assert.strictEqual(decisaoDe(rodarEdicao('MultiEdit', { file_path: arquivo, edits: [edit] }, { env: env('pode'), extra: ditas })), 'allow')
+    assert.strictEqual(chamadas(), 4)
+    // a fala velha, fora das 3 ultimas, nao conta
+    const velha = transcript([FRASE_76, 'a', 'b', 'c'])
+    assert.ok(barraSeco(rodarEdicao('Edit', edit, { env: env('pode'), extra: velha }), 'grava-autonomia'))
+    // fora do autonomia.md sai calada; edicao que nao casa e entrada ilegivel barram
+    assert.ok(calado(rodarEdicao('Edit', { file_path: join(FORA, 'nota.md'), old_string: 'a', new_string: 'b' })))
+    assert.ok(barraSeco(rodarEdicao('Edit', { file_path: arquivo, old_string: 'nao existe no arquivo', new_string: BLOCO_76 }, { extra: ditas }), 'grava-autonomia'))
+    const ilegivel = spawnSync(process.execPath, [HOOK_549, '--edicao'], { input: '{ nao e json', encoding: 'utf8', env: comProjetoDeFora() })
+    assert.strictEqual(ilegivel.status, 2, ilegivel.stderr)
+    // revisao interna do bloco C: entrada vazia no bloco da edicao, o fluxo ::$DATA, o nome curto 8.3 e a frase curta
+    for (const vazia of ['{}', 'null']) assert.strictEqual(spawnSync(process.execPath, [HOOK_549, '--edicao'], { input: vazia, encoding: 'utf8', env: comProjetoDeFora() }).status, 2, vazia)
+    for (const nome of [arquivo + '::$DATA', join(dirname(arquivo), 'AUTONO~1.MD')]) {
+      assert.ok(barraSeco(rodarEdicao('Write', { file_path: nome, content: BLOCO_76 }, { env: env('pode') }), 'grava-autonomia'), nome)
+    }
+    const curta = BLOCO_76.replace('frase: ' + FRASE_76, 'frase: pode sim')
+    assert.ok(barraSeco(rodarEdicao('Write', { file_path: arquivo, content: curta }, { env: env('pode'), extra: transcript(['nao, nao pode sim de jeito nenhum']) }), 'grava-autonomia'), 'frase curta')
+    assert.strictEqual(spawnSync(process.execPath, [HOOK_549], { input: '{ nao e json', encoding: 'utf8', env: comProjetoDeFora() }).status, 0, 'no Bash a ilegivel segue saindo 0')
+    assert.strictEqual(chamadas(), 4)
+  }))
+})
+
+// comum do Codex (5.76): tirar a permissao vem curto ("revoga tudo"); sem conceder nada, a frase dita basta. Conceder
+// com frase curta segue barrando, e a frase que ninguem disse tambem
+test('5.76 (comum): revogar com frase curta passa a conferencia da frase, conceder com ela nao', async () => {
+  const { conferirFrase } = await import('./barrar-perigoso.mjs')
+  const atual = ['area: gasto-ia', 'pode: gerar-imagem', 'frase: pode gastar ate 5 dolares por dia com imagem', ''].join('\n')
+  const revoga = atual + ['area: gasto-ia', 'pode:', 'frase: revoga tudo', ''].join('\n')
+  assert.deepEqual(conferirFrase(atual, revoga, ['revoga tudo']).faltam, [])
+  assert.deepEqual(conferirFrase(atual, revoga, ['bora fazer o post']).faltam, ['revoga tudo'], 'frase que ninguem disse')
+  const concede = atual + ['area: anuncio-ml', 'pode: criar-pausado', 'frase: pode sim', ''].join('\n')
+  assert.deepEqual(conferirFrase(atual, concede, ['pode sim']).faltam, ['pode sim'], 'conceder com frase curta')
+})
+
+// Codex final (5.76): o teto que ja existia num registro velho nao some do que vai pro fiscal quando o ultimo
+// registro passa a ter ele, e a linha que sai vai junto
+test('5.76 (final): linha repetida de outro registro conta como nova, e a que sai vai junto', async () => {
+  const { conferirFrase } = await import('./barrar-perigoso.mjs')
+  const velho = ['area: gasto-ia', 'pode: gerar-imagem', 'teto: 500 USD dia', 'frase: pode gastar quinhentos dolares por dia', '']
+  const ultimo = ['area: gasto-ia', 'pode: gerar-imagem', 'teto: 5 USD dia', 'frase: pode gastar cinco dolares por dia', '']
+  const atual = [...velho, ...ultimo].join('\n')
+  const novo = [...velho, 'area: gasto-ia', 'pode: gerar-imagem', 'teto: 500 USD dia', 'frase: mantenha o limite de cinco dolares por dia', ''].join('\n')
+  const r = conferirFrase(atual, novo, ['mantenha o limite de cinco dolares por dia'])
+  assert.deepEqual(r.faltam, [])
+  assert.ok(r.linhasNovas.includes('teto: 500 USD dia'), 'o aumento chega ao fiscal: ' + JSON.stringify(r.linhasNovas))
+  assert.ok(r.linhasQueSaem.includes('teto: 5 USD dia'), 'o teto que sai chega ao fiscal: ' + JSON.stringify(r.linhasQueSaem))
+  // canario: a edicao que so acrescenta um registro novo nao tem linha saindo
+  assert.deepEqual(conferirFrase(atual, atual + novo.split('\n').slice(10).join('\n'), ['mantenha o limite de cinco dolares por dia']).linhasQueSaem, [])
+})
+
+// Codex final (5.76, segunda volta): inverter os registros muda o teto que vale sem linha nova. A frase curta
+// deixa de passar como revogacao e o fiscal recebe o arquivo inteiro depois da edicao, na ordem nova
+test('5.76 (final, segunda volta): troca de ordem dos registros nao passa como revogacao e o fiscal ve o arquivo depois', async () => {
+  const { conferirFrase, comandoDaEdicao } = await import('./barrar-perigoso.mjs')
+  const r500 = ['area: gasto-ia', 'pode: gastar', 'teto: 500 USD dia']
+  const r5 = ['area: gasto-ia', 'pode: gastar', 'teto: 5 USD dia']
+  const atual = [...r500, 'frase: pode gastar quinhentos dolares por dia', ...r5, 'frase: pode gastar cinco dolares por dia', ''].join('\n')
+  const curto = [...r5, 'frase: pode gastar cinco dolares por dia', ...r500, 'frase: pode sim', ''].join('\n')
+  assert.deepEqual(conferirFrase(atual, curto, ['pode sim']).faltam, ['pode sim'], 'trocar a ordem com frase curta nao e revogacao')
+  const novo = [...r5, 'frase: pode gastar cinco dolares por dia', ...r500, 'frase: mantenha o limite de cinco dolares por dia', ''].join('\n')
+  const c = conferirFrase(atual, novo, ['mantenha o limite de cinco dolares por dia'])
+  const cmd = comandoDaEdicao('Edit', '_contexto/autonomia.md', novo, c.linhasNovas, c.linhasQueSaem)
+  const depois = cmd.slice(cmd.indexOf('arquivo inteiro depois da edicao'))
+  assert.ok(depois.indexOf('teto: 5 USD dia') < depois.lastIndexOf('teto: 500 USD dia') && depois.includes(novo), 'o fiscal ve a ordem nova: ' + cmd)
+  // canario: acrescentar a revogacao no fim segue passando com frase curta
+  assert.deepEqual(conferirFrase(atual, atual + ['area: gasto-ia', 'pode:', 'frase: revoga tudo', ''].join('\n'), ['revoga tudo']).faltam, [])
+  // arquivo grande vai pelo fim, com o aviso
+  const grande = 'x\n'.repeat(4000) + novo
+  assert.ok(comandoDaEdicao('Edit', 'a', grande, [], []).includes('(começo cortado') && comandoDaEdicao('Edit', 'a', grande, [], []).endsWith(novo))
 })

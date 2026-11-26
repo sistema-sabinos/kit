@@ -309,8 +309,8 @@ como padrão. Irmão sem a linha `Modo:` não conta.
 A permissão de gasto do irmão nunca se copia: cada projeto tem o seu limite, gravado só
 quando a pessoa disser o valor.
 
-Em todo modo, publicar, mandar mensagem pra fora e mexer em conta de terceiro (anúncio,
-tráfego pago) seguem com o seu "pode ir". Resposta fora das opções ou "não sei" fica no
+Em todo modo, o que gasta dinheiro (verba de anúncio, tráfego pago, crédito avulso) segue
+com o seu "pode ir". Resposta fora das opções ou "não sei" fica no
 Colaborativo. Guardar a escolha para o `preferencias.md` ("O que copiar", abaixo).
 
 O limite do gasto sozinho entra só pelo passo do orçamento do mês do `/configurar-video`,
@@ -623,6 +623,9 @@ perguntar outro nome antes de seguir.
   ferramentas de fora (navegador, email, redes); o que ela segura também está na regra 12
   do `.claude/detalhe-regras.md`. Vai sempre, como a
   outra trava: o `settings.json` copiado já chama ela.
+- `.claude/hooks/lib/`, a pasta inteira, só os scripts (nunca os `.test.mjs`). É o fiscal
+  da trava: quando ela fica em dúvida, pergunta a ele se pode, em vez de abrir uma caixa
+  pra pessoa. Vai sempre, junto das duas travas: sem ela, toda dúvida vira não pode.
 - `.claude/hooks/auto-sync.mjs`, só o script (nunca o `auto-sync.test.mjs`). É o
   backup automático que o bloco `Stop` do `settings.json` chama. Vai sempre, como a
   trava: sem ele o projeto nasce com o `settings.json` apontando pra um script que não existe.

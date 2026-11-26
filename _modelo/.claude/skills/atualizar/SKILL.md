@@ -78,7 +78,7 @@ Só propõe; nunca edita skill nem regra sem aprovação. Sem repetição nem pr
 
 ## Passo 3.6: Memória cheia, consolidar antes de escrever
 
-Memória que só cresce fica cara. Os quatro arquivos lidos em toda conversa que esta skill escreve (`empresa.md`, `preferencias.md`, `estrategia.md`, `agora.md`; o quinto, o `autonomia.md`, só muda pela caixinha de confirmar) entram inteiros antes da primeira palavra do usuário, e o `licoes.md` entra inteiro no passo acima. Cada um tem teto de 800 tokens, escrito no topo do próprio arquivo.
+Memória que só cresce fica cara. Os quatro arquivos lidos em toda conversa que esta skill escreve (`empresa.md`, `preferencias.md`, `estrategia.md`, `agora.md`; o quinto, o `autonomia.md`, só muda pela ferramenta de editar, com a frase da pessoa) entram inteiros antes da primeira palavra do usuário, e o `licoes.md` entra inteiro no passo acima. Cada um tem teto de 800 tokens, escrito no topo do próprio arquivo.
 
 Só roda quando esta sessão vai escrever num desses quatro (ou no `licoes.md`). Aí rodar `node <pasta-mãe>/_ferramentas/medir-mesa.mjs .` e olhar só as linhas marcadas `[contexto]`; a linha do `AGENTS.md` não é deste passo (arquivo de regra do kit, quem mede é o `/checar`). Arquivo em amarelo ou vermelho se consolida ANTES de receber linha nova, nunca depois:
 

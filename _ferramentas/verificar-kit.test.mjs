@@ -849,7 +849,10 @@ test('gate 6 reprova .mjs com shebang terminando em CR', () => {
 
 // rodada 5.28: a trava do MCP vai nos dois settings
 const BLOCO_MCP = { matcher: 'mcp__.*', hooks: [{ type: 'command', command: 'node barrar-mcp.mjs', onFailure: 'block' }] }
-const BLOCO_PERIGOSO = { matcher: 'Bash|PowerShell|Monitor', hooks: [{ type: 'command', command: 'node barrar-perigoso.mjs' }] }
+// 5.76 (bloco D, decisoes 12 e 13): os dois blocos da barrar-perigoso levam onFailure block e timeout, e o da edicao
+// confere o autonomia.md
+const BLOCO_PERIGOSO = { matcher: 'Bash|PowerShell|Monitor', hooks: [{ type: 'command', command: 'node barrar-perigoso.mjs', onFailure: 'block', timeout: 40 }] }
+const BLOCO_EDICAO = { matcher: 'Edit|Write|MultiEdit', hooks: [{ type: 'command', command: 'node barrar-perigoso.mjs --edicao', onFailure: 'block', timeout: 40 }] }
 
 // 5.49 (bloco B, 2026-11-03, blocos 1, 2 e 11): sairam os testes que cobravam o deny de leitura
 // (.env, pastas de chave e de sessao na forma ./ e **/, perfil do Chrome, run_code_unsafe) e o SessionStart
@@ -863,13 +866,13 @@ test('gate 9 aceita os dois settings sem deny e sem SessionStart, so com as trav
     const permissoes = rel => (rel.startsWith('_modelo') ? { permissions: PERMISSOES_DO_KIT } : {})
     for (const rel of ['.claude', '_modelo/.claude']) {
       mkdirSync(join(dir, rel), { recursive: true })
-      writeFileSync(join(dir, rel, 'settings.json'), JSON.stringify({ ...permissoes(rel), hooks: { PreToolUse: [BLOCO_PERIGOSO, BLOCO_MCP] } }))
+      writeFileSync(join(dir, rel, 'settings.json'), JSON.stringify({ ...permissoes(rel), hooks: { PreToolUse: [BLOCO_PERIGOSO, BLOCO_EDICAO, BLOCO_MCP] } }))
     }
     const doNove = rodarGates(dir).falhas.filter(f => f.gate === 9 && /settings\.json$/.test(f.arquivo))
     assert.deepEqual(doNove, [])
     // canario: o mesmo kit sem a trava do mcp acusa, entao o gate rodou nos dois
     for (const rel of ['.claude', '_modelo/.claude'])
-      writeFileSync(join(dir, rel, 'settings.json'), JSON.stringify({ ...permissoes(rel), hooks: { PreToolUse: [BLOCO_PERIGOSO] } }))
+      writeFileSync(join(dir, rel, 'settings.json'), JSON.stringify({ ...permissoes(rel), hooks: { PreToolUse: [BLOCO_PERIGOSO, BLOCO_EDICAO] } }))
     const sem = rodarGates(dir).falhas.filter(f => f.gate === 9 && /settings\.json$/.test(f.arquivo)).map(f => f.arquivo).sort()
     assert.deepEqual(sem, ['.claude/settings.json', '_modelo/.claude/settings.json'])
   } finally {
@@ -919,13 +922,14 @@ test('gate 5 cobra o aviso-fechamento.mjs no SessionStart e no PreCompact do _mo
 
 // 5.52 (chat 3, Task 3c, decisoes 2 e 18): o Gate 9 cobra a lista fechada no _modelo e recusa o que solta tudo
 test('gate 9 (5.52): cobra o ask e o allow da lista fechada no _modelo e recusa Bash, Bash(*), mcp__ e bypassPermissions', () => {
-  assert.ok(PERMISSOES_DO_KIT.allow.length >= 10 && PERMISSOES_DO_KIT.ask.length === 1, 'canario: a lista fechada nao veio vazia')
+  // 5.76 (bloco D, decisao 14): o ask saiu da lista fechada, e regra ask no _modelo reprova
+  assert.ok(PERMISSOES_DO_KIT.allow.length >= 10 && PERMISSOES_DO_KIT.ask === undefined, 'canario: a lista fechada nao veio vazia e nao tem ask')
   const dir = kitFalso()
   try {
     mkdirSync(join(dir, '_modelo/.claude/hooks'), { recursive: true })
     writeFileSync(join(dir, '_modelo/.claude/hooks/barrar-perigoso.mjs'), 'export function ehPerigoso() { return null }\n')
     mkdirSync(join(dir, '.claude'), { recursive: true })
-    const gravar = (rel, extra) => writeFileSync(join(dir, rel), JSON.stringify({ ...extra, hooks: { PreToolUse: [BLOCO_PERIGOSO, BLOCO_MCP] } }))
+    const gravar = (rel, extra) => writeFileSync(join(dir, rel), JSON.stringify({ ...extra, hooks: { PreToolUse: [BLOCO_PERIGOSO, BLOCO_EDICAO, BLOCO_MCP] } }))
     const doNove = rel => rodarGates(dir).falhas.filter(f => f.gate === 9 && f.arquivo === rel).map(f => f.detalhe)
     const M = '_modelo/.claude/settings.json'
     gravar('.claude/settings.json', {})
@@ -933,8 +937,9 @@ test('gate 9 (5.52): cobra o ask e o allow da lista fechada no _modelo e recusa 
     assert.deepEqual(doNove(M), [], 'canario: a lista certa passa')
     gravar(M, {})
     const sem = doNove(M)
-    assert.ok(sem.some(d => d.includes('permissions.ask sem a regra Edit(/_contexto/autonomia.md)')), sem.join(' | '))
     assert.equal(sem.filter(d => d.startsWith('permissions.allow sem a regra')).length, PERMISSOES_DO_KIT.allow.length)
+    gravar(M, { permissions: { ...PERMISSOES_DO_KIT, ask: ['Edit(/_contexto/autonomia.md)'] } })
+    assert.deepEqual(doNove(M), ['permissions.ask com a regra Edit(/_contexto/autonomia.md); a trava nunca pergunta, e quem confere o autonomia.md e o bloco da edicao'])
     gravar(M, { permissions: { ...PERMISSOES_DO_KIT, allow: PERMISSOES_DO_KIT.allow.slice(1) } })
     assert.deepEqual(doNove(M), [`permissions.allow sem a regra ${PERMISSOES_DO_KIT.allow[0]} da lista fechada`])
     for (const regra of ['Bash', 'Bash(*)', 'PowerShell(*)', 'mcp__playwright__browser_click', 'Bash(node *)']) {
@@ -1066,6 +1071,30 @@ test('gate 9 acusa matcher sem o Monitor (rm -rf em segundo plano passava pela t
   }
 })
 
+test('gate 9 (5.76): cobra o bloco da edicao, o onFailure block e o timeout dos dois blocos da barrar-perigoso', () => {
+  const dir = kitFalso()
+  try {
+    mkdirSync(join(dir, '_modelo/.claude/hooks'), { recursive: true })
+    writeFileSync(join(dir, '_modelo/.claude/hooks/barrar-perigoso.mjs'), 'export function ehPerigoso() { return null }\n')
+    const M = '_modelo/.claude/settings.json'
+    const gravar = blocos => writeFileSync(join(dir, M), JSON.stringify({ permissions: PERMISSOES_DO_KIT, hooks: { PreToolUse: [...blocos, BLOCO_MCP] } }))
+    const doNove = () => rodarGates(dir).falhas.filter(f => f.gate === 9 && f.arquivo === M).map(f => f.detalhe)
+    const com = (b, extra) => ({ ...b, hooks: [{ ...b.hooks[0], ...extra }] })
+    gravar([BLOCO_PERIGOSO, BLOCO_EDICAO])
+    assert.deepEqual(doNove(), [], 'canario: os dois blocos certos passam')
+    gravar([BLOCO_PERIGOSO])
+    assert.deepEqual(doNove(), ['hooks.PreToolUse sem o bloco da edicao do barrar-perigoso (--edicao), que confere o autonomia.md'])
+    gravar([BLOCO_PERIGOSO, { ...BLOCO_EDICAO, matcher: 'Edit|Write' }])
+    assert.deepEqual(doNove(), ['matcher do bloco da edicao do barrar-perigoso sem MultiEdit'])
+    gravar([com(BLOCO_PERIGOSO, { onFailure: undefined }), com(BLOCO_EDICAO, { timeout: 10 })])
+    assert.deepEqual(doNove(), ['barrar-perigoso do shell sem onFailure block',
+      'barrar-perigoso da edicao sem timeout entre 30 e 600 s (o fiscal leva ate uns 22 s no pior caso)'])
+    gravar([com(BLOCO_PERIGOSO, { timeout: undefined }), com(BLOCO_EDICAO, { onFailure: 'continue' })])
+    assert.deepEqual(doNove(), ['barrar-perigoso do shell sem timeout entre 30 e 600 s (o fiscal leva ate uns 22 s no pior caso)',
+      'barrar-perigoso da edicao sem onFailure block'])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test('gate 9 cobra o barrar-mcp com matcher mcp__.* e onFailure block nos dois settings', () => {
   const casos = [
     [[], 'hooks.PreToolUse sem o barrar-mcp'],
@@ -1182,7 +1211,7 @@ test('gate 9 aceita o _modelo completo, com as duas travas', () => {
     mkdirSync(join(dir, '_modelo/.claude/hooks'), { recursive: true })
     writeFileSync(join(dir, '_modelo/.claude/hooks/barrar-perigoso.mjs'), 'export function ehPerigoso() { return null }\n')
     writeFileSync(join(dir, '_modelo/.claude/settings.json'), JSON.stringify({
-      permissions: PERMISSOES_DO_KIT, hooks: { PreToolUse: [BLOCO_PERIGOSO, BLOCO_MCP] },
+      permissions: PERMISSOES_DO_KIT, hooks: { PreToolUse: [BLOCO_PERIGOSO, BLOCO_EDICAO, BLOCO_MCP] },
     }))
     const { falhas } = rodarGates(dir)
     const doModelo =falhas.filter(f => f.gate === 9 && f.arquivo === '_modelo/.claude/settings.json')

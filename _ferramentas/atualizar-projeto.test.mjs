@@ -546,15 +546,16 @@ const SETTINGS_DA_PESSOA = {
 }
 
 // 5.52 (chat 3, Task 3c): o kit voltou a ter permissions, so o ask da permissao escrita e o allow da lista fechada
-const FALTA_DO_KIT = [...PERMISSOES_DO_KIT.ask.map(r => `ask ${r}`), ...PERMISSOES_DO_KIT.allow.map(r => `allow ${r}`)]
+// 5.76 (bloco D, decisao 14): o ask da permissao escrita saiu do kit; falta so o allow
+const FALTA_DO_KIT = PERMISSOES_DO_KIT.allow.map(r => `allow ${r}`)
 test('mesclarSettings junta a trava do mcp sem tirar nada da pessoa e e idempotente', () => {
   assert.deepEqual(SETTINGS_DO_KIT.permissions, PERMISSOES_DO_KIT, 'canario: o settings do kit traz a lista fechada exportada (5.52)')
-  assert.ok(PERMISSOES_DO_KIT.allow.length > 0 && PERMISSOES_DO_KIT.ask.length > 0, 'canario: a lista fechada nao veio vazia')
+  assert.ok(PERMISSOES_DO_KIT.allow.length > 0 && PERMISSOES_DO_KIT.ask === undefined, 'canario: a lista fechada nao veio vazia e nao tem ask')
   const { settings, faltava, tirou } = mesclarSettings(structuredClone(SETTINGS_DA_PESSOA), SETTINGS_DO_KIT)
   // 5.52 (chat 3, Task 3c): allow, ask e deny da pessoa ficam, na frente, e o do kit entra depois
   assert.deepEqual(settings.permissions, {
     allow: [...SETTINGS_DA_PESSOA.permissions.allow, ...PERMISSOES_DO_KIT.allow],
-    ask: [...SETTINGS_DA_PESSOA.permissions.ask, ...PERMISSOES_DO_KIT.ask],
+    ask: SETTINGS_DA_PESSOA.permissions.ask,
     deny: SETTINGS_DA_PESSOA.permissions.deny,
   })
   assert.ok(settings.hooks.PreToolUse.some(b => b.matcher === 'Write'), 'o hook da pessoa fica')
@@ -563,10 +564,10 @@ test('mesclarSettings junta a trava do mcp sem tirar nada da pessoa e e idempote
   assert.deepEqual(settings.hooks.Stop, SETTINGS_DA_PESSOA.hooks.Stop, 'o Stop sem auto-sync fica como a pessoa deixou')
   // 5.49 (bloco B): o deny e a anotacao do navegador sairam do kit; 5.52 (chat 3): o ask e o allow do kit faltam
   // 5.54 (C2): e o aviso de fechamento nos dois eventos
-  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava do MCP (barrar-mcp)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
+  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava do MCP (barrar-mcp)', 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
   assert.deepEqual(tirou, [])
   // sem permissions da pessoa, o permissions nasce so com o do kit
-  assert.deepEqual(mesclarSettings({}, SETTINGS_DO_KIT).settings.permissions, { ask: PERMISSOES_DO_KIT.ask, allow: PERMISSOES_DO_KIT.allow })
+  assert.deepEqual(mesclarSettings({}, SETTINGS_DO_KIT).settings.permissions, { allow: PERMISSOES_DO_KIT.allow })
   const segunda = mesclarSettings(structuredClone(settings), SETTINGS_DO_KIT)
   assert.deepEqual(segunda.settings, settings, 'a segunda passada nao muda nada')
   assert.deepEqual(segunda.faltava, [])
@@ -603,6 +604,39 @@ test('mesclarSettings guarda hook da pessoa que passa barrar-mcp.mjs como argume
   assert.equal(settings.hooks.PreToolUse.filter(b => b.matcher === 'mcp__.*').length, 1)
 })
 
+// 5.76 (bloco D, decisao 14): o projeto da 5.75 tem o bloco do shell sem onFailure nem timeout, nenhum bloco da edicao
+// e o ask da permissao escrita. Os dois blocos do kit entram, a chamada velha sai do bloco dela e o ask sai
+test('mesclarSettings (5.76) troca a trava do shell, poe a da edicao, tira o ask do autonomia.md e e idempotente', () => {
+  const doKit = SETTINGS_DO_KIT.hooks.PreToolUse.filter(b => (b.hooks || []).some(h => /barrar-perigoso\.mjs/.test(h.command)))
+  assert.equal(doKit.length, 2, 'canario: o kit tem os dois blocos da barrar-perigoso')
+  assert.ok(doKit.every(b => b.hooks[0].onFailure === 'block' && b.hooks[0].timeout === 40), 'canario: onFailure e timeout no kit')
+  const comando = 'node "${CLAUDE_PROJECT_DIR}/.claude/hooks/barrar-perigoso.mjs"'
+  const da575 = {
+    permissions: { ask: ['Edit(/_contexto/autonomia.md)', 'Bash(git push)'], allow: [...PERMISSOES_DO_KIT.allow] },
+    hooks: { PreToolUse: [
+      { matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: comando }, { type: 'command', command: 'node meu-log.mjs' }] },
+      { matcher: 'Write', hooks: [{ type: 'command', command: 'node meu-hook.mjs --nome barrar-perigoso.mjs' }] },
+      SETTINGS_DO_KIT.hooks.PreToolUse.find(ehBlocoMcp),
+    ] },
+  }
+  const { settings, faltava, tirou } = mesclarSettings(structuredClone(da575), SETTINGS_DO_KIT)
+  assert.deepEqual(settings.permissions.ask, ['Bash(git push)'], 'o ask do autonomia.md sai e o da pessoa fica')
+  assert.ok(tirou.includes('ask Edit(/_contexto/autonomia.md)'), tirou.join(', '))
+  assert.ok(faltava.includes('trava barrar-perigoso (shell e edicao, com onFailure e timeout)'), faltava.join(', '))
+  const pre = settings.hooks.PreToolUse
+  for (const k of doKit) assert.equal(pre.filter(b => JSON.stringify(b) === JSON.stringify(k)).length, 1, 'um de cada bloco do kit: ' + k.matcher)
+  assert.equal(pre.flatMap(b => b.hooks).filter(h => h.command.startsWith('node "') && h.command.includes('barrar-perigoso.mjs')).length, 2, 'nenhuma chamada velha sobra')
+  assert.ok(pre.some(b => b.matcher === 'Bash|PowerShell' && b.hooks.length === 1 && b.hooks[0].command === 'node meu-log.mjs'), 'o hook da pessoa no bloco velho fica')
+  assert.ok(pre.some(b => b.matcher === 'Write' && b.hooks[0].command.includes('--nome barrar-perigoso.mjs')), 'o nome como argumento de outro fica')
+  const segunda = mesclarSettings(structuredClone(settings), SETTINGS_DO_KIT)
+  assert.deepEqual([segunda.settings, segunda.faltava, segunda.tirou], [settings, [], []], 'a segunda passada nao muda nada')
+  // bloco do kit duplicado pela pessoa vira um so
+  const dobrado = structuredClone(settings)
+  dobrado.hooks.PreToolUse.push(structuredClone(doKit[1]))
+  const um = mesclarSettings(dobrado, SETTINGS_DO_KIT).settings.hooks.PreToolUse
+  assert.equal(um.filter(b => JSON.stringify(b) === JSON.stringify(doKit[1])).length, 1)
+})
+
 // 5.49 (bloco B, 2026-11-03): o settings do projeto da 5.39, com o deny, o ask velho e o
 // SessionStart do barrar-mcp que o kit tirou, e o que a pessoa pos por conta
 const SETTINGS_DA_539 = {
@@ -622,12 +656,12 @@ const SETTINGS_DA_539 = {
 }
 
 test('mesclarSettings tira o que o kit tirou e deixa o que e da pessoa', () => {
-  assert.ok(TIRADAS_DO_KIT.deny.length >= 16 && TIRADAS_DO_KIT.ask.length === 2, 'canario: a lista das tiradas nao veio vazia')
+  assert.ok(TIRADAS_DO_KIT.deny.length >= 16 && TIRADAS_DO_KIT.ask.length === 3, 'canario: a lista das tiradas nao veio vazia')
   const { settings, faltava, tirou } = mesclarSettings(structuredClone(SETTINGS_DA_539), SETTINGS_DO_KIT)
   // 5.52 (chat 3, Task 3c): o ask e o allow do kit entram junto do que fica da pessoa
   // 5.54 (C2): e o aviso de fechamento entra no fim do SessionStart e no PreCompact
-  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
-  assert.deepEqual(settings.permissions, { allow: ['Bash(npm test)', ...PERMISSOES_DO_KIT.allow], ask: ['Bash(git push)', ...PERMISSOES_DO_KIT.ask], deny: ['Read(./meu/**)'] })
+  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
+  assert.deepEqual(settings.permissions, { allow: ['Bash(npm test)', ...PERMISSOES_DO_KIT.allow], ask: ['Bash(git push)'], deny: ['Read(./meu/**)'] })
   assert.deepEqual(settings.hooks.SessionStart, [
     { matcher: 'startup', hooks: [{ type: 'command', command: 'node boas-vindas.mjs' }] },
     { hooks: [{ type: 'command', command: 'node lembrete.mjs' }] },
@@ -640,7 +674,7 @@ test('mesclarSettings tira o que o kit tirou e deixa o que e da pessoa', () => {
   // so as tiradas: o deny some inteiro e o permissions fica so com o do kit (5.52), e do SessionStart
   // sobra so o do kit (5.54, C2)
   const soDoKit = mesclarSettings({ permissions: { deny: [...TIRADAS_DO_KIT.deny] }, hooks: { SessionStart: [SETTINGS_DA_539.hooks.SessionStart[2]] } }, SETTINGS_DO_KIT).settings
-  assert.deepEqual(soDoKit.permissions, { ask: PERMISSOES_DO_KIT.ask, allow: PERMISSOES_DO_KIT.allow })
+  assert.deepEqual(soDoKit.permissions, { allow: PERMISSOES_DO_KIT.allow })
   assert.deepEqual(soDoKit.hooks.SessionStart, SETTINGS_DO_KIT.hooks.SessionStart)
   // sem nada do kit em permissions, o permissions some inteiro
   const semKit = mesclarSettings({ permissions: { deny: [...TIRADAS_DO_KIT.deny] } }, { hooks: SETTINGS_DO_KIT.hooks }).settings
@@ -668,7 +702,7 @@ test('mesclarSettings junta o aviso de fechamento nos dois eventos e a segunda r
     assert.equal(chamadasDoAviso(settings.hooks[ev]), 1, ev)
     assert.ok(settings.hooks[ev].some(b => JSON.stringify(b) === JSON.stringify(blocoAvisoDoKit(ev))), ev)
   }
-  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava do MCP (barrar-mcp)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
+  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava do MCP (barrar-mcp)', 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
   const segunda = mesclarSettings(structuredClone(settings), SETTINGS_DO_KIT)
   assert.deepEqual([segunda.settings, segunda.faltava, segunda.tirou], [settings, [], []], 'a segunda passada nao muda nada')
 })
@@ -759,7 +793,8 @@ test('plano avisa settings.json sem as travas do kit e com o que o kit tirou', (
   const projeto = montarProjeto(raiz, { [INICIAR]: 'novo\n', '.claude/settings.json': JSON.stringify(SETTINGS_DA_PESSOA) })
   // 5.52 (chat 3, Task 3c): faltam a trava do mcp, o ask e o allow do kit; 5.54 (C2): e o aviso de
   // fechamento nos dois eventos
-  const faltam = 1 + FALTA_DO_KIT.length + 2
+  // 5.76 (bloco D): e os dois blocos da barrar-perigoso, contados como uma trava
+  const faltam = 2 + FALTA_DO_KIT.length + 2
   assert.ok(resumo(montarPlano({ kit, projeto })).split('\n').includes(`settings.json: faltam ${faltam} regra(s) ou trava(s) do kit; rodar o passo settings`))
   writeFileSync(join(projeto, '.claude/settings.json'), JSON.stringify(SETTINGS_DO_KIT))
   assert.ok(!/settings\.json: (faltam|sobram)/.test(resumo(montarPlano({ kit, projeto }))), 'com tudo junto, o aviso some')
@@ -794,6 +829,15 @@ test('CLI settings mostra antes e depois, so grava com --gravar, e recusa gravar
   assert.match(semAviso.saida, /aviso-fechamento\.mjs/)
   assert.equal(ler(projeto, '.claude/settings.json'), original, 'sem o aviso-fechamento.mjs o arquivo fica igual')
   escrever(projeto, { '.claude/hooks/aviso-fechamento.mjs': 'x\n' })
+  // 5.76 (bloco D, decisao 14): o ask da permissao escrita so sai com a trava que le a Edit e a lib do fiscal no projeto
+  for (const [arquivos, oQue] of [[{}, 'sem a trava'], [{ '.claude/hooks/barrar-perigoso.mjs': 'velha\n', '.claude/hooks/lib/fiscal-ia.mjs': 'x\n' }, 'trava velha'],
+    [{ '.claude/hooks/barrar-perigoso.mjs': "process.argv.includes('--edicao')\n", '.claude/hooks/lib/fiscal-ia.mjs': null }, 'sem a lib']]) {
+    for (const [rel, conteudo] of Object.entries(arquivos)) { if (conteudo === null) rmSync(join(projeto, rel), { force: true }); else escrever(projeto, { [rel]: conteudo }) }
+    const velha = rodar(['settings', projeto, '--kit', kit, '--gravar'])
+    assert.ok(recusou(velha, 'settings-trava-velha'), oQue + ': ' + velha.saida)
+    assert.equal(ler(projeto, '.claude/settings.json'), original, oQue + ': o arquivo fica igual')
+  }
+  escrever(projeto, { '.claude/hooks/lib/fiscal-ia.mjs': 'x\n' })
   const grava = rodar(['settings', projeto, '--kit', kit, '--gravar'])
   assert.equal(grava.codigo, 0, grava.saida)
   const gravado = ler(projeto, '.claude/settings.json')
@@ -961,7 +1005,8 @@ test('mudancas.md: nenhuma entrada religa o que o kit tirou na 5.49', () => {
     b.split('\n').filter(l => /^\*\*(Te afeta se|Como aplicar|Como testar):\*\*/.test(l)).join('\n')])
   // canario: o leitor acha as entradas e os campos
   assert.ok(entradas.length > 50 && entradas.find(([id]) => id === 'aviso-backup-falhou')?.[1].includes('.backup-falhou'), 'o leitor nao achou as entradas')
-  const religam = entradas.filter(([id, campos]) => id !== 'travas-soltas' && proibidos.some(p => campos.includes(p)))
+  // 5.76 (bloco D): a trava-com-fiscal e a entrada que tira o ask do autonomia.md, entao cita o que sai, como a travas-soltas
+  const religam = entradas.filter(([id, campos]) => !['travas-soltas', 'trava-com-fiscal'].includes(id) && proibidos.some(p => campos.includes(p)))
     .map(([id, campos]) => `${id}: ${proibidos.filter(p => campos.includes(p)).join(' | ')}`)
   assert.deepEqual(religam, [])
 })

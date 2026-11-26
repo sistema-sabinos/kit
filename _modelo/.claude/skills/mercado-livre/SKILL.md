@@ -313,7 +313,7 @@ três ações e deixar ela escolher quais quer:
 Nenhuma delas mexe com dinheiro: o gasto com imagem por IA segue a regra de
 custo abaixo. Antes de gravar, passar a escolha pela `/segunda-opiniao` uma
 vez e contar o que ela disse. Com o sim, gravar dentro do bloco `autonomia` do
-`_contexto/autonomia.md` (pela caixinha de confirmar), uma linha por campo:
+`_contexto/autonomia.md` (pela ferramenta de editar, com a frase dela), uma linha por campo:
 `area: anuncio-ml`, `pode: <as ações escolhidas, separadas por vírgula>`,
 `definido_em: <data de hoje>`, `definido_por: <o .origem da raiz, ou dono>` e
 `frase: <o sim dela>`. Mostrar o que entrou. Tirar é só ela dizer: gravar a

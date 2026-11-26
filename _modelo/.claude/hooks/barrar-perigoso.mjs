@@ -51,7 +51,7 @@
 // saber se o alvo do checkout e do restore e uma pasta
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
@@ -1392,7 +1392,8 @@ function comandosSimples(texto, barra = false) {
       // nela o shell de fora deixou alguma variavel sem trocar
       junta(conteudo, c === '"' && texto.slice(i + 1, par).includes(BARRA + '$') ? 'escapada' : c)
       i = par
-    } else if (SEPARADORES_DO_SHELL.has(c)) { fecha(); comandos.push([]) }
+    // 5.76 (bloco A, 2026-11-25): o comando simples guarda o separador que o fechou (sep), pro escapaDoAllow
+    } else if (SEPARADORES_DO_SHELL.has(c)) { fecha(); comandos[comandos.length - 1].sep = c; comandos.push([]) }
     else if (/\s/.test(c)) fecha()
     else junta(c, false)
   }
@@ -2123,9 +2124,18 @@ function semCorpoDeHeredocDeTexto(texto) {
     const d = delimitadorDeTexto(cabecalho)
     if (!d || cabecalho.split('<<').length !== 2 || /[|`]|\$\(|[<>]\(/.test(cabecalho)) break
     const antes = cabecalho.slice(0, d.index)
-    const programa = (antes.match(/^\s*(\S+)/) || [])[1]
-    if (/[;&]/.test(antes) || !['cat', 'tee'].includes(programa)) break
-    const semDelimitador = cabecalho.slice(0, d.index) + cabecalho.slice(d.fim)
+    // 5.76 (bloco A, 2026-11-25): o programa do heredoc e o do ultimo pedaco depois de && ou ; lidos fora de aspas
+    // (`cd x && cat >> nota.md <<'EOF'`, alarme falso no Projeto-01: o corpo da nota virava nome de script). O ; de
+    // dentro da aspa nao corta (`bash -c "source /dev/stdin; cat > f" <<'EOF'` segue lido), e o & sozinho segue parando
+    let inicio = 0
+    estadoDoShell(antes, { ...estado }, (c, k) => {
+      if (c === ';') inicio = k + 1
+      else if (c === '&' && antes[k + 1] === '&') inicio = k + 2
+    })
+    const ultimo = antes.slice(inicio)
+    const programa = (ultimo.match(/^\s*(\S+)/) || [])[1]
+    if (/[;&]/.test(ultimo) || !['cat', 'tee'].includes(programa)) break
+    const semDelimitador = cabecalho.slice(inicio, d.index) + cabecalho.slice(d.fim)
     if (programa === 'cat' && !/>>?\s*[^\s&>]/.test(semDelimitador)) break
     // a barra colada no << o tira de heredoc (`cat > a\<<'EOF'`)
     if (antes.endsWith(BARRA_DO_HEREDOC) || estadoDoShell(antes, estado).e !== '' || estadoDoShell(cabecalho.slice(d.index) + LF_DO_HEREDOC, estado).e !== '') break
@@ -2141,7 +2151,8 @@ const LF_DO_HEREDOC = String.fromCharCode(10)
 // barra pula o caractere seguinte (menos nas aspas simples), e o # so comenta no comeco de palavra
 const BARRA_DO_HEREDOC = String.fromCharCode(92)
 const FIM_DE_PALAVRA = ' ' + String.fromCharCode(9) + LF_DO_HEREDOC + ';&|()<>'
-function estadoDoShell(trecho, estado) {
+// foraDeAspas(c, k), quando vem, ve cada caractere lido fora de aspas, de comentario e de barra
+function estadoDoShell(trecho, estado, foraDeAspas) {
   for (let k = 0; k < trecho.length; k++) {
     const c = trecho[k]
     const antes = estado.antes
@@ -2151,6 +2162,7 @@ function estadoDoShell(trecho, estado) {
     if (c === BARRA_DO_HEREDOC) { k++; estado.antes = 'x'; continue }
     if (estado.e === '"' || estado.e === '`') { if (c === estado.e) estado.e = ''; continue }
     if (estado.e === "$'") { if (c === "'") estado.e = ''; continue }
+    if (foraDeAspas) foraDeAspas(c, k)
     if (c === "'" || c === '"' || c === '`') estado.e = c
     else if (c === '$' && trecho[k + 1] === "'") { estado.e = "$'"; k++ }
     else if (c === '#' && FIM_DE_PALAVRA.includes(antes)) estado.e = 'comentario'
@@ -2180,6 +2192,8 @@ export function perguntaDeApagar(comando, opcoes = {}) {
   // & e o alvo de depois (`rm -rf dist 2>&1 src`) caia num pedaco sem apagador; a leitura sem ela soma os alvos
   const semDuplica = texto.replace(/\d*>&(?=[\d-])\S*/g, ' ').replace(/>&|&>/g, '>')
   if (semDuplica !== texto) lerApagar(semDuplica, achados, false, null, true, doPowershell, doBash)
+  // 5.76 (bloco C): opcoes.crus recebe os alvos como vieram, pra pasta critica ($HOME, ~, .) se ler antes do fiscal
+  if (Array.isArray(opcoes.crus)) for (const a of achados) opcoes.crus.push(a)
   if (!achados.length) return null
   const daqui = leituraDasVariaveis(texto, env, opcoes.ferramenta)
   // 5.52 (chat 2, Task 2f, comum, 2026-11-06): opcoes.confia e a do comando que roda o script (scriptsRodados): a
@@ -2314,6 +2328,9 @@ function caminhoDoAlvo(alvo, cwd, leitura) {
   if (/^[^\\\/:]{2,}:/.test(a)) return null
   // o caminho do Git Bash (/c/Users/...) e o caminho com letra de drive do Windows
   if (process.platform === 'win32') a = a.replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:')
+  // 5.76 (bloco C, revisao interna, 2026-11-25): o disco sozinho (`/c`, `C:`) e a raiz dele; no node o `c:` sem barra
+  // e a pasta atual daquele disco, e o `rm -rf /c` passava calado como se fosse uma subpasta
+  if (process.platform === 'win32' && /^[a-zA-Z]:$/.test(a)) a += '/'
   return resolve(cwd, a)
 }
 // temporaria = dentro do os.tmpdir() ou do /tmp, pelo caminho real dos dois lados (atalho, juncao e,
@@ -2780,7 +2797,9 @@ const GRAVAM_A_AUTONOMIA = new Set([...GRAVAM, 'tee-object', 'new-item', 'ni', '
 const RE_DESTINO_DO_COPIA = /^(?:-destination|-t|--target-directory)$/i
 const RE_EDITA_NO_LUGAR = /^(?:-[a-zA-Z]*i\S*|--in-place\S*)$/
 const RE_IO_FILE_GRAVA = /\[\s*(?:system\.)?io\.file\s*\]\s*::\s*(?:write|append|copy|move|replace|create|open)\w*\s*\([^)]*autonomia\.md/i
-const ehAutonomia = t => /(?:^|[\\\/=:])autonomia\.md$/i.test(t.replace(/^['"]+|['"]+$/g, ''))
+// 5.76 (bloco C, revisao interna, 2026-11-25): o fluxo de dados do NTFS (`autonomia.md::$DATA`) e o nome curto 8.3
+// (`AUTONO~1.MD`) gravam no mesmo arquivo; antes os dois passavam calados, pela Edit e pelo shell
+const ehAutonomia = t => /(?:^|[\\\/=:])(?:autonomia\.md|autono~\d+\.md)(?:::\$data)?$/i.test(t.replace(/^['"]+|['"]+$/g, ''))
 // a pasta de destino da copia: termina em barra, ou o nome nao tem extensao (`_contexto`, `.`, `..`)
 const ehPastaDeDestino = t => /[\\\/]$/.test(t) || !/\.[^\\\/.]+$/.test(t)
 const nomeDoGravador = t => t.replace(/^.*[\\\/]/, '').replace(/\.exe$/i, '').toLowerCase()
@@ -2851,21 +2870,32 @@ const RE_PASTA_DE_UMA_SKILL = /^(?:\.\/)?\.claude\/skills\/(?!\.\.?\/?$)[^\\\/\s
 // que ela nao conhece, e o xargs, que traz palavra que ela nao le, perguntam quando vem antes do node, do python ou do npm
 const EMBRULHOS_QUE_A_TRAVA_NAO_LE = new Set(['noglob', 'xargs'])
 const ehDoAllow = t => RODA_PELO_ALLOW.has(t) || t === 'npm'
+const FIM_DE_COMANDO = new Set([';', '&', '|', String.fromCharCode(10)])
 export function escapaDoAllow(comando, opcoes = {}) {
   if (typeof comando !== 'string' || (opcoes.ferramenta && opcoes.ferramenta !== 'Bash')) return []
   const achados = []
   const texto = semCorpoDeHeredocDeTexto(comando)
   // a substituicao parte o comando no comandosSimples (`timeout $(echo 30) node ...`, com crase tambem): o embrulho que
   // fica sem programa, ou acaba no $, deixa incerto o comando simples seguinte
-  const temSubstituicao = /[$][(]|`/.test(texto)
-  let depoisDaSubstituicao = false
+  // 5.76 (bloco A, 2026-11-25): a bandeira era do comando inteiro (qualquer $( ou crase) e o `S="..."; ... $(x) ...;
+  // node .claude/skills/...` perguntava, alarme falso no Projeto-01. Agora so liga quando o comando simples do embrulho
+  // acaba na abertura da substituicao (`$(` ou a crase que abre) e desliga no fim de comando (; & | quebra de linha)
+  // fora dela: o `;` de dentro do `$(echo 1; echo 2)` nao desliga
+  let ligadaEm = -1
+  let profundidade = 0
+  let craseAberta = false
   for (const p of comandosSimples(texto, true)) {
     const pulados = []
     let k = pularEmbrulho(p, 0, ehDoAllow, null, pulados)
     if (p[k] && nomeDoPrograma(p[k].t) === 'noglob') { pulados.push('noglob'); k = pularEmbrulho(p, k + 1, ehDoAllow, null, pulados) }
     const w = p.slice(k).map(x => x.t)
-    if (depoisDaSubstituicao && ehDoAllow(w[0])) pulados.incerto = true
-    if (temSubstituicao && pulados.length && (k >= p.length || /[$]$/.test(p[p.length - 1].t))) depoisDaSubstituicao = true
+    if (ligadaEm >= 0 && ehDoAllow(w[0])) pulados.incerto = true
+    const abre = (p.sep === '(' && p.length > 0 && /[$]$/.test(p[p.length - 1].t)) || (p.sep === '`' && !craseAberta)
+    if (abre && pulados.length && ligadaEm < 0) ligadaEm = profundidade
+    if (p.sep === '(') profundidade++
+    else if (p.sep === ')') profundidade = Math.max(0, profundidade - 1)
+    else if (p.sep === '`') { profundidade = craseAberta ? Math.max(0, profundidade - 1) : profundidade + 1; craseAberta = !craseAberta }
+    else if (FIM_DE_COMANDO.has(p.sep) && profundidade <= ligadaEm) ligadaEm = -1
     if (pulados.incerto && w.some(ehDoAllow)) { achados.push(`rodar ${p.map(x => x.t).join(' ')} (a trava nao le com certeza o que vem antes do programa)`); continue }
     if (!ehDoAllow(w[0])) continue
     const naoLe = pulados.find(n => EMBRULHOS_QUE_A_TRAVA_NAO_LE.has(n))
@@ -2880,6 +2910,158 @@ export function escapaDoAllow(comando, opcoes = {}) {
   return achados
 }
 const FERRAMENTA_DO_SHELL = { Bash: 'Bash', PowerShell: 'PowerShell', cmd: undefined }
+
+// 5.76 (bloco C, decisao 8, 2026-11-25): apagar pasta critica barra seco, sem fiscal, antes de tudo que pergunta, pra a
+// caixa nativa do rm do Claude Code nunca abrir (nenhum allow de hook aprova o rm critico, code.claude.com/docs/en/
+// permission-modes, "Which paths are critical", conferido em 2026-11-25). A lista nativa: a raiz e as pastas de topo
+// dela (de qualquer disco), a casa (pelo til, $HOME, $env:USERPROFILE, %USERPROFILE% e pelo caminho real, que tira o
+// nome curto 8.3), a pasta de trabalho, a do projeto e as de cima delas; mais o .git e o .claude do projeto. Pela regra
+// de "o que pode passar" (licao de 2026-11-19): o alvo que a trava nao resolve com certeza (variavel, $(pwd)) nao e
+// pasta critica conhecida e vai pro fiscal como "nao sei qual pasta", nunca passa calado
+export const REGRA_PASTA_CRITICA = 'pasta-critica'
+const RE_CASA_NO_ALVO = /^(?:~|\$HOME|\$\{HOME\}|\$env:USERPROFILE|\$\{env:USERPROFILE\}|%USERPROFILE%|\$CLAUDE_PROJECT_DIR|\$\{CLAUDE_PROJECT_DIR\}|\$env:CLAUDE_PROJECT_DIR)[\\\/]*$/i
+const NOMES_DA_CASA = 'HOME|USERPROFILE|CLAUDE_PROJECT_DIR'
+const RE_VARIAVEL_DA_CASA = new RegExp('^(?:\\$_(' + NOMES_DA_CASA + ')_|\\$\\{(' + NOMES_DA_CASA + ')\\}|\\$(' + NOMES_DA_CASA + ')(?![A-Za-z0-9_])|' +
+  '\\$env:(' + NOMES_DA_CASA + ')(?![A-Za-z0-9_])|\\$\\{env:(' + NOMES_DA_CASA + ')\\}|%(' + NOMES_DA_CASA + ')%)(.*)$', 'i')
+const realOu = p => { try { return realpathSync.native(p) } catch { return p } }
+const semBarraNoFim = p => p.length > parse(p).root.length ? p.replace(/[\\\/]+$/, '') : p
+// o caminho real so muda a conta no nome curto 8.3 (com ~); no resto, o resolve basta e a entrada gigante segue linear
+const chaveDoCaminho = p => semCaixa(semBarraNoFim(resolve(p.includes('~') ? realOu(p) : p)))
+export function pastasCriticas(alvos, opcoes = {}) {
+  const cwd = typeof opcoes.cwd === 'string' && opcoes.cwd ? opcoes.cwd : process.cwd()
+  const env = opcoes.env && typeof opcoes.env === 'object' ? opcoes.env : process.env
+  const leitura = leituraDasVariaveis(semChavesNoTmpdir(opcoes.comando || ''), env, opcoes.ferramenta)
+  const projeto = pastaDoProjeto(env, cwd)
+  const casas = [homedir(), env.HOME, env.USERPROFILE].filter(c => typeof c === 'string' && c).flatMap(c => [chaveDoCaminho(c), semCaixa(semBarraNoFim(resolve(realOu(c))))])
+  const bases = [cwd, projeto].filter(Boolean).flatMap(c => [chaveDoCaminho(c), semCaixa(semBarraNoFim(resolve(realOu(c))))])
+  const protegidas = [cwd, projeto].filter(Boolean).flatMap(p => ['.git', '.claude'].map(n => chaveDoCaminho(join(p, n))))
+  const criticas = []
+  for (const a of new Set(alvos)) {
+    if (typeof a !== 'string') continue
+    let limpo = a.replace(/^['"]+|['"]+$/g, '')
+    if (RE_CASA_NO_ALVO.test(limpo)) { criticas.push(a); continue }
+    // revisao interna: a casa e o projeto por variavel com caminho depois (`$HOME/..`, `${HOME}/`, `$USERPROFILE`,
+    // `$CLAUDE_PROJECT_DIR/..`) viram o valor delas antes da conta; o `${X}` chega aqui como `$_X_`
+    const v = RE_VARIAVEL_DA_CASA.exec(limpo)
+    if (v) {
+      const nome = (v[1] || v[2] || v[3] || v[4] || v[5] || v[6]).toUpperCase()
+      const valor = nome === 'CLAUDE_PROJECT_DIR' ? projeto : (env[nome] || homedir())
+      if (valor) limpo = valor + v[7]
+    }
+    const caminho = caminhoDoAlvo(limpo, cwd, leitura)
+    if (caminho === null) continue
+    const c = chaveDoCaminho(caminho)
+    const raiz = chaveDoCaminho(parse(c).root)
+    const acima = bases.some(b => b === c || b.startsWith(c.endsWith(sep) ? c : c + sep))
+    if (c === raiz || chaveDoCaminho(dirname(c)) === raiz || casas.includes(c) || acima || protegidas.includes(c)) criticas.push(a)
+  }
+  return [...new Set(criticas)]
+}
+
+// 5.76 (bloco C, decisao 12): o _contexto/autonomia.md pela Edit, Write e MultiEdit. A regra ask do settings saiu (ela
+// pergunta ate em bypass, sonda de 2026-11-25); no lugar, a frase nova do arquivo tem que estar, por codigo, numa das
+// 3 ultimas falas da pessoa (a mesma leitura do fiscal: so a fala humana, pela cadeia desde o tool_use desta chamada),
+// e com ela o fiscal julga se a frase e um sim pra aquela area e aquele teto
+const RE_LINHA_DA_FRASE = /^\s*-?\s*frase:\s*(.*)$/
+const frasesDo = texto => String(texto).split(/\r?\n/).map(l => RE_LINHA_DA_FRASE.exec(l)).filter(Boolean).map(m => m[1].trim()).filter(Boolean)
+export const normalizarFrase = t => String(t).normalize('NFC').toLowerCase().replace(/["'\p{Pi}\p{Pf}]/gu, '').replace(/\s+/g, ' ').replace(/^[\s.,;:!?]+|[\s.,;:!?]+$/g, '')
+// revisao interna: "pode sim" casava dentro de "nao pode sim de jeito nenhum"; a frase curta nao diz area nem teto
+const MIN_DA_FRASE = 12
+const MIN_DE_PALAVRAS = 3
+export function textoDepoisDaEdicao(ferramenta, entrada, atual) {
+  if (ferramenta === 'Write') return typeof entrada.content === 'string' ? entrada.content : null
+  const edicoes = ferramenta === 'MultiEdit' ? entrada.edits : [entrada]
+  if (!Array.isArray(edicoes) || !edicoes.length) return null
+  let texto = atual
+  for (const e of edicoes) {
+    if (!e || typeof e.old_string !== 'string' || typeof e.new_string !== 'string') return null
+    if (e.old_string === '') { if (texto !== '') return null; texto = e.new_string; continue }
+    if (!texto.includes(e.old_string)) return null
+    texto = e.replace_all ? texto.split(e.old_string).join(e.new_string) : texto.replace(e.old_string, () => e.new_string)
+  }
+  return texto
+}
+// devolve { frasesNovas, faltam, linhasNovas }: faltam e a frase nova que nao esta em nenhuma das falas
+export function conferirFrase(atual, novo, falas) {
+  const contar = lista => lista.reduce((m, f) => m.set(f, (m.get(f) || 0) + 1), new Map())
+  const antes = contar(frasesDo(atual))
+  const frasesNovas = []
+  for (const f of frasesDo(novo)) { const n = antes.get(f) || 0; if (n > 0) antes.set(f, n - 1); else frasesNovas.push(f) }
+  const ditas = falas.map(normalizarFrase)
+  // Codex final (5.76): por conjunto, a linha que ja existia noutro registro (o teto: 500 de um registro velho)
+  // sumia do que chega ao fiscal quando o ultimo registro passava a ter ela. Contada como multiconjunto, a linha
+  // conta como nova quando aparece mais vezes que antes, e a que sai vai junto
+  const velhas = contar(String(atual).split(/\r?\n/))
+  const linhasNovas = String(novo).split(/\r?\n/).filter(l => { const n = velhas.get(l) || 0; if (n > 0) { velhas.set(l, n - 1); return false } return !!l.trim() })
+  const linhasQueSaem = [...velhas].flatMap(([l, n]) => l.trim() ? Array(n).fill(l) : [])
+  // comum do Codex (5.76): tirar permissao ("revoga tudo", "modo consultivo") vem curto. Edicao que nao concede nada
+  // (so area, datas, a frase e o pode vazio) dispensa o minimo de tamanho; a frase segue tendo de estar dita
+  // Codex final (5.76, segunda volta): trocar a ordem dos registros muda o que vale (o ultimo de cada area) sem linha
+  // nova; revogar e acrescentar registro no fim, entao so a edicao que so acrescenta conta como revogacao
+  const soAcrescenta = String(novo).startsWith(String(atual))
+  const concede = !soAcrescenta || linhasNovas.some(l => !/^\s*-?\s*(area|definido_em|definido_por|frase):/.test(l) && !/^\s*-?\s*pode:\s*$/.test(l))
+  const faltam = frasesNovas.filter(f => { const n = normalizarFrase(f); return !n || (concede && (n.length < MIN_DA_FRASE || n.split(' ').length < MIN_DE_PALAVRAS)) || !ditas.some(d => d.includes(n)) })
+  return { frasesNovas, faltam, linhasNovas, linhasQueSaem }
+}
+
+// a resposta do fiscal vira allow ou deny (decisao 10); a trava nunca mais devolve ask
+const FIM_DO_NAO_PODE = 'Reescreva de um jeito seguro e siga, ou diga ao usuario o que falta; nao rode o mesmo comando de novo.'
+export function respostaDoFiscal(regra, v) {
+  const pode = v && v.pode === true
+  const motivo = v && typeof v.motivo === 'string' ? v.motivo : 'fiscal da trava indisponível; não repita este comando; avise o usuário'
+  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: pode ? 'allow' : 'deny',
+    permissionDecisionReason: pode ? `Fiscal da trava barrar-perigoso, regra ${regra}: pode. ${motivo}`
+      : `Barrada pelo fiscal da trava barrar-perigoso, regra ${regra}: ${motivo}${v && v.falha ? '' : ' ' + FIM_DO_NAO_PODE}` } }
+}
+const barrarEdicao = texto => { process.stderr.write(`Barrada pela trava barrar-perigoso, regra ${REGRA_GRAVA_AUTONOMIA}: ${texto}\n`); process.exitCode = 2 }
+// Codex final (5.76, segunda volta): a diferenca por linha nao mostra a ordem, e no autonomia.md vale o ultimo
+// registro de cada area. O fiscal recebe o arquivo inteiro depois da edicao (o fim, quando passa do limite)
+const LIMITE_DO_DEPOIS = 6000
+export function comandoDaEdicao(ferramenta, arquivo, novo, linhasNovas, linhasQueSaem) {
+  const depois = novo.length > LIMITE_DO_DEPOIS ? '(começo cortado; vale o último registro de cada área)\n' + novo.slice(-LIMITE_DO_DEPOIS) : novo
+  return `${ferramenta} ${arquivo}, linhas novas:\n${linhasNovas.join('\n')}` + (linhasQueSaem.length ? `\nlinhas que saem:\n${linhasQueSaem.join('\n')}` : '') +
+    `\narquivo inteiro depois da edicao (vale o ultimo registro de cada area):\n${depois}`
+}
+async function julgarEdicao(entrada) {
+  const ferramenta = entrada && entrada.tool_name
+  const ti = entrada && entrada.tool_input
+  const arquivo = ti && ti.file_path
+  if (!['Edit', 'Write', 'MultiEdit'].includes(ferramenta) || typeof arquivo !== 'string') {
+    // revisao interna: no bloco da edicao, entrada sem ferramenta ou sem arquivo ({}, null) tambem barra
+    if (process.argv.includes('--edicao')) return barrarEdicao('a trava nao conseguiu ler a edicao. Diga ao usuario o nome da trava e da regra; nao refaca esta acao por outro caminho.')
+    return
+  }
+  if (!ehAutonomia(arquivo)) return
+  let atual = ''
+  try { atual = readFileSync(arquivo, 'utf8') } catch {}
+  const novo = textoDepoisDaEdicao(ferramenta, ti, atual)
+  if (novo === null) return barrarEdicao('a trava nao conseguiu ler a edicao do _contexto/autonomia.md. Diga ao usuario o nome da trava e da regra; nao refaca esta acao por outro caminho.')
+  let falas = []
+  try { const { ultimasFalasDoUsuario } = await import('./lib/fiscal-ia.mjs'); falas = ultimasFalasDoUsuario(entrada.transcript_path, entrada.tool_use_id) } catch {}
+  const { frasesNovas, faltam, linhasNovas, linhasQueSaem } = conferirFrase(atual, novo, falas)
+  if (!frasesNovas.length || faltam.length) {
+    return barrarEdicao('a permissao precisa da frase da pessoa: a linha frase: nova do _contexto/autonomia.md tem que repetir o que ela disse numa das 3 ultimas mensagens. ' +
+      'Peca o sim no chat e grave a frase dela como veio; nao refaca esta acao por outro caminho.')
+  }
+  const cwd = typeof entrada.cwd === 'string' ? entrada.cwd : process.cwd()
+  const caso = { cwd, ferramenta, regra: REGRA_GRAVA_AUTONOMIA, motivo: 'gravar permissao nova no _contexto/autonomia.md com a frase da pessoa; julgue se a frase e um sim pra essa area e esse teto',
+    comando: comandoDaEdicao(ferramenta, arquivo, novo, linhasNovas, linhasQueSaem) }
+  const v = await chamarFiscal(caso, entrada)
+  process.stdout.write(JSON.stringify(respostaDoFiscal(REGRA_GRAVA_AUTONOMIA, v)))
+}
+async function chamarFiscal(caso, entrada) {
+  let perguntarAoFiscal
+  try { ({ perguntarAoFiscal } = await import('./lib/fiscal-ia.mjs')) } catch {
+    return { pode: false, motivo: 'fiscal da trava indisponível (a trava não achou a lib do fiscal); não repita este comando; avise o usuário', falha: 'indisponivel' }
+  }
+  try {
+    // 5.76 (bloco C): a entrada sem cwd fazia o resolve da pasta do projeto estourar, e a falha saia como lib que sumiu
+    const cwd = typeof caso.cwd === 'string' && caso.cwd ? caso.cwd : process.cwd()
+    let projeto
+    try { projeto = pastaDoProjeto(process.env, cwd) } catch {}
+    return await perguntarAoFiscal({ ...caso, cwd }, { env: process.env, projeto, transcript: entrada.transcript_path, toolUseId: entrada.tool_use_id })
+  } catch { return { pode: false, motivo: 'fiscal da trava indisponível (erro dentro da trava ao chamar o fiscal); não repita este comando; avise o usuário', falha: 'resposta' } }
+}
 
 // rodada 5.20 (decisao 9, N37): o Node entrega o import.meta.url com o atalho resolvido e o
 // argv[1] do jeito que veio. Com o projeto aberto por uma juncao ou um link, as duas formas
@@ -2897,11 +3079,18 @@ if (chamadoDireto()) {
   let bruto = ''
   process.stdin.setEncoding('utf8')
   process.stdin.on('data', pedaco => { bruto += pedaco })
-  process.stdin.on('end', () => {
+  process.stdin.on('end', async () => {
     let entrada
+    // 5.76 (bloco C, decisao 12): o bloco Edit|Write|MultiEdit do settings chama a trava com --edicao, e nele a
+    // entrada ilegivel barra (e a permissao escrita); no Bash segue a decisao antiga
+    const daEdicao = process.argv.includes('--edicao')
     // entrada ilegivel deixa passar de proposito: uma trava que bloqueia tudo quando
     // nao entende a entrada viraria pedra no sapato e seria desligada pelo aluno.
-    try { entrada = JSON.parse(bruto || '{}') } catch { process.exit(0) }
+    try { entrada = JSON.parse(bruto || '{}') } catch {
+      if (daEdicao) { process.stderr.write('Barrada pela trava barrar-perigoso, regra erro-interno: a trava nao conseguiu ler a edicao. Diga ao usuario o nome da trava e da regra; nao refaca esta acao por outro caminho.\n'); process.exit(2) }
+      process.exit(0)
+    }
+    if (daEdicao || ['Edit', 'Write', 'MultiEdit'].includes(entrada && entrada.tool_name)) { await julgarEdicao(entrada); return }
     const comando = entrada && entrada.tool_input && entrada.tool_input.command
     // rodada 5.20 (revisao interna): erro na leitura do comando saia 1, e o Claude Code deixa
     // rodar o que o hook nao barrou com 2. A trava leu a entrada e nao conseguiu julgar o
@@ -2936,14 +3125,17 @@ if (chamadoDireto()) {
       // 5.52 (chat 2, Task 2f, 2026-11-05): o script lido soma os alvos e o apaga de vez dele, e o que a trava nao
       // leu entra na mesma pergunta pela regra script-nao-lido
       let razao = null
+      let fixo = null
+      let caso = null
       try {
-        const alvos = [...(perguntaDeApagar(comando, { cwd, ferramenta }) || [])]
+        const crus = []
+        const alvos = [...(perguntaDeApagar(comando, { cwd, ferramenta, crus }) || [])]
         let deVez = apagaDeVez(comando)
         const deScripts = []
         // 5.52 (chat 3, Task 3c): gravar no _contexto/autonomia.md pelo shell pergunta, no comando e no script lido
         let autonomia = gravaAutonomia(comando, { ferramenta })
         for (const s of scripts.lidos) {
-          const doScript = perguntaDeApagar(s.texto, { cwd, ferramenta: FERRAMENTA_DO_SHELL[s.shell], confia: s.confia })
+          const doScript = perguntaDeApagar(s.texto, { cwd, ferramenta: FERRAMENTA_DO_SHELL[s.shell], confia: s.confia, crus })
           const deVezDoScript = apagaDeVez(s.texto, { shell: s.shell })
           const gravaDoScript = gravaAutonomia(s.texto, { ferramenta: FERRAMENTA_DO_SHELL[s.shell] })
           if (doScript) alvos.push(...doScript)
@@ -2953,17 +3145,37 @@ if (chamadoDireto()) {
         }
         // 5.52 (chat 3, Task 3c, revisao interna): o comando que o allow solta mas sai dele pelo .. ou pelo pacote a mais
         const foraDoAllow = escapaDoAllow(comando, { ferramenta })
-        if (alvos.length || deVez || scripts.naoLidos.length || autonomia || foraDoAllow.length) {
-          razao = textoDaPergunta([...new Set(alvos)], comando, { cwd, ferramenta, deVez, naoLidos: scripts.naoLidos, scripts: deScripts, autonomia, foraDoAllow })
+        // 5.76 (bloco C, decisoes 8 a 10, 2026-11-25): a pasta critica e o autonomia.md pelo shell barram seco; as outras
+        // quatro (apagar-pasta, apaga-de-vez, script-nao-lido, fora-do-allow) vao pro fiscal, que diz pode (allow) ou
+        // nao pode (deny com o motivo). Barrar seco segue ganhando do fiscal, e a trava nunca mais devolve ask
+        const unicos = [...new Set(alvos)]
+        const criticas = pastasCriticas(crus, { cwd, ferramenta, comando })
+        if (criticas.length) {
+          fixo = { regra: REGRA_PASTA_CRITICA, texto: `apagar ${criticas.slice(0, MAX_NOMES_NA_PERGUNTA).join(', ')}, uma pasta que o Claude Code protege (a raiz ou uma pasta de topo, a casa, a pasta do projeto ou uma de cima dela, o .git ou o .claude do projeto)`,
+            fim: 'Diga ao usuario o nome da trava e da regra; apague so o que precisa sair, pelo caminho de dentro, e nao refaca esta acao por outro caminho.' }
+        } else if (autonomia) {
+          fixo = { regra: REGRA_GRAVA_AUTONOMIA, texto: 'mudar pelo terminal o _contexto/autonomia.md, o arquivo que diz o que a IA pode fazer sem perguntar',
+            fim: 'Grave o _contexto/autonomia.md pela ferramenta Edit, que confere a frase da pessoa; pelo terminal, nao refaca esta acao por outro caminho.' }
+        } else if (unicos.length || deVez || scripts.naoLidos.length || foraDoAllow.length) {
+          razao = textoDaPergunta(unicos, comando, { cwd, ferramenta, deVez, naoLidos: scripts.naoLidos, scripts: deScripts, foraDoAllow })
+          const lidos = scripts.lidos.filter(s => deScripts.includes(s.nome)).map(s => s.texto).join(LF_DO_HEREDOC)
+          caso = { cwd, ferramenta: ferramenta || 'Bash', regra: (/regra ([^:]+):/.exec(razao) || [])[1] || REGRA_APAGAR, motivo: razao, comando,
+            alvo: unicos.length ? (unicos.includes(null) ? 'não sei qual pasta (a trava não resolve o caminho com certeza)' : unicos.join(', ')) : undefined,
+            // Codex comum: o script vai inteiro; o que passa do teto o fiscal-ia nega sem julgar (nunca julga um pedaco)
+            script: lidos ? lidos : scripts.naoLidos.length ? null : undefined }
         }
       } catch { motivo = MOTIVO_ERRO_INTERNO }
-      if (razao) {
-        process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-          hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: razao,
-        } }))
+      if (fixo && !motivo) {
+        process.stderr.write(`Barrada pela trava barrar-perigoso, regra ${fixo.regra}: a IA quer ${fixo.texto}. ${fixo.fim}\n`)
+        process.exitCode = 2
         return
       }
-      if (!motivo) process.exit(0)
+      if (caso && !motivo) {
+        const v = await chamarFiscal(caso, entrada)
+        process.stdout.write(JSON.stringify(respostaDoFiscal(caso.regra, v)))
+        return
+      }
+      if (!motivo) return
     }
     // 5.49 (bloco 4, 2026-11-03): saiu o "Pare aqui". A mensagem diz a trava e a regra, a IA
     // repete os dois pro usuario e decide o proximo passo sozinha, sem refazer a acao por outro caminho
@@ -2977,6 +3189,6 @@ if (chamadoDireto()) {
       : 'Diga ao usuario o nome da trava e da regra e decida o proximo passo; nao refaca esta acao por outro caminho.'
     const dito = doScript ? `${motivo} (no script ${doScript})` : motivo
     process.stderr.write(`Barrada pela trava barrar-perigoso, regra ${regra}: ${dito}. ${fim}\n`)
-    process.exit(2)
+    process.exitCode = 2
   })
 }

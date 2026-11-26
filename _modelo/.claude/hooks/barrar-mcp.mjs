@@ -15,9 +15,10 @@
 // rodada 5.28, recomendacao coletiva, T2 a T4).
 // Doc conferida em 2026-10-23 (code.claude.com/docs/en/hooks): o matcher mcp__.* pega toda ferramenta
 // de todo servidor, o exit 2 no PreToolUse barra mesmo com allow, e o permissionDecision "ask" no
-// stdout faz o Claude Code perguntar (so o porteiro da bancada pede, pelo estrito). A sonda C1 da 5.28 provou o tool_name real
-// (mcp__playwright__browser_navigate) e que o ask pergunta no interativo nos quatro modos e vira negado
-// no -p, sem nunca executar calado (por isso MODOS_ASK_CALADO nasce vazio).
+// stdout faz o Claude Code perguntar. A sonda C1 da 5.28 provou o tool_name real (mcp__playwright__browser_navigate).
+// 5.76 (bloco E, decisao 15, 2026-11-25): no estrito, a acao de conta, o upload e a ferramenta do navegador que a trava
+// nao conhece deixam de perguntar ou barrar e voltam com a decisao fiscal, que quem chama (o porteiro da bancada) leva
+// ao fiscal da trava (hooks/lib/fiscal-ia.mjs); saiu o MODOS_ASK_CALADO, porque nada mais pede.
 // A lista do navegador vem da sonda C1 da 5.28 (pacote do Playwright MCP na versao 0.0.83, e o Claude in
 // Chrome do Claude Code 2.1.308); o arquivo da sonda fica na bancada e um teste de la confere esta copia.
 // Ferramenta do Playwright MCP com filename grava relativo a raiz do projeto (README do pacote, 0.0.83),
@@ -25,9 +26,6 @@
 import { realpathSync, statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-
-// sonda C1d da 5.28: nenhum modo deixou o ask passar calado; modo que entrar aqui troca o pede por barra
-export const MODOS_ASK_CALADO = []
 
 // 5.52 (decisao 20 da carta de delegacao, 2026-11-05): a barra de antes (run_code, evaluate,
 // javascript e o grupo de sessao numa regex so) se separou em dois. Ler a sessao da pagina (cookie,
@@ -78,7 +76,7 @@ export const VERBO_LEITURA = /^(get|list|search|read|query|find|describe|view|li
 
 const LEITURA_FALHOU = 'a trava não conseguiu ler esta chamada'
 const passa = () => ({ decisao: 'passa', motivo: '', regra: '' })
-const pede = (regra, motivo) => ({ decisao: 'pede', motivo, regra })
+const fiscal = (regra, motivo) => ({ decisao: 'fiscal', motivo, regra })
 const barra = (regra, motivo) => ({ decisao: 'barra', motivo, regra })
 
 const relativo = (base, alvo) => relative(base, alvo).split(sep).join('/').toLowerCase()
@@ -214,31 +212,32 @@ function julgar(tool_name, tool_input, cwd, estrito) {
       return (UPLOAD.has(sufixo) && sobeSenha(cwd, sufixo, tool_input)) || passa()
     }
     if (SESSAO_NAVEGADOR.test(sufixo)) return barra('navegador-sessao', 'ferramenta do navegador que lê o login ou a sessão da página (cookie, armazenamento, rede)')
-    if (!liberadasDo(servidor).includes(sufixo)) return barra('navegador-desconhecida', 'ferramenta do navegador que a trava não conhece')
+    if (!liberadasDo(servidor).includes(sufixo)) return fiscal('navegador-desconhecida', 'ferramenta do navegador que a trava não conhece')
     if (tool_input && 'filename' in tool_input && !dentroDaSaida(cwd, tool_input.filename))
       return barra('filename-fora-saida', 'arquivo do navegador fora de dados/navegador-saida/ (print de app vai nas pastas de print do app)')
-    if (UPLOAD.has(sufixo) && !uploadLimpo(cwd, sufixo, tool_input)) return barra('upload', 'upload de arquivo fora do projeto ou de segredo')
+    // comum do Codex (5.76): o segredo barra seco antes do fiscal, como no solto; o fiscal so julga o que sai da pasta
+    if (UPLOAD.has(sufixo)) {
+      const senha = sobeSenha(cwd, sufixo, tool_input)
+      if (senha) return senha
+      if (!uploadLimpo(cwd, sufixo, tool_input)) return fiscal('upload', 'upload de arquivo fora do projeto ou de segredo')
+    }
     return passa()
   }
   if (!estrito) return passa()
   // o prefixo <servidor>_ cai so quando e o nome do proprio servidor (mcp__bling__bling_listar);
   // prefixo qualquer cairia e faria mcp__x__delete_list virar leitura
   const verbo = sufixo.startsWith(servidor + '_') ? sufixo.slice(servidor.length + 1) : sufixo
-  return VERBO_LEITURA.test(verbo) ? passa() : pede('acao-de-conta', 'ação de conta fora do navegador: confirme antes')
+  return VERBO_LEITURA.test(verbo) ? passa() : fiscal('acao-de-conta', 'ação de conta fora do navegador (envio, publicação, gasto)')
 }
 
-// Contrato da 5.28: o porteiro MCP da bancada importa esta funcao e repassa o permission_mode dele.
+// Contrato da 5.28: o porteiro MCP da bancada importa esta funcao (o permission_mode saiu na 5.76, com o MODOS_ASK_CALADO).
 // 5.49 (bloco B): e passa { estrito: true }; sem ele valem as regras soltas do aluno.
-export function avaliarMcp({ tool_name, tool_input, cwd, permission_mode } = {}, { estrito = false } = {}) {
-  let d
+export function avaliarMcp({ tool_name, tool_input, cwd } = {}, { estrito = false } = {}) {
   try {
-    d = julgar(tool_name, tool_input, typeof cwd === 'string' && cwd ? cwd : process.cwd(), estrito === true)
+    return julgar(tool_name, tool_input, typeof cwd === 'string' && cwd ? cwd : process.cwd(), estrito === true)
   } catch {
     return barra('erro-interno', LEITURA_FALHOU)
   }
-  if (d.decisao === 'pede' && MODOS_ASK_CALADO.includes(permission_mode))
-    return barra('modo-sem-pergunta', 'neste modo a confirmação não aparece: rode fora dele')
-  return d
 }
 
 // 5.49 (bloco B): mensagem com o nome da trava e da regra, que a IA repete ao usuario
@@ -269,12 +268,13 @@ if (chamadoDireto()) {
       // o cwd do Bash pode ter andado; o servidor MCP resolve o caminho pela raiz do projeto
       r = avaliarMcp({
         tool_name: entrada.tool_name, tool_input: entrada.tool_input,
-        cwd: process.env.CLAUDE_PROJECT_DIR || entrada.cwd, permission_mode: entrada.permission_mode,
+        cwd: process.env.CLAUDE_PROJECT_DIR || entrada.cwd,
       })
     } catch {
       r = barra('erro-interno', LEITURA_FALHOU)
     }
-    // 5.49 (bloco B): sem o estrito nada pede, entao o ask saiu do hook; o que nao passa barra
+    // 5.49 (bloco B): sem o estrito nada pede, entao o ask saiu do hook; o que nao passa barra. 5.76 (bloco E): a
+    // decisao fiscal so nasce no estrito, que este hook nunca liga
     if (r.decisao === 'passa') { process.exitCode = 0; return }
     process.stderr.write(recadoDeBarra(r))
     process.exitCode = 2
