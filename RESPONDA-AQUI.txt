@@ -2,10 +2,7 @@ SABINOS, PERGUNTAS DO SEU NEGÓCIO
 ==================================================
 As perguntas abaixo o Claude faz no chat, na primeira conversa nesta pasta,
 uma por vez, e grava cada resposta aqui. Se a conversa cair, ele continua
-de onde parou.
-Prefere escrever com calma? Responda embaixo de cada "Sua resposta", salve e
-mande qualquer mensagem pro Claude nesta pasta. As marcadas com (opcional)
-pode pular sem culpa.
+de onde parou. As marcadas com (opcional) pode pular sem culpa.
 
 BLOCO A, QUEM É VOCÊ
 

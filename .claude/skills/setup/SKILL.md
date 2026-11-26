@@ -2,8 +2,8 @@
 name: setup
 description: >
   Conduz o fluxo de primeiro projeto do SabinOS. Faz a entrevista no chat, uma pergunta
-  por vez, gravando cada resposta no RESPONDA-AQUI.txt (ou lê o que a pessoa escreveu
-  nele), confirma o entendimento, resolve em chat o
+  por vez, gravando cada resposta no RESPONDA-AQUI.txt (de onde retoma se a conversa
+  cair), confirma o entendimento, resolve em chat o
   que não dá pra responder num arquivo (tom, identidade visual, voz da marca),
   grava a identidade global do usuário em ~/.claude/CLAUDE.md,
   descobre skills prontas com a find-skills, e cria o projeto novo por cópia seletiva
@@ -147,7 +147,7 @@ Em seguida, sem perguntar ritmo, fazer as 17 perguntas na ordem dos
 blocos (A a F), uma por vez, no formato da regra acima, pulando as marcadas como
 (opcional) se a pessoa começar a cansar.
 
-**Alguma respondida:** (a conversa caiu no meio, ou a pessoa escreveu no arquivo) dizer
+**Alguma respondida:** (a conversa caiu no meio) dizer
 "Já tenho X das 17 respostas guardadas, sigo de onde parou.", com o X da linha `respondidas` do
 `node _ferramentas/respostas.mjs estado`, que só lê o arquivo, e
 seguir. Resposta com `outra IA]` no rótulo, ainda sem `conferida`, se confirma antes de tudo, pela seção "Respostas

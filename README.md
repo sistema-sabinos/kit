@@ -1,6 +1,6 @@
 # SabinOS
 
-Versão 5.62 (2026-11-26)
+Versão 5.63 (2026-11-26)
 
 Um sistema de trabalho com IA pro seu negócio, rodando no Claude Code, pelo VS Code ou pelo app do Claude.
 
@@ -31,7 +31,7 @@ Todo o passo a passo de leigo está no [COMECE-AQUI.md](COMECE-AQUI.md): abrir a
 ## O que vem dentro
 
 - `COMECE-AQUI.md`, os 3 passos de leigo pra começar
-- `RESPONDA-AQUI.txt`, as perguntas da entrevista, onde o Claude grava as suas respostas (dá pra preencher à mão, se preferir)
+- `RESPONDA-AQUI.txt`, as perguntas da entrevista, onde o Claude grava as respostas que você dá no chat
 - `AGENTS.md`, o cérebro desta sala de controle (como ela conduz o onboarding); `CLAUDE.md` é só o ponteiro pro Claude Code ler o mesmo arquivo
 - `_modelo/`, o molde completo de um projeto (skills, contexto, estrutura de pastas), de onde cada projeto novo nasce. Não é pasta de trabalho
 - `_ferramentas/`, o verificador do kit e uma biblioteca pronta contra automação que trava
