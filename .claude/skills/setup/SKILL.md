@@ -100,7 +100,8 @@ que a resposta deixou faltando.
 4. No Mac:
    - Git: rodar `xcode-select --install` e dizer: "Abriu uma janela da Apple oferecendo
      instalar as ferramentas de linha de comando. Clica em **Instalar** e depois em
-     **Concordo**. Leva uns minutos, me avisa quando terminar."
+     **Concordo**. Se ela não aparecer, pode ter aberto atrás desta janela: aperta **Cmd+Tab**
+     pra achar. O download demora um pouco, me avisa quando terminar."
    - Node: rodar
      `curl -fsSLo "$HOME/Downloads/node.pkg" "https://nodejs.org/dist/latest-v24.x/$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep -o 'node-v[0-9.]*[.]pkg')" && open "$HOME/Downloads/node.pkg"`
      e dizer: "Abriu o instalador do Node. Vai clicando em **Continuar** e **Instalar**. Se
@@ -133,8 +134,7 @@ Com a classificação em mãos, seguir pelo ramo que cabe:
 **Nenhuma respondida:** abrir com este texto exato:
 
 > "Oi! Antes de trabalhar pra você, preciso te conhecer. São 17 perguntas, uma de cada
-> vez, e quando der é só clicar numa opção. Leva coisa de meia hora a 40 minutos. Vou
-> guardando cada resposta no arquivo RESPONDA-AQUI.txt: se você parar no meio das
+> vez, e quando der é só clicar numa opção. Vou guardando cada resposta no arquivo RESPONDA-AQUI.txt: se você parar no meio das
 > perguntas ou a conversa cair, a gente continua de onde parou. Depois delas, o melhor é
 > ir até o fim de uma vez."
 

@@ -1,6 +1,6 @@
 # SabinOS
 
-Versão 5.64 (2026-11-26)
+Versão 5.65 (2026-11-26)
 
 Um sistema de trabalho com IA pro seu negócio, rodando no Claude Code, pelo VS Code ou pelo app do Claude.
 
@@ -12,7 +12,7 @@ A ideia é simples: em vez de conversar com uma IA que esquece tudo a cada conve
 
 **2. Garanta o Git:**
 - **Windows:** baixe em [git-scm.com/downloads](https://git-scm.com/downloads) e siga as opções padrão (Avançar até o fim). Se pular, o Claude confere na primeira conversa, avisa e instala.
-- **Mac:** não precisa fazer nada agora. Na primeira conversa, o Claude abre uma janela da Apple pra instalar: você clica em **Instalar** e depois em **Concordo**.
+- **Mac:** não precisa fazer nada agora. Na primeira conversa, o Claude abre uma janela da Apple pra instalar: você clica em **Instalar** e depois em **Concordo**. Se ela não aparecer, pode ter aberto atrás do VS Code: **Cmd+Tab** acha. O download demora um pouco.
 
 **3. Instale o Node.js** em [nodejs.org](https://nodejs.org/) (botão verde, versão LTS, opções padrão). É o motor das ferramentas internas do kit, como a de assistir vídeo; sem ele essas partes travam na primeira vez que você for usar. Se pular, o Claude confere na primeira conversa, avisa e instala.
 

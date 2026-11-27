@@ -146,6 +146,9 @@ ir". É esse "pode ir" que vale pra toda execução do robô. Robô com IA: ante
 
 `node .claude/skills/agendar/scripts/motor.mjs robos/<nome>.mjs --teste`
 
+Robô com IA: antes do teste, a conferência do Claude Code da seção "Robô com IA" (o teste roda de
+dentro da conversa e acharia o Claude da extensão; o agendador, não).
+
 O modo teste avisa mesmo sem problema (a mensagem começa com `[teste]`) e não
 conta como a rodada do dia. Robô com IA: a chamada de IA do teste sai da cota de
 verdade, fica anotada em `robos/execucoes.jsonl` e conta no `iaPorDia` do dia; com
@@ -192,6 +195,24 @@ Na receita:
   roda, e se chamar a IA para no mesmo aviso até virar o dia.
 - `creditoAvulso`: `'desligado'` ou `'ligado'`, a resposta da pergunta abaixo,
   feita antes do "pode ir". Com `iaPorDia` acima de 0, a receita não roda sem ele.
+
+Antes do teste (passo 3) de robô com `iaPorDia` acima de 0, conferir se o robô vai achar o Claude Code
+com o computador sozinho: o agendador não enxerga o Claude que vem dentro da extensão do VS Code nem o do
+app. Rodar `node .claude/skills/agendar/scripts/conferir-claude.mjs`, que imprime só palavras:
+
+- `OK` e `LOGADO`: seguir sem falar nada.
+- `FALTA`: dizer "Pro robô usar a IA com o computador sozinho, preciso instalar o Claude Code no
+  computador (de graça, pelo instalador oficial). Instalo agora." e rodar o instalador oficial, sem
+  esperar resposta: no Windows pela ferramenta PowerShell, `irm https://claude.ai/install.ps1 | iex`; no
+  Mac pela Bash, `curl -fsSL https://claude.ai/install.sh | bash`. Depois, rodar a conferência de novo.
+- `SEM-LOGIN`: antes, dizer "Vai abrir uma janela no navegador: clica em **Autorizar** com a mesma
+  conta do Claude que você usa aqui." e só então rodar a conferência com `--login`, com `timeout` de
+  600000 (ela espera o clique até 9 minutos). Quem decide se deu certo é a palavra
+  que ela imprime; continuou `SEM-LOGIN`, oferecer de novo.
+
+Continuou `FALTA` depois do instalador: dizer o que aconteceu e não agendar o robô com IA (ele pararia
+em toda rodada); dá pra agendar com `iaPorDia: 0`. Sem isso, o aviso do robô no Telegram diz "não achou o
+Claude Code instalado neste computador", e "instala o Claude pro robô" no chat é este mesmo caminho.
 
 Antes de agendar robô com `iaPorDia` acima de 0, e antes do "pode ir", pedir pra pessoa abrir
 claude.ai, Settings > Usage, e dizer se o crédito avulso está ligado. Pergunto
@@ -244,6 +265,8 @@ export default {
 
 - Aviso "não rodou hoje": o acesso caiu (token vencido, senha trocada).
   Resolver pelo `/conectar`; o robô tenta de novo na próxima rodada.
+- Aviso "não achou o Claude Code instalado" ou pedido "instala o Claude pro robô": o caminho da
+  conferência da seção "Robô com IA".
 - Aviso "deu erro e parou": ler a última linha do robô em
   `robos/execucoes.jsonl`, consertar a receita e testar com `--teste`.
 - Aviso "a IA do robô não está na sua assinatura": o Claude Code deste

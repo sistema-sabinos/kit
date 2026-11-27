@@ -210,8 +210,12 @@ export async function rodarRobo({
     // IA fora da assinatura: o aviso diz o motivo, porque o conserto e no login, nao na receita.
     // Teto da IA: nao e erro da receita, e o limite do dia; os avisos que a rodada juntava antes
     // nao saem (o rodar lancou antes de devolver), so este.
+    // Sem o Claude Code instalado no computador (o agendador nao enxerga o da extensao nem o do app): o aviso diz o
+    // que falta e o pedido que conserta (5.78, bloco B)
     const aviso = e?.foraDaAssinatura
       ? `O robô ${nome} parou: ${e.message}.`
+      : e?.semClaude
+        ? `O robô ${nome} não achou o Claude Code instalado neste computador. Abra o projeto e peça: instala o Claude pro robô.`
       : e?.tetoDeIa
         ? `O robô ${nome} já usou as chamadas de IA de hoje (${iaPorDia} de ${iaPorDia}); ele volta amanhã.`
         : `O robô ${nome} deu erro e parou. Abra o projeto e peça pra olhar o robos/execucoes.jsonl.`

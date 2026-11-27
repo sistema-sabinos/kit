@@ -7,7 +7,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { rodarRobo, falhaAntesDeRodar, esperarRedePadrao, vigiarSeAgendado } from './motor.mjs'
 import { caminhoTrava, travar, lerRegistro, registrar } from './registro.mjs'
-import { FRASE_FORA_DA_ASSINATURA } from './lib/ia.mjs'
+import { FRASE_FORA_DA_ASSINATURA, chamarIa, acharClaude } from './lib/ia.mjs'
+
+// o acharClaude de verdade com a pasta do usuario trocada: no Windows o homedir() nao segue o HOME vazio (achado da
+// comum do plano da 5.78)
+// comum do plano da 5.78); e o disco so vale dentro da casa, porque no Mac ele olha /opt/homebrew/bin (interna)
+const acharSemNada = (o, casa) => acharClaude({ ...o, casa, existe: (p) => p.startsWith(casa) && existsSync(p) })
 
 function cenario() {
   const raiz = mkdtempSync(join(tmpdir(), 'motor-'))
@@ -710,6 +715,19 @@ test('5.75 C: IA fora da assinatura vira aviso com a frase do login, e a rodada 
     assert.deepEqual(c.falas, [`O robô robo-teste parou: ${FRASE_FORA_DA_ASSINATURA}.`])
     assert.equal(c.livro().at(-1).motivo, FRASE_FORA_DA_ASSINATURA)
   } finally { c.limpar() }
+})
+
+test('5.78 B: sem o Claude Code no computador, o aviso diz o que falta e o pedido que conserta', async () => {
+  const c = cenario()
+  // o chamarIa de verdade, com o acharClaude de verdade num computador sem nada: PATH, casa e APPDATA vazios
+  const casa = mkdtempSync(join(tmpdir(), 'casa-vazia-'))
+  const ia = (pedido, op) => chamarIa(pedido, { ...op, envBase: { PATH: '', APPDATA: '' }, achar: (o) => acharSemNada(o, casa) })
+  const { r } = receita({ ...comIa(), async rodar(ctx) { await ctx.ia('oi'); return {} } })
+  try {
+    assert.deepEqual(await rodarRobo({ ...c.base, ia, receita: r }), { resultado: 'falhou', codigo: 1 })
+    assert.deepEqual(c.falas, ['O robô robo-teste não achou o Claude Code instalado neste computador. Abra o projeto e peça: instala o Claude pro robô.'])
+    assert.match(c.livro().at(-1).motivo, /não achei o Claude Code/)
+  } finally { c.limpar(); rmSync(casa, { recursive: true, force: true }) }
 })
 
 test('5.75 C: a chave do .env do projeto nunca vai pro ctx.ia nem aparece no livro ou no aviso', async () => {

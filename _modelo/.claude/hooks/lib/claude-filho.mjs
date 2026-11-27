@@ -64,7 +64,8 @@ export function acharClaude({ env = process.env, plataforma = process.platform, 
       if (existe(posix.join(p, 'claude'))) return { comando: posix.join(p, 'claude'), antes: [] }
     }
   }
-  throw new Error('não achei o Claude Code neste computador; abra o projeto e peça pra olhar o robô')
+  // 5.78 (bloco B): a marca semClaude deixa o motor do /agendar dizer no aviso o que falta instalar
+  throw Object.assign(new Error('não achei o Claude Code neste computador; abra o projeto e peça pra olhar o robô'), { semClaude: true })
 }
 
 // Roda o filho sem shell, com prazo: no prazo, mata e rejeita. A frase diz o prazo da chamada

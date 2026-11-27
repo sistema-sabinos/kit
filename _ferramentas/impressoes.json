@@ -1,5 +1,5 @@
 {
- "versao": "5.64",
+ "versao": "5.65",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -257,6 +257,7 @@
    "f1368f1bb0300b93": "anterior-5.35"
   },
   ".claude/hooks/lib/claude-filho.mjs": {
+   "aa68ccd4178e32bf": "5.65",
    "d4d4641214672c2d": "5.62"
   },
   ".claude/hooks/lib/fiscal-ia.mjs": {
@@ -298,6 +299,8 @@
    "aadd8d45a14f5b4b": "4.3",
    "ba71f03e34bbbac5": "anterior-5.61",
    "bf55fdb1c7c3c251": "5.61",
+   "dbde7c8ef9fc9595": "5.65",
+   "e27b8fe86eb08dc4": "5.65",
    "f36add9b42324990": "3.7",
    "fee1a7f33d1d580b": "5.30"
   },
@@ -318,6 +321,11 @@
    "77fa4ad8098adcca": "5.20",
    "920fc394f8f96463": "4.3",
    "aa73633937dbf0c0": "4.8"
+  },
+  ".claude/skills/agendar/scripts/conferir-claude.mjs": {
+   "2cc8968be7849c78": "5.65",
+   "9beabbeaf8c4ab57": "5.65",
+   "c0bf15a55df26d43": "5.65"
   },
   ".claude/skills/agendar/scripts/lib/boot-guard.mjs": {
    "299f9655d154e046": "3.7"
@@ -355,6 +363,7 @@
    "a9e5d9c59f940e92": "5.61",
    "cd7eb1073924a770": "anterior-5.61",
    "e1c571faa624e334": "4.5",
+   "e878cf81b48db117": "5.65",
    "fac9e7be5944d5b7": "5.20"
   },
   ".claude/skills/agendar/scripts/receita.mjs": {
@@ -2474,6 +2483,7 @@
    "abd9ecd25d36ed53": "5.11",
    "bcaea1aa7cb0f35b": "anterior-4.8",
    "c9e24c717aa054aa": "anterior-3.0",
+   "cd16655b81ebfd70": "5.65",
    "dea6e29f080e1949": "5.53",
    "e51d6dcb94ed19e3": "anterior-3.0",
    "e5d4f045eef169c3": "4.3",
@@ -3983,6 +3993,7 @@
    "e1dbdff83fe63956": "5.45",
    "e821dd7d673f0c60": "4.2",
    "eb830f20a0fc5cfe": "5.46",
+   "f2c4fe3d2c29d3f8": "5.65",
    "f791fe4818edcd48": "5.11",
    "f7d126e647c44233": "4.6"
   },
@@ -4035,6 +4046,7 @@
    "900577bf931bcb9b": "5.7",
    "9621f74e5e10b0f8": "3.0",
    "97fccea0438f7adc": "5.33",
+   "9a79726a55905347": "5.65",
    "a7ed72c9a71eafc9": "5.63",
    "b7545be75df576e6": "5.14",
    "bd7b5578f2303db0": "4.1",
@@ -4110,6 +4122,7 @@
    "b82e47d9be7db27e": "5.17",
    "b89d7f1b4e662cc1": "5.24",
    "b8a38ac5ba2be94d": "5.34",
+   "c289d2cac416fd64": "5.65",
    "c545a8b402d9fbd5": "5.15",
    "c6072eaed5be175d": "5.13",
    "cb96b2ff20115c64": "5.28",
@@ -4169,6 +4182,7 @@
    "5f5458c7d1805cd1": "5.45",
    "620394feb705c1aa": "5.7",
    "62b7f1aa138e3e70": "5.42",
+   "663713049c88a2ea": "5.65",
    "6b2583310c3ccd48": "5.36",
    "6ed271a448812df5": "5.31",
    "7174dd9d4bcfc73f": "5.21",
@@ -4529,6 +4543,9 @@
    "6c01ab6c67ede1e1": "4.3",
    "891032696db548e0": "3.7"
   },
+  "_modelo/.claude/skills/agendar/scripts/conferir-claude.test.mjs": {
+   "8ad3891483c1bbd0": "5.65"
+  },
   "_modelo/.claude/skills/agendar/scripts/lib/boot-guard.test.mjs": {
    "7a3a75a0f4b091c0": "3.7"
   },
@@ -4544,6 +4561,7 @@
   "_modelo/.claude/skills/agendar/scripts/motor.test.mjs": {
    "192730de1d334e19": "5.61",
    "720854800ca1435d": "3.7",
+   "9956a1b85d2886a6": "5.65",
    "e4fe5f30f8741ae6": "4.5"
   },
   "_modelo/.claude/skills/agendar/scripts/receita.test.mjs": {
