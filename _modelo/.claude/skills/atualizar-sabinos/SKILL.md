@@ -76,7 +76,7 @@ de rodar. Nunca usar outro endereço.
 
    Quando o plano imprimir a linha que começa com `Historico do app:`, mostrar
    sempre essa parte, antes do "Posso seguir?", em palavras simples: o aplicar
-   vai fazer o Claude guardar as conversas por 30 dias neste computador. O sim
+   vai fazer o Claude guardar as conversas por 30 dias neste computador e, se ainda não tem idioma escolhido, deixar o Claude e o microfone do chat em português. O sim
    do "Posso seguir?" vale pra isso também, porque o aplicar grava junto. Se a
    pessoa não quiser os 30 dias, dizer que eles vêm com a troca e perguntar se
    segue assim ou deixa a atualização pra depois.
@@ -154,7 +154,7 @@ Se o `aplicar` falhou no meio e foi rodado de novo, existem duas cópias `antes-
 - Endereço fixo, `github.com/sistema-sabinos/kit`; nunca outro
 - Nada fora da pasta do projeto, fora a pasta temporária do download e o que o
   plano avisa pelo nome antes e só grava com o sim: o prazo das conversas
-  guardadas no `~/.claude/settings.json` do computador, o bloco do
+  guardadas e o idioma português (só se não tem outro) no `~/.claude/settings.json` do computador, o bloco do
   `~/.claude/CLAUDE.md` e a troca do servidor do navegador no `~/.claude.json`
   e no `settings.json` da pasta `.claude` do usuário
 - Falar como gente: "impressão digital", "cópia de segurança", "juntar os dois

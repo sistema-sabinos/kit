@@ -30,6 +30,10 @@ já fica aberta na aba Code. Escreva `oi` e aperte Enter. Leva coisa de meia hor
 por vez, quase sempre com opções de clicar, e monta o seu sistema: pasta do
 projeto, memória, comandos sob medida pro seu negócio. Se você vende em marketplace, ele oferece também o pacote que cuida dos seus anúncios e o vídeo do produto. Se você edita ou posta vídeo em pé, oferece o pacote de vídeo. Se você posta em rede social, oferece o pacote de redes sociais, vendendo em marketplace ou não. Se vende direto pro cliente, pelo WhatsApp ou por encomenda, oferece o pacote de loja (atendimento, caixa, cobrança e, pra quem é MEI, o calendário do MEI). Se é MEI e vende só em marketplace, oferece o calendário do MEI do mesmo jeito. Se quer criar um app ou sistema seu, oferece o pacote criar app.
 
+Prefere falar em vez de digitar? A caixa do chat tem um ícone de microfone, e ele
+já vem ouvindo em português. Clique no microfone, fale normal e clique de novo pra
+parar. O texto aparece na caixa e não vai sozinho: confira e aperte Enter.
+
 ## 3. Trabalhe na pasta do projeto
 
 No final ele cria uma pasta com o nome do seu projeto e te ensina a

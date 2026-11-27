@@ -1,6 +1,6 @@
 # SabinOS
 
-Versão 5.63 (2026-11-26)
+Versão 5.64 (2026-11-26)
 
 Um sistema de trabalho com IA pro seu negócio, rodando no Claude Code, pelo VS Code ou pelo app do Claude.
 
@@ -26,7 +26,7 @@ Quando sair versão nova, `/atualizar-kit` aqui na pasta-mãe traz as melhorias 
 
 ## O fluxo em 3 passos
 
-Todo o passo a passo de leigo está no [COMECE-AQUI.md](COMECE-AQUI.md): abrir a pasta no VS Code ou no app do Claude, dizer oi ao Claude e responder as perguntas no chat, e depois trabalhar dentro da pasta do projeto que ele cria pra você.
+Todo o passo a passo de leigo está no [COMECE-AQUI.md](COMECE-AQUI.md): abrir a pasta no VS Code ou no app do Claude, dizer oi ao Claude e responder as perguntas no chat (digitando ou pelo microfone da caixa, que já vem ouvindo em português), e depois trabalhar dentro da pasta do projeto que ele cria pra você.
 
 ## O que vem dentro
 

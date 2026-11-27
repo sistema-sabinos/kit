@@ -592,7 +592,7 @@ function principal(argv) {
     garantirGitignore(projeto)
     writeFileSync(arqPlano, JSON.stringify({ ...plano, kit }, null, 2) + '\n')
     console.log(resumo(plano))
-    if (existsSync(historicoDe(kit))) console.log('Historico do app: o aplicar grava 30 dias de conversas guardadas no settings do computador (~/.claude/settings.json), por cima de outro prazo')
+    if (existsSync(historicoDe(kit))) console.log('Historico do app: o aplicar grava 30 dias de conversas guardadas no settings do computador (~/.claude/settings.json), por cima de outro prazo, e o idioma portugues do Claude e do microfone do chat, so se nenhum idioma foi escolhido')
   } else if (cmd === 'aplicar') {
     if (!existsSync(arqPlano)) throw new Error('rode "plano" antes de "aplicar"')
     const plano = lerJson(arqPlano)
