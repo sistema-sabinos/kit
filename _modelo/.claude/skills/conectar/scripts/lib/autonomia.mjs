@@ -14,7 +14,9 @@
 //   no mesmo registro e defeito estrutural. Os outros campos vazios (teto, por_vez, definido_em, definido_por,
 //   frase) valem como ausentes.
 // - Acoes fechadas: gasto-ia e verba-* = ['gastar']; apagar = ['apagar']; anuncio-ml = decidir, fotos,
-//   criar-pausado; atendimento-ml = responder-pergunta.
+//   criar-pausado; atendimento-ml = responder-pergunta. Desde a 5.66 criar-pausado e responder-pergunta
+//   seguem aceitas so pra nao derrubar a area de quem gravou, sem efeito: o anuncio pausado e a resposta
+//   do ML rodam sem permissao.
 // - Area de dinheiro (gasto-ia, verba-*) com `pode` nao vazio EXIGE `teto` ("valor MOEDA periodo", ex.: 20 USD mes).
 //   gasto-ia aceita so USD (o codigo compara em dolar; o valor em reais vai so na `frase`); verba-* aceita so BRL
 //   (o cofrinho da verba e em reais; um "10 USD mes" seria lido como R$ 10).

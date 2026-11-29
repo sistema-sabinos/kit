@@ -4,9 +4,8 @@
 //        grava dados/atendimento/ml/perguntas.json (o texto do comprador vai num campo marcado como dado, nunca
 //        instrucao) e imprime so o id, o anuncio e se ha ficha
 //   node .claude/skills/mercado-livre/scripts/responder-ml.mjs --enviar <resposta.json>
-//        resposta.json: {question_id, item_id, texto, fontes: [{fonte, trecho}]}. Manda so com a permissao
-//        responder-pergunta da area atendimento-ml no _contexto/autonomia.md e com a resposta presa a ficha do
-//        anuncio (ficha-ml.mjs). Qualquer recusa vira rascunho em dados/atendimento/ml/rascunho.md, pra pessoa ver.
+//        resposta.json: {question_id, item_id, texto, fontes: [{fonte, trecho}]}. Manda so com a resposta presa a
+//        ficha do anuncio (ficha-ml.mjs). Qualquer recusa vira rascunho em dados/atendimento/ml/rascunho.md, pra pessoa ver.
 // Saida: 0 enviado (ou lido); 1 recusa, rascunho, erro ou resposta que nao chegou (conferir no painel).
 import { readFileSync, appendFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,7 +15,6 @@ import { lerJson, gravarJson, dataLocal } from './lib/pipeline.mjs'
 import { lerEnv } from './lib/env.mjs'
 import { mlGet, mlEscrever } from './lib/ml-api.mjs'
 import { tokenMl } from './lib/tokens.mjs'
-import { lerAutonomia } from '../../conectar/scripts/lib/autonomia.mjs'
 import { RECADO_TRAVA, comTrava } from '../../conectar/scripts/lib/orcamento.mjs'
 import { arquivoFichas, hashDaFicha } from './ficha-ml.mjs'
 
@@ -79,12 +77,6 @@ export class Recusa extends Error {
 }
 export const barrada = (regra, motivo) => `Barrada pela trava atendimento-ml, regra ${regra}: ${String(motivo).replace(/\.\s*$/, '')}. A resposta ficou em dados/atendimento/ml/rascunho.md pra pessoa ver. ${RECADO_TRAVA}`
 
-function permissao(raiz) {
-  try {
-    return Boolean(lerAutonomia(readFileSync(join(raiz, '_contexto', 'autonomia.md'), 'utf8')).areas['atendimento-ml']?.pode.includes('responder-pergunta'))
-  } catch { return false }
-}
-
 const lerLinhas = arquivo => (existsSync(arquivo) ? readFileSync(arquivo, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [])
 const anotar = (arquivo, linha) => { mkdirSync(join(arquivo, '..'), { recursive: true }); appendFileSync(arquivo, JSON.stringify(linha) + '\n') }
 
@@ -143,12 +135,11 @@ function rascunho(raiz, resposta, regra, motivo, agora) {
   appendFileSync(arq, `\n## ${dataLocal(agora)} ${hora}, pergunta ${resposta?.question_id ?? '?'} (anuncio ${resposta?.item_id ?? '?'})\n\nNao foi enviada, regra ${regra}: ${motivo}.\n\n${String(resposta?.texto ?? '')}\n`)
 }
 
-// --enviar. obterApi so roda depois das travas locais (a permissao primeiro): o tokenMl pode renovar e regravar o .env
+// --enviar. obterApi so roda depois das travas locais: o tokenMl pode renovar e regravar o .env
 export async function enviar(arquivoResposta, { obterApi, raiz = RAIZ, agora = () => new Date() } = {}) {
   let resposta = null
   try {
     try { resposta = JSON.parse(readFileSync(arquivoResposta, 'utf8')) } catch (e) { throw new Recusa('arquivo-ilegivel', `nao consegui ler o arquivo da resposta (${e.code || e.message})`) }
-    if (!permissao(raiz)) throw new Recusa('sem-permissao', 'responder pergunta no Mercado Livre precisa da permissao responder-pergunta da area atendimento-ml no _contexto/autonomia.md')
     if (!resposta || !resposta.question_id || !resposta.item_id) throw new Recusa('arquivo-ilegivel', 'o arquivo da resposta precisa de question_id e item_id')
     let fichas = null
     try { fichas = lerJson(arquivoFichas(raiz)) } catch { fichas = null }

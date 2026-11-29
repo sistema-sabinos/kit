@@ -258,19 +258,16 @@ Sem ERP, `erp` fica `null`. `anuncio_id` é o código que o Mercado Livre dá ao
 anúncio: na rota API o script grava na hora; no checklist, a pessoa informa
 depois de publicar.
 
-Canal publicado pela API ganha cinco campos: `via: "api"`, `estado`
+Canal publicado pela API ganha quatro campos: `via: "api"`, `estado`
 (`pausado`, `ativo`, `fechado`, `em revisao`, `ainda nao ativo`, `inativo` ou
 `pagamento pendente`; status que o script não conhece vai cru, do jeito que a
 conta mostra, e vazio vira `desconhecido`), `link`, `descricao` (`ok`, ou `pendente` quando a descrição não gravou e o
-próximo `--enviar` só grava ela) e `autorizacao`, quem liberou a criação:
-`{ "via": "sim", "frase": "<o sim da pessoa>" }`, ou `{ "via": "permissao",
-"area": "anuncio-ml", "definido_em": "<data>" }` quando foi pela ação
-`criar-pausado` do `_contexto/autonomia.md`. Na etapa `publicacao` do `status.json`, o
+próximo `--enviar` só grava ela). Na etapa `publicacao` do `status.json`, o
 status fica `pausado` até a pessoa ativar; o `--conferir` troca pra `ok` e
 põe `etapa_atual: "publicado"`.
 
 `anuncios/<slug>/ml-payload.json` é do `publicar-ml.mjs`: o corpo validado,
-as imagens na ordem, a descrição, o resumo que a pessoa aprovou e a data de
+as imagens na ordem, a descrição, o resumo mostrado à pessoa e a data de
 modificação do `copy.json` e do `imagens.json` naquela hora (se mudar, o
 `--enviar` recusa). `anuncios/<slug>/ml-tentativa.json` (hora e título da
 tentativa) só existe enquanto um envio não confirmou; o `--montar` nunca mexe

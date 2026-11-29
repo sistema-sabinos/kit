@@ -1171,12 +1171,12 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 ## gate-anuncio-e-pergunta-ml
 
 **Desde:** 5.46
-**Pra você:** Com sua permissão escrita, a IA pode criar anúncio pausado no Mercado Livre e responder perguntas de comprador sem te perguntar.
+**Pra você:** Mudança antiga já desfeita numa versão seguinte: criar o anúncio pausado e responder a pergunta do comprador no Mercado Livre não pedem mais permissão, e você não precisa fazer nada.
 **O que é:** a regra **Gate humano.** ganha duas ações no Mercado Livre que a permissão escrita do `_contexto/autonomia.md` pode cobrir: criar o anúncio já pausado (área `anuncio-ml`, ação `criar-pausado`) e responder a pergunta do comprador pelo `responder-ml.mjs` (área `atendimento-ml`, ação `responder-pergunta`). Sem essa permissão, nada muda: o anúncio espera o seu sim e a resposta fica de rascunho pra você mandar.
 **Por quê:** a regra antiga só tinha o gasto como exceção, e a IA ia perguntar de novo mesmo com a permissão dada por você.
-**Te afeta se:** a regra com o título **Gate humano.** do `AGENTS.md` do projeto não tem o texto `responder-ml.mjs`.
-**Como aplicar:** achar a regra pelo título **Gate humano.** e, na frase que começa com "Exceções:", acrescentar logo depois do parêntese do script o trecho do `_modelo/AGENTS.md` do kit ", anúncio do ML criado e pausado na hora e resposta do ML pelo `responder-ml.mjs`, na mesma permissão", sem tirar o que a pessoa escreveu e sem mudar o número. Se a regra ainda não tem a frase "Exceções:", aplicar antes a entrada `permissao-por-area`. Mostrar o antes e o depois e gravar com o sim.
-**Como testar:** a regra **Gate humano.** do `AGENTS.md` contém `responder-ml.mjs` uma vez.
+**Te afeta se:** nunca. Aposentada na 5.66: criar o anúncio pausado e responder a pergunta do comprador pelo `responder-ml.mjs` deixaram de pedir permissão, e a entrada `ml-sem-permissao` tira da regra **Gate humano.** o trecho que esta entrada punha.
+**Como aplicar:** nada.
+**Como testar:** nada.
 
 ## segunda-opiniao-risco-alto
 
@@ -1336,3 +1336,13 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** a regra com o título **Gate humano.** do `AGENTS.md` do projeto ainda tem o texto `envia mensagem pra fora`.
 **Como aplicar:** rodar o `aplicar` antes, que traz o `.claude/detalhe-regras.md` novo. No `AGENTS.md`, achar cada trecho pelo título da regra ou pelo começo da linha e pôr o texto do `_modelo/AGENTS.md` do kit, sem mudar número e sem tirar o que a pessoa escreveu: a regra **Gate humano.**, o "(gasto segue o gate humano)" da **Pedido vago** (no lugar do que citava publicação e envio), a frase "No não pode do fiscal da trava" e o "apagar de vez passa pelo fiscal da trava" da **Travas.**, e a linha que começa com "- vai pedir o ok de algo de risco alto". Mostrar o antes e o depois e gravar com o sim. Uma vez só, valendo pra todos os projetos: seguir a seção "Bloco global" de `<kit>/.claude/skills/atualizar-kit/SKILL.md`.
 **Como testar:** a regra **Gate humano.** do `AGENTS.md` não tem `envia mensagem pra fora` e tem `rodam sem pedir`.
+
+## ml-sem-permissao
+
+**Desde:** 5.66
+**Pra você:** No Mercado Livre, a IA cria o anúncio e pausa na hora, e responde a pergunta do comprador que passa nas travas, sem pedir permissão. Ativar o anúncio segue com você, no painel.
+**O que é:** criar o anúncio pausado deixa de pedir o "pode ir" e a ação `criar-pausado` da área `anuncio-ml`, e responder a pergunta do comprador deixa de pedir a área `atendimento-ml`. As travas de qualidade seguem: aprovação das fotos e a ação `decidir` no anúncio, e ficha, fontes e teto por dia na resposta, que fica de rascunho quando uma trava barra. Sai da regra **Gate humano.** do `AGENTS.md` o trecho que dizia que essas duas ações precisavam da permissão escrita.
+**Por quê:** nenhuma das duas gasta dinheiro, e o anúncio nasce na conta sem estar no ar; o sim a cada envio parava a esteira sem proteger nada.
+**Te afeta se:** a regra com o título **Gate humano.** do `AGENTS.md` do projeto contém o texto "resposta do ML pelo `responder-ml.mjs`".
+**Como aplicar:** rodar o `aplicar` antes, que traz as skills e o `.claude/detalhe-regras.md` novos. No `AGENTS.md`, achar a regra pelo título **Gate humano.** e, na frase que começa com "Exceções:", tirar o trecho que vai da vírgula antes de "anúncio do ML" até "na mesma permissão", inclusive (no kit de antes, ", anúncio do ML criado e pausado na hora e resposta do ML pelo `responder-ml.mjs`, na mesma permissão"), sem tirar mais nada do que a pessoa escreveu e sem mudar o número. Mostrar o antes e o depois e gravar com o sim.
+**Como testar:** a regra **Gate humano.** do `AGENTS.md` não contém mais `responder-ml.mjs` nem `anúncio do ML`.

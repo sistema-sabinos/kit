@@ -81,18 +81,16 @@ test('enviar: caminho verde manda o POST /answers e anota enviando e enviado', a
   } finally { rmSync(p.raiz, { recursive: true, force: true }) }
 })
 
-test('enviar: sem a permissao responder-pergunta recusa sem POST /answers e sem pegar a api, e vira rascunho', async () => {
+// 5.80 B: responder pergunta nao pede a area atendimento-ml; com ou sem autonomia.md, a resposta que passa nas travas vai
+test('enviar: sem a permissao responder-pergunta envia e faz um POST /answers', async () => {
   for (const autonomia of [null, '', 'area: atendimento-ml\npode:', 'area: anuncio-ml\npode: decidir']) {
     const p = projeto({ autonomia })
     try {
-      let pegou = false
-      const r = await enviar(p.resposta(VERDE), { raiz: p.raiz, obterApi: async () => { pegou = true; return apiFalsa(ROTAS()) } })
-      assert.equal(r.enviado, false)
-      assert.equal(r.regra, 'sem-permissao', JSON.stringify(autonomia))
-      assert.equal(pegou, false)
-      assert.match(r.barrada, /^Barrada pela trava atendimento-ml, regra sem-permissao: .*nao refaca esta acao por outro caminho\.$/)
-      assert.match(p.ler('rascunho.md'), /pergunta 11 \(anuncio MLB1\)[\s\S]*3 velocidades/)
-      assert.equal(p.ler('enviados.jsonl'), '')
+      const { r, posts } = await rodar(p, VERDE)
+      assert.equal(r.enviado, true, JSON.stringify(autonomia))
+      assert.equal(r.resultado, 'enviado')
+      assert.equal(posts, 1)
+      assert.equal(p.ler('rascunho.md'), '')
     } finally { rmSync(p.raiz, { recursive: true, force: true }) }
   }
 })
@@ -380,9 +378,9 @@ console.log(JSON.stringify(await enviar(process.env.ARQ, { raiz: process.env.RAI
   } finally { rmSync(p.raiz, { recursive: true, force: true }) }
 })
 
-// a CLI confere a permissao antes de pegar o token (o tokenMl pode renovar e regravar o .env). Copia das skills
-// numa raiz temporaria, sem .env: sem o conserto, a saida e o erro do token
-test('CLI: sem a permissao barra no formato da trava antes do token', () => {
+// a CLI confere as travas locais antes de pegar o token (o tokenMl pode renovar e regravar o .env). Copia das skills
+// numa raiz temporaria, sem .env e sem fichas.json: sem o conserto, a saida e o erro do token
+test('CLI: sem a ficha barra no formato da trava antes do token', () => {
   const raiz = mkdtempSync(join(tmpdir(), 'responder-ml-cli-'))
   try {
     for (const s of ['mercado-livre', 'conectar', 'auditar-conta']) cpSync(join(SKILLS, s), join(raiz, '.claude', 'skills', s), { recursive: true })
@@ -391,7 +389,7 @@ test('CLI: sem a permissao barra no formato da trava antes do token', () => {
     const cli = join(raiz, '.claude', 'skills', 'mercado-livre', 'scripts', 'responder-ml.mjs')
     const r = spawnSync(process.execPath, [cli, '--enviar', arq], { encoding: 'utf8' })
     assert.equal(r.status, 1, r.stdout + r.stderr)
-    assert.match(r.stderr, /^Barrada pela trava atendimento-ml, regra sem-permissao: /)
+    assert.match(r.stderr, /^Barrada pela trava atendimento-ml, regra sem-ficha: /)
     assert.equal(r.stdout.trim(), '11: rascunho')
     assert.ok(!existsSync(join(raiz, '.env')))
   } finally { rmSync(raiz, { recursive: true, force: true }) }

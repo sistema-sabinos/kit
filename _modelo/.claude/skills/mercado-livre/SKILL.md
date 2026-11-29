@@ -14,7 +14,9 @@ description: >
 
 Esta skill decide a ordem, guarda o estado e para nos gates. Quem faz cada
 trabalho são as especialistas do pacote. Nada gasta dinheiro, publica ou altera
-a conta sem o "pode ir" da pessoa naquele momento. A exceção é a área
+a conta sem o "pode ir" da pessoa naquele momento, fora criar o anúncio
+pausado na hora, que não pede: a esteira mostra o resumo e cria logo em
+seguida. A exceção é a área
 `anuncio-ml` liberada no `_contexto/autonomia.md` (seção "Anúncio sem
 parar"): ela tira só as paradas que a pessoa escolheu, e pôr o anúncio no ar
 segue sempre com ela.
@@ -280,12 +282,9 @@ ler `dados/pipeline/<slug>/status.json` e continuar da etapa atual:
    esperar o "pode ir". Com ele, despachar de novo dizendo "envio autorizado
    pela pessoa" (ou rodar o `--enviar` da `/cadastrar-bling` nesta conversa).
    Sem ERP, ele monta o anúncio da API (`publicar-ml.mjs --montar`) e
-   devolve o resumo: mostrar à pessoa e esperar o "pode ir"; com ele,
-   despachar de novo dizendo "envio autorizado pela pessoa: <a frase do sim
-   dela>". Com a ação `criar-pausado` da área `anuncio-ml` liberada no
-   `_contexto/autonomia.md`, mostrar o resumo e despachar logo dizendo "envio
-   pela permissão criar-pausado", e avisar com o link que o anúncio foi criado
-   e pausado. O anúncio é criado e pausado na hora, e essa parada fica sempre,
+   devolve o resumo: mostrar à pessoa e despachar de novo logo em seguida,
+   sem esperar resposta, dizendo "rode o envio do anúncio pausado", e avisar
+   com o link que o anúncio foi criado e pausado. O anúncio é criado e pausado na hora, e essa parada fica sempre,
    com ou sem permissão: a pessoa confere no painel, ativa e aplica o
    desconto (antes de ativar, se a Central deixar), e quando
    ela disser que ativou, rodar o `--conferir`. PLANO B (variação ou
@@ -301,16 +300,17 @@ perto de publicar sem bloqueio e propor continuar ele.
 
 Quando a pessoa pedir pra esteira andar sozinha (ou reclamar das paradas),
 oferecer liberar a área `anuncio-ml` no `_contexto/autonomia.md`. Explicar as
-três ações e deixar ela escolher quais quer:
+duas ações e deixar ela escolher quais quer:
 
 - `decidir`: a decisão de anúncio (etapa 4) é aprovada pela permissão, e o
   resumo sai do mesmo jeito.
 - `fotos`: a prancha de imagens é aprovada pela permissão; ela continua
   abrindo, e a pessoa pode pedir pra refazer qualquer foto.
-- `criar-pausado`: depois do resumo, o anúncio é criado na conta e pausado na
-  hora, e a esteira avisa com o link. Pôr no ar continua sendo ela, no painel.
 
-Nenhuma delas mexe com dinheiro: o gasto com imagem por IA segue a regra de
+Criar o anúncio pausado não entra aqui: já roda sem permissão, logo depois do
+resumo, e pôr no ar continua sendo ela, no painel.
+
+Nenhuma das duas mexe com dinheiro: o gasto com imagem por IA segue a regra de
 custo abaixo. Antes de gravar, passar a escolha pela `/segunda-opiniao` uma
 vez e contar o que ela disse. Com o sim, gravar dentro do bloco `autonomia` do
 `_contexto/autonomia.md` (pela ferramenta de editar, com a frase dela), uma linha por campo:
@@ -328,8 +328,8 @@ vez e contar o que ela disse. Com o sim, gravar dentro do bloco `autonomia` do
   que a pessoa diga "roda tudo". Só ficam fora com a área `anuncio-ml`
   liberada no `_contexto/autonomia.md`: a ação `decidir` tira a parada da
   decisão e a ação `fotos` tira a das imagens, e o recibo diz o que foi
-  aprovado pela permissão. A parada antes de publicar fica sempre: com
-  `criar-pausado`, o anúncio é criado e pausado e a esteira avisa com o link;
+  aprovado pela permissão. A parada antes de publicar fica sempre: o anúncio
+  é criado e pausado sem pedir e a esteira avisa com o link;
   ativar é da pessoa, no painel, com o sim dela.
 - Custo: antes de todo gasto, mesmo pequeno e dentro do teto, mostrar a
   estimativa e esperar o "pode ir" da pessoa naquele momento, fora a permissão
@@ -357,9 +357,8 @@ vez e contar o que ela disse. Com o sim, gravar dentro do bloco `autonomia` do
 ## O que esta skill nunca faz
 
 - Publicar, cadastrar, mexer em campanha ou gastar sem o "pode ir" daquele
-  momento. A única exceção é criar o anúncio pausado com a ação
-  `criar-pausado` da área `anuncio-ml` no `_contexto/autonomia.md`; ativar,
-  nunca
+  momento. A única exceção é criar o anúncio pausado na hora, logo depois do
+  resumo; ativar, nunca
 - Fazer o trabalho da especialista no lugar dela
 - Guardar número de imposto, margem, depósito ou SKU fora de
   `_contexto/mercado-livre.md`

@@ -397,9 +397,8 @@ Loja, sem copiar nada.
 Perguntas do Mercado Livre: quando o pacote de loja não entrar, oferecer depois dele a
 `/atendimento` pra responder as perguntas dos compradores com o que a ficha de cada anúncio
 diz, dizendo que ela traz junto os scripts do caixa (`atendimento`, `caixa` e `cobrar`),
-que ficam quietos até alguém chamar o `/caixa`, e que sem permissão ela só rascunha e a
-pessoa responde no painel; pra resposta sair sozinha, a própria `/atendimento` oferece
-liberar a área `atendimento-ml`. Com o sim, copiar as três pastas (se a `/mei` já trouxe,
+que ficam quietos até alguém chamar o `/caixa`, e que ela responde sozinha o que passa nas
+travas do script e o resto fica de rascunho pra pessoa responder no painel. Com o sim, copiar as três pastas (se a `/mei` já trouxe,
 nada a copiar). Com o pacote de loja instalado, a `/atendimento` já está no projeto: só
 contar que ela também responde as perguntas do Mercado Livre.
 
