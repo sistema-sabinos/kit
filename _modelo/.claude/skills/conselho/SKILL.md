@@ -1,24 +1,30 @@
 ---
 name: conselho
 description: >
-  Reúne o Conselho de organização: quatro papéis (Fluxo, Ferramentas e dados, Dono
-  e tempo e, por último, Ponto de Falha) leem como as áreas e os processos se
-  ligam, dentro de um projeto ou, na pasta-mãe, entre os projetos, e devolvem o que
-  está quebrado, sobrando ou dependendo de uma pessoa só. O que é seguro a conversa
-  já arruma, guardando uma cópia antes e contando o que mudou; o resto vira
-  pergunta. Gasta umas 6 conversas normais, então só roda com o sim,
-  depois do aviso. Rodar quando a pessoa chamar /conselho ou disser "chama o
-  conselho", "reunião do conselho" ou "como meus projetos se ligam". Pedido de
+  Reúne o Conselho, dentro de um projeto ou, na pasta-mãe, entre os projetos, com
+  a mesa que o assunto pede: a de organização (Fluxo, Ferramentas e dados, Dono e
+  tempo) lê como as áreas e os processos se ligam; a técnica (Arquiteto de IA,
+  Engenheiro de IA generativa, Engenheiro de ML e Cientista de dados) lê como as
+  skills, as rotinas, o uso da IA e os números estão montados; a mista junta as
+  duas. O Ponto de Falha fala por último em toda mesa. Devolvem o que está
+  quebrado, sobrando, caro ou dependendo de uma pessoa só. O que é seguro a
+  conversa já arruma, guardando uma cópia antes e contando o que mudou; o resto
+  vira pergunta. Gasta umas 6 conversas normais na mesa de organização (a
+  técnica e a mista dizem o custo no aviso), então só roda com o sim, depois do
+  aviso. Rodar quando a pessoa chamar /conselho ou disser "chama o conselho",
+  "reunião do conselho", "como meus projetos se ligam" ou "revisão técnica das
+  minhas skills e automações". Pedido de
   conselho ou opinião ("me dá um conselho", "o que você acha") fica na conversa
   normal; conselheiro de uma pessoa famosa é a /clonar-especialista; decisão de
   gastar, contratar ou assinar é a /diretoria.
 ---
 
-# /conselho, a reunião de organização
+# /conselho, a reunião de organização e a técnica
 
 O negócio cresce aos pedaços: uma planilha aqui, uma rotina ali, um fornecedor que só o dono
-conhece. Um dia ninguém sabe mais quem passa o quê pra quem. O Conselho olha as ligações: cada
-papel lê os arquivos procurando o que está quebrado do lado dele, o Ponto de Falha procura o que
+conhece, uma skill que alguém criou e ninguém mais abriu. Um dia ninguém sabe mais quem passa o
+quê pra quem, nem o que a IA faz sozinha e quanto custa. O Conselho olha as ligações: cada papel
+da mesa lê os arquivos procurando o que está quebrado do lado dele, o Ponto de Falha procura o que
 quebra junto, e a conversa arruma o que é seguro, pergunta o resto e conta tudo no fim.
 
 A `/diretoria` decide uma coisa cara (gastar, contratar, assinar). O Conselho não decide gasto:
@@ -41,17 +47,36 @@ Olhar a raiz da pasta aberta:
 Robô do `/agendar`, rotina agendada e sessão sem gente na frente nunca rodam a reunião: ela
 precisa da pessoa pra dizer sim no aviso e pra decidir o vermelho.
 
-## Passo 1, o aviso
+## Passo 1, a mesa e o aviso
 
-Antes de qualquer leitura, uma mensagem curta:
+Antes de qualquer leitura, escolher a mesa pelo assunto do pedido:
 
-"Posso chamar o Conselho: quatro leituras dos seus arquivos, cada uma de um ângulo (como o
-trabalho passa de mão em mão, ferramentas e dados, o que depende só de você e o que quebra
-junto). Gasta umas 6 conversas normais da sua cota. Quer?"
+- **técnica**: o pedido fala de skill, agente, robô, automação, rotina agendada, script, prompt,
+  IA, modelo, custo de IA ou de serviço pago, integração, dado ou medida.
+- **organização**: fala de quem faz o quê, fluxo, processo, pessoa, fornecedor, ou de como as
+  áreas ou os projetos se ligam. Pedido sem pergunta cai aqui.
+- **mista**: fala dos dois lados.
+- **na dúvida** (o pedido não deixa claro qual dos três casos acima é o dele): perguntar numa
+  pergunta só, com as três opções e o custo de cada uma, e seguir com a escolhida.
+
+As duas mesas juntas nunca saem por padrão: a mista só vem quando o pedido fala dos dois lados ou
+a pessoa escolhe. Depois, uma mensagem curta com a mesa:
+
+- organização: "Posso chamar o Conselho: quatro leituras dos seus arquivos, cada uma de um ângulo
+  (como o trabalho passa de mão em mão, ferramentas e dados, o que depende só de você e o que
+  quebra junto). Gasta umas 6 conversas normais da sua cota. Quer?"
+- técnica: "Posso chamar o Conselho técnico: cinco leituras dos seus arquivos (como as peças
+  técnicas se apoiam, como a IA é usada, onde um modelo que aprende ajudaria, o que os números
+  mostram e o que quebra junto). Gasta umas 4 conversas normais da sua cota. Quer?"
+- mista: "Posso chamar o Conselho com as duas mesas: oito leituras dos seus arquivos (a
+  organização e a parte técnica, e o que quebra junto). Gasta umas 6 conversas normais da sua
+  cota, ou mais na pasta-mãe. Quer?"
 
 (O número vem do teste de 2026-11-16: a reunião mais cara, a da pasta-mãe, gastou umas 6 vezes
-os tokens novos de uma conversa comum com o mesmo pedido; num projeto, de 3 a 5 vezes. Cota é dado
-que muda com o plano da pessoa.)
+os tokens novos de uma conversa comum com o mesmo pedido; num projeto, de 3 a 5 vezes. O da técnica
+vem do teste de 2026-12-03, do mesmo jeito: de 3 a 4 vezes, na pasta-mãe inclusive. A mista só foi
+medida num projeto, umas 5 vezes; o aviso dela fica no teto da organização. Cota é dado que muda
+com o plano da pessoa.)
 
 Sem o sim, a conversa segue normal. Com o sim, Passo 2.
 
@@ -68,14 +93,25 @@ ou `.` e a `docs/` nunca são projeto). De cada projeto entram `_contexto/empres
 `_contexto/ferramentas.md`, `_contexto/automacoes.md`, `_contexto/estrategia.md` e os nomes de
 `_contexto/pessoas/`. Mais de 6 projetos: perguntar quais entram, com opções.
 
-Ficam fora sempre: `.env` e qualquer arquivo de senha, `~/.claude`, pasta de fora deste lugar.
-A pergunta da reunião sai com as palavras da pessoa; sem pergunta, vale "como as áreas e os
-processos se ligam, e o que arrumar".
+Com a mesa técnica ou a mista, entram também, no projeto: as pastas `.claude/skills/` e
+`.claude/agents/` (o papel abre o que precisa dentro delas), as pastas da raiz que guardam script
+ou robô (com arquivo `.mjs`, `.js`, `.py` ou `.ps1` fora de `.claude/`, sem `node_modules/`), o
+`.claude/settings.json`, `_contexto/licoes.md`, `dados/custos.jsonl` e os 7 arquivos mais novos de
+`_memoria/diario/`. Na pasta-mãe, de cada projeto: `_contexto/infra.md`, `dados/custos.jsonl`, os
+nomes das pastas de `.claude/skills/` e as pastas com script ou robô; e a pasta `_ferramentas/` da
+mãe. Skill e ferramenta que vieram do SabinOS e ninguém mexeu se atualizam pelo `/atualizar-sabinos`:
+achado nelas vai pra resposta como aviso, nunca como mudança.
+
+Ficam fora sempre: `.env`, `.mcp.json` e qualquer arquivo de senha, `~/.claude`, pasta de fora
+deste lugar. A pergunta da reunião sai com as palavras da pessoa; sem pergunta, vale "como as
+áreas e os processos se ligam, e o que arrumar" (ou, na mesa técnica escolhida na pergunta da dúvida, "como as
+skills, as rotinas e a IA estão montadas, e o que arrumar").
 
 ## Passo 3, a ata
 
 Antes de chamar os papéis, criar `_memoria/conselho/AAAA-MM-DD-<tema>.md` (tema curto, minúsculas
-e hífen) com a pergunta, o lugar (projeto ou pasta-mãe) e a lista do pacote. O nome da ata sem o
+e hífen) com a pergunta, o lugar (projeto ou pasta-mãe), a linha `Mesa: <organização, técnica ou
+mista> (<pelo assunto ou pela escolha da pessoa>)` e a lista do pacote. O nome da ata sem o
 `.md` (`AAAA-MM-DD-<tema>`) é o nome da reunião no script de cópia. Cada parecer entra
 assim que volta, debaixo de `## <papel>`. Criar e acrescentar sempre pela ferramenta de escrever
 e editar arquivo, nunca por comando de terminal (`cat >>`, `echo >>`, `Add-Content`): a trava do
@@ -91,9 +127,14 @@ só lê arquivo: não tem terminal, internet nem como gravar. Se ele não aparec
 `.claude/agents/` criada nesta sessão pede reiniciar o Claude Code), parar e pedir pra pessoa
 reiniciar; nunca trocar calado por outro tipo de subagente.
 
-Fluxo, Ferramentas e dados e Dono e tempo rodam juntos. O prompt de cada um é o conteúdo inteiro
-de `.claude/skills/conselho/referencias/<papel>.md` (`fluxo`, `ferramentas-dados`, `dono-tempo`),
-mais no fim:
+Os papéis da mesa rodam juntos, e o Ponto de Falha vem depois:
+
+- organização: `fluxo`, `ferramentas-dados` e `dono-tempo`;
+- técnica: `arquiteto-ia`, `engenheiro-llmops`, `engenheiro-ml` e `cientista-dados`;
+- mista: os sete.
+
+O prompt de cada um é o conteúdo inteiro de `.claude/skills/conselho/referencias/<papel>.md`, e o
+nome do papel é o do título da referência (o que vem depois de "Papel"), mais no fim:
 
 ```
 PAPEL: <nome>
@@ -102,16 +143,18 @@ PERGUNTA: <com as palavras da pessoa>
 ARQUIVOS: <lista do pacote, por caminho>
 ```
 
-Depois que os três voltaram, o Ponto de Falha vai pelo mesmo subagente, com
-`referencias/ponto-de-falha.md`, o mesmo bloco e, debaixo de `PARECERES:`, os três pareceres
+Depois que todos voltaram, o Ponto de Falha vai pelo mesmo subagente, com
+`referencias/ponto-de-falha.md`, o mesmo bloco e, debaixo de `PARECERES:`, os pareceres da mesa
 colados inteiros.
+
+Cada leitura devolve, no fim, quanto usou; somar e guardar pra linha `Tokens:` da ata.
 
 O parecer volta com `PAPEL: <nome>` na primeira linha. Sem ele, ou com o nome de outro papel,
 despachar de novo uma vez.
 
 ## Passo 5, a contestação (só quando há divergência)
 
-Ler os quatro pareceres. Há divergência quando dois papéis falam do mesmo alvo (o mesmo arquivo,
+Ler os pareceres. Há divergência quando dois papéis falam do mesmo alvo (o mesmo arquivo,
 a mesma rotina, a mesma tarefa) e dão nível diferente, recomendam o oposto, ou um diz que há
 problema e o outro diz que está ok. Sem divergência, este passo não roda.
 
@@ -126,8 +169,8 @@ recomendações que mudaram: <quantas>`.
 ## Passo 6, o nível de cada recomendação
 
 Juntar as recomendações dos pareceres numa lista. Só entra recomendação que conserta um problema
-achado, com arquivo e linha: algo quebrado, faltando, repetido ou preso numa pessoa só, que faz
-diferença no dia a dia. Ajuste cosmético, "seria bom ter" e tarefa que ninguém pediu ficam de fora,
+achado, com arquivo e linha: algo quebrado, faltando, repetido, caro sem motivo, arriscado ou preso
+numa pessoa só, que faz diferença no dia a dia. Ajuste cosmético, "seria bom ter" e tarefa que ninguém pediu ficam de fora,
 e não viram pergunta. Tarefa nova no `tarefas.md` só entra pra algo já decidido que falta fazer;
 dúvida que só a pessoa responde ("quem faz", "qual vale") vira pergunta na resposta, no máximo 3,
 as que mais pesam. Projeto ou pasta-mãe em ordem: a resposta diz isso em uma linha, cita o que
@@ -191,6 +234,8 @@ Gravar a resposta debaixo de `## Resposta` na ata, mais a tabela das recomendaç
 
 `| Recomendação | Papel | Nível | Feito | Cópia | Voltou |`
 
+E, debaixo da tabela, a linha `Tokens: <a soma do que cada leitura usou>`, ou `Tokens: não medido`
+quando a ferramenta não mostra. Ela é só das leituras e aproximada: a reunião inteira gasta mais.
 E uma linha no diário.
 
 ## Volta o que o conselho mudou
@@ -208,7 +253,7 @@ ou as duas juntas, perguntar à pessoa antes: a outra reunião ela não pediu pr
 
 ## No Codex, ou onde não houver subagente
 
-A conversa faz os papéis uma por vez, no próprio chat, seguindo cada referência como se fosse a
-primeira vez que lê o pacote, e o Ponto de Falha por último. Avisar numa linha: "a reunião foi
-feita aqui mesmo, sem leituras separadas, então é menos independente". A ata, a tabela e a cópia
-valem igual.
+A conversa faz os papéis da mesa um por vez, no próprio chat, seguindo cada referência como se
+fosse a primeira vez que lê o pacote, e o Ponto de Falha por último. Avisar numa linha: "a reunião
+foi feita aqui mesmo, sem leituras separadas, então é menos independente". A ata, a tabela e a
+cópia valem igual, com `Tokens: não medido`.

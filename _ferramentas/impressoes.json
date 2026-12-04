@@ -1,11 +1,12 @@
 {
- "versao": "5.66",
+ "versao": "5.67",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
   },
   ".claude/agents/conselho-conselheiro.md": {
-   "7a241a0b68e764d5": "5.56"
+   "7a241a0b68e764d5": "5.56",
+   "c226e980ed9596ab": "5.67"
   },
   ".claude/agents/copywriter.md": {
    "c8a7c2ee22a5a5f7": "anterior-3.6"
@@ -1568,14 +1569,31 @@
    "ff75ecd69edf1585": "4.1"
   },
   ".claude/skills/conselho/SKILL.md": {
+   "23fdf528b8bc75d9": "5.67",
    "2901b4ccd3136f82": "anterior-5.56",
    "543fe12d2c329003": "anterior-5.56",
    "63f889daf171c485": "anterior-5.56",
    "66b6d46d88693c2d": "anterior-5.56",
+   "719d69c8b1ef843e": "5.67",
+   "e6265c26cb0d1690": "5.67",
    "ec22182472083c5a": "5.56"
+  },
+  ".claude/skills/conselho/referencias/arquiteto-ia.md": {
+   "0302910ae1c962f3": "5.67",
+   "893f5830431ec88d": "5.67",
+   "fef4a5399a7a5a1d": "5.67"
+  },
+  ".claude/skills/conselho/referencias/cientista-dados.md": {
+   "7f255e62ee948f2b": "5.67"
   },
   ".claude/skills/conselho/referencias/dono-tempo.md": {
    "87ba6a73efad8435": "5.56"
+  },
+  ".claude/skills/conselho/referencias/engenheiro-llmops.md": {
+   "127ebc3a3c065819": "5.67"
+  },
+  ".claude/skills/conselho/referencias/engenheiro-ml.md": {
+   "ac1b41cc0e965a3e": "5.67"
   },
   ".claude/skills/conselho/referencias/ferramentas-dados.md": {
    "c1e10afd6544fe33": "5.56"
@@ -1584,6 +1602,7 @@
    "eaf8b5a340ba54af": "5.56"
   },
   ".claude/skills/conselho/referencias/ponto-de-falha.md": {
+   "09a65a0e4666f988": "5.67",
    "81a71a13568396a3": "5.56"
   },
   ".claude/skills/conselho/scripts/copia.mjs": {
@@ -3834,7 +3853,8 @@
  },
  "mae": {
   ".claude/agents/conselho-conselheiro.md": {
-   "7a241a0b68e764d5": "5.56"
+   "7a241a0b68e764d5": "5.56",
+   "c226e980ed9596ab": "5.67"
   },
   ".claude/skills/.gitkeep": {
    "e3b0c44298fc1c14": "3.0"
@@ -3873,10 +3893,23 @@
    "fa385b945950f7ad": "5.54"
   },
   ".claude/skills/conselho/SKILL.md": {
+   "23fdf528b8bc75d9": "5.67",
    "ec22182472083c5a": "5.56"
+  },
+  ".claude/skills/conselho/referencias/arquiteto-ia.md": {
+   "fef4a5399a7a5a1d": "5.67"
+  },
+  ".claude/skills/conselho/referencias/cientista-dados.md": {
+   "7f255e62ee948f2b": "5.67"
   },
   ".claude/skills/conselho/referencias/dono-tempo.md": {
    "87ba6a73efad8435": "5.56"
+  },
+  ".claude/skills/conselho/referencias/engenheiro-llmops.md": {
+   "127ebc3a3c065819": "5.67"
+  },
+  ".claude/skills/conselho/referencias/engenheiro-ml.md": {
+   "ac1b41cc0e965a3e": "5.67"
   },
   ".claude/skills/conselho/referencias/ferramentas-dados.md": {
    "c1e10afd6544fe33": "5.56"
@@ -3885,6 +3918,7 @@
    "eaf8b5a340ba54af": "5.56"
   },
   ".claude/skills/conselho/referencias/ponto-de-falha.md": {
+   "09a65a0e4666f988": "5.67",
    "81a71a13568396a3": "5.56"
   },
   ".claude/skills/conselho/scripts/copia.mjs": {
@@ -3927,6 +3961,7 @@
    "6b40e1c8ff36f664": "5.44",
    "6f209e44021d42b3": "3.3",
    "7601e009f7fb46db": "3.5",
+   "78c6c89bd80ac772": "5.67",
    "7a127be2dc33d670": "4.5",
    "7c381a8558197ba4": "5.1",
    "85488c743a8f6539": "5.17",
@@ -3992,6 +4027,7 @@
    "9ffcd80ef5190386": "5.7",
    "a19cd8876f2a3ff1": "5.44",
    "b635d9ef3cd6e8b1": "5.43",
+   "bad4d4e6c1e24eda": "5.67",
    "bea6f73d2cf36adf": "5.42",
    "c883152d7ffd9c6b": "5.47",
    "cbdbf72bad884233": "5.1",
@@ -4094,6 +4130,7 @@
    "38c72dcb11713140": "5.58",
    "3934f6ccc3806a28": "5.38",
    "3ad0d1feb4542c0f": "5.20",
+   "3f5fd1d8f49f5216": "5.67",
    "43396d7fe369f57d": "4.4",
    "4792b961317f63f2": "4.6",
    "4b4dc94433599ba1": "3.7",
@@ -4175,6 +4212,7 @@
    "2f7c548c279cb18d": "5.60",
    "3332ee6c635375ad": "5.8",
    "335f6442cc8f7e49": "4.8",
+   "37415d2c4415f356": "5.67",
    "38e29bbce6c67f92": "5.66",
    "391e74c981d43c7e": "5.29",
    "3ec15f7f82d24dbc": "3.9",
@@ -4465,6 +4503,7 @@
    "e3b6547f0173e547": "5.2",
    "e8c1122b4d9c59fe": "5.22",
    "ebbf59d5933e9c86": "5.17",
+   "f3e2ab0caf6560e0": "5.67",
    "f4787b818a462d38": "5.47",
    "f506b430c792527d": "5.62"
   },
