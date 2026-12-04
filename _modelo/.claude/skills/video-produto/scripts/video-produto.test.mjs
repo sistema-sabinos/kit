@@ -1493,6 +1493,24 @@ test('SKILL.md diz que a fase 2 usa a foto do roteiro e que o dry-run mostra a l
   assert.doesNotMatch(skill, /`--foto` é obrigatório/)
 })
 
+// 5.90 (D7): a tabela do Omni tem uma linha por qualidade e a de 360p sai umas 3 vezes menor; o clipe sai em 720p
+test('5.90 preco do clipe: o dry-run, a falta de preco, o --help e a SKILL pedem a linha de 720p', () => {
+  preparar(carimbado(roteiroValido()))
+  const dry = rodar([`--mlb=${MLB}`, '--fase=2', '--dry-run'])
+  assert.equal(dry.status, 0, dry.stderr.slice(0, 300))
+  assert.match(dry.stderr, /Gemini Omni Flash \(clipe em 720p, preco por segundo da linha de 720p\)/)
+  const falta = rodar([`--mlb=${MLB}`, '--fase=2', '--autorizado'])
+  assert.equal(falta.status, 2, falta.stderr.slice(0, 300))
+  assert.match(falta.stderr, /--preco-usd=<US\$ por segundo do Gemini Omni Flash em 720p>/)
+  assert.match(falta.stderr, /aistudio\.google\.com\/docs\/pricing/)
+  const ajuda = rodar(['--help'])
+  assert.match(ajuda.stdout + ajuda.stderr, /--preco-usd=<US\$\/s> .*linha de 720p/)
+  const skill = fs.readFileSync(fileURLToPath(new URL('../SKILL.md', import.meta.url)), 'utf8')
+  assert.equal(skill.match(/--preco-usd=<US\$ por segundo do Gemini Omni Flash em 720p>/g)?.length, 2, 'os dois comandos da SKILL')
+  assert.doesNotMatch(skill, /--preco-usd=<US\$ por segundo do Gemini Omni Flash>/)
+  assert.doesNotMatch(skill, /ai\.google\.dev\/gemini-api\/docs\/pricing/)
+})
+
 test('fase 2 real com a foto do roteiro trocada depois do sim sai 3 sem gastar', () => {
   const f = fotoPropria()
   preparar(carimbado({ ...roteiroValido(), foto: f }))

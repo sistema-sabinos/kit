@@ -161,7 +161,7 @@ test('passoVer sem --sim: estima, para com codigo 3 e nunca chama o Gemini', asy
   const r = await p.rodar()
   assert.equal(r.codigo, 3)
   assert.match(r.saida.parou, /pode ir/)
-  assert.deepEqual([r.saida.modelo, r.saida.fotos, r.saida.estimativa_usd, r.saida.preco_conferido_em], ['gemini-3.8-flash', 160, 0.82, '2026-10-04'])
+  assert.deepEqual([r.saida.modelo, r.saida.fotos, r.saida.estimativa_usd, r.saida.preco_conferido_em], ['gemini-3.8-flash', 160, 0.82, '2026-12-04'])
   // o pedido a trava e o teto: a estimativa com a folga, pra cima no centavo (0,82 x 1,25 = 1,025)
   assert.equal(r.saida.teto_usd, 1.03)
   assert.deepEqual(p.t.pedidos, [{ estimativaUsd: 1.03, autorizado: false }])

@@ -4,19 +4,49 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { escolherFlash, descobrirModelo, precoDoDia, estimar, validarFicha, fichaDaFoto, verFotos, chamarGemini, PRECOS } from './ver.mjs'
+import { escolherDaTabela, descobrirModelo, precoDoDia, estimar, validarFicha, fichaDaFoto, verFotos, chamarGemini, PRECOS } from './ver.mjs'
 
-test('escolhe o Flash estavel mais novo, por numero e nao por texto', () => {
-  const ids = ['gemini-3.8-flash-preview', 'gemini-3.7-flash', 'gemini-3.10-flash-image', 'gemini-3.6-flash', 'gemini-9-pro', 'gemini-3.7-flash-lite', 'text-embedding-004']
-  assert.equal(escolherFlash(ids), 'gemini-3.7-flash')
-  assert.equal(escolherFlash(['gemini-10-flash', 'gemini-9-flash']), 'gemini-10-flash')
-  assert.equal(escolherFlash(['gemini-3.7-pro']), null)
+// 5.90: a escolha sai da tabela (marca), e a familia 4 so aparece pelo aviso de modelo novo
+const HOJE = ['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.6-flash',
+  'gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'text-embedding-004']
+
+test('5.90 escolha: com a lista de hoje fica o marcado (3.8 Flash) e a familia 4 vira aviso, sem entrar na tabela', () => {
+  const r = escolherDaTabela(HOJE)
+  assert.equal(r.modelo, 'gemini-3.8-flash')
+  assert.equal(PRECOS['gemini-3.8-flash'].marca, 'barato')
+  assert.ok(!Object.keys(PRECOS).some(id => id.startsWith('gemini-4')), 'a familia 4 nao entra na tabela desta skill')
+  assert.equal(r.avisos.length, 1)
+  assert.match(r.avisos[0], /^modelo novo na lista, fora da tabela de preco: gemini-4-carbon, gemini-4-neon, gemini-4-hydrogen, gemini-4-argon;/)
+  assert.doesNotMatch(r.avisos[0], /2\.5|3\.1|latest|lite|embedding/)
 })
 
-test('descobrir modelo le a lista da API e explica chave recusada', async () => {
-  const lista = { models: [{ name: 'models/gemini-3.7-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['embedContent'] }] }
-  assert.equal(await descobrirModelo('k', { buscar: async () => ({ ok: true, json: async () => lista }) }), 'gemini-3.7-flash')
+test('5.90 escolha: sem marcado listado volta null (recusa); modelo sem marca nunca e escolhido', () => {
+  const r = escolherDaTabela(['gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-flash-latest'])
+  assert.equal(r.modelo, null)
+  assert.deepEqual(r.avisos, [], 'canario: nada novo na lista, nada de aviso')
+})
+
+test('descobrir modelo le a lista da API, avisa o modelo novo, recusa sem marcado e explica chave recusada', async () => {
+  const lista = (ids) => ({ models: ids.map(id => ({ name: `models/${id}`, supportedGenerationMethods: ['generateContent'] })).concat([{ name: 'models/gemini-9-embed', supportedGenerationMethods: ['embedContent'] }]) })
+  const avisos = []
+  assert.equal(await descobrirModelo('k', { buscar: async () => ({ ok: true, json: async () => lista(HOJE) }), avisar: m => avisos.push(m) }), 'gemini-3.8-flash')
+  assert.match(avisos.join(' '), /\[modelo\] modelo novo na lista/)
+  await assert.rejects(descobrirModelo('k', { buscar: async () => ({ ok: true, json: async () => lista(['gemini-3.6-flash']) }), avisar: () => {} }), /nenhum modelo da tabela de preco/)
   await assert.rejects(descobrirModelo('k', { buscar: async () => ({ ok: false, status: 403 }) }), /GEMINI_API_KEY/)
+})
+
+test('5.90 chave: a lista e a chamada paga levam a chave no cabecalho, nunca na URL', async () => {
+  const ISCA = 'isca-chave-er-5x90'
+  const vistas = []
+  const buscar = async (url, init = {}) => { vistas.push({ url: String(url), chave: init.headers?.['x-goog-api-key'] ?? null }); return { ok: true, status: 200, json: async () => ({ models: [{ name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] }] }) } }
+  await descobrirModelo(ISCA, { buscar, avisar: () => {} })
+  await chamarGemini({ modelo: 'gemini-3.8-flash', chave: ISCA, corpo: {}, buscar })
+  assert.equal(vistas.length, 2, 'canario: as duas chamadas passaram pelo falso')
+  for (const v of vistas) {
+    assert.doesNotMatch(v.url, /key=/, v.url)
+    assert.ok(!v.url.includes(ISCA), v.url)
+    assert.equal(v.chave, ISCA, v.url)
+  }
 })
 
 test('preco do dia troca depois do fim da promocao', () => {

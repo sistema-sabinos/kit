@@ -56,7 +56,7 @@ Aconteceu X, escreve em Y. Diário, `licoes.md`, decisão e fato do negócio vã
 - trivial → não salva
 - não coube → pergunta, nunca inventa gaveta
 
-Diário: `- HH:MM, <o que foi feito> (<arquivo>)`, hora local; arquivo novo nasce com `# AAAA-MM-DD`. Decisão: formato no cabeçalho do `decisoes.md`. Os dois só recebem acréscimo.
+Diário: `- HH:MM, <o que foi feito> (<arquivo>)`, hora do relógio da máquina, lida no terminal, nunca de cabeça; arquivo novo nasce com `# AAAA-MM-DD`. Decisão: formato no cabeçalho do `decisoes.md`. Os dois só recebem acréscimo.
 
 ## Gatilhos
 

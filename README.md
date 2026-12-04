@@ -1,6 +1,6 @@
 # SabinOS
 
-Versão 5.67 (2026-12-04)
+Versão 5.68 (2026-12-04)
 
 Um sistema de trabalho com IA pro seu negócio, rodando no Claude Code, pelo VS Code ou pelo app do Claude.
 

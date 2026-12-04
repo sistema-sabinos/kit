@@ -17,11 +17,17 @@ import fs from 'node:fs'
 import https from 'node:https'
 import { EventEmitter } from 'node:events'
 const anotar = (l) => fs.appendFileSync(process.env.LOG_FALSO, l + String.fromCharCode(10))
+// 5.90: cada chamada anota a URL inteira e o cabecalho da chave, pra provar que a chave saiu da URL
+const anotarChave = (url, cab = {}) => fs.appendFileSync(process.env.LOG_CHAVE, JSON.stringify({ url: String(url), chave: cab['x-goog-api-key'] ?? null }) + String.fromCharCode(10))
 const resposta = (corpo, cabecalhos = {}) => ({ status: 200, ok: true, headers: new Headers(cabecalhos), json: async () => corpo, text: async () => JSON.stringify(corpo) })
 globalThis.fetch = async (url, op = {}) => {
   const u = String(url)
   anotar((op.method || 'GET') + ' ' + u.split('?')[0])
+  anotarChave(u, op.headers)
   if (op.method === 'DELETE') return resposta({})
+  // LISTA_STATUS: a listagem recusada; o corpo ecoa a chave, pra provar que o script nao imprime o corpo
+  if (u.split('?')[0].endsWith('/models') && process.env.LISTA_STATUS) return { status: Number(process.env.LISTA_STATUS), ok: false, headers: new Headers(), json: async () => ({ error: { message: 'API key not valid: ' + (op.headers || {})['x-goog-api-key'] } }), text: async () => 'API key not valid: ' + (op.headers || {})['x-goog-api-key'] }
+  if (u.split('?')[0].endsWith('/models')) return resposta({ models: JSON.parse(process.env.LISTA || '[]').map((id) => ({ name: 'models/' + id, supportedGenerationMethods: ['generateContent'] })) })
   if (u.includes('/upload/')) return resposta({}, { 'x-goog-upload-url': 'https://falso.invalido/subir' })
   if (u.startsWith('https://falso.invalido/subir')) return resposta({ file: { name: 'files/abc' } })
   return resposta({ state: process.env.ESTADO, uri: 'https://falso.invalido/files/abc', name: 'files/abc', mimeType: 'video/mp4' })
@@ -30,6 +36,7 @@ https.request = (url, op, responder) => {
   const req = new EventEmitter()
   req.setTimeout = () => req
   anotar('POST ' + String(url).split('?')[0])
+  anotarChave(url, op.headers)
   // ANALISE=ok: o Gemini responde com o texto e o uso de tokens; sem-uso: 200 sem usageMetadata; truncada: 200 com
   // o corpo cortado; corte: a conexao cai no meio do corpo; sem ela, a rede cai antes da resposta
   const corpos = {
@@ -57,6 +64,8 @@ https.request = (url, op, responder) => {
 // Conserto da interna: chamado direto, o --raiz nao vale mais; o teste roda uma copia do script dentro de um
 // projeto temporario, que vira a raiz dele pelo caminho (o mesmo jeito do projeto do aluno)
 const SKILLS = path.join(path.dirname(SCRIPT), '..')
+// isca: a chave falsa que nao pode aparecer em URL nenhuma
+const ISCA = 'isca-chave-5x90-nao-vaza'
 function copiarScripts(dir) {
   for (const [pasta, nomes] of [['assistir-video', ['ver-video.mjs', 'custo.mjs', 'baixar-video.mjs']], [path.join('conectar', 'scripts', 'lib'), ['orcamento.mjs', 'raiz.mjs', 'autonomia.mjs', 'programa.mjs']]]) {
     fs.mkdirSync(path.join(dir, '.claude', 'skills', pasta), { recursive: true })
@@ -74,19 +83,22 @@ function rodar(estado, { args = ['--usd', '0.01', '--autorizado'], antes = () =>
     const video = path.join(dir, 'aula.mp4')
     fs.writeFileSync(video, Buffer.alloc(1000))
     const log = path.join(dir, 'chamadas.log')
+    const logChave = path.join(dir, 'chaves.log')
     antes(dir)
     const anteriores = []
     let r, chamadas
     for (let i = 0; i < vezes; i++) {
       if (r) anteriores.push({ status: r.status, stderr: r.stderr, chamadas })
       fs.rmSync(log, { force: true })
-      r = spawnSync(process.execPath, ['--import', pathToFileURL(falso).href, script, video, '--model', modelo, ...args, ...(raiz ? ['--raiz', dir] : [])], {
-        cwd: dir, encoding: 'utf8', env: { ...process.env, GEMINI_API_KEY: 'falsa', LOG_FALSO: log, ESTADO: estado, ...env },
+      fs.rmSync(logChave, { force: true })
+      r = spawnSync(process.execPath, ['--import', pathToFileURL(falso).href, script, video, ...(modelo ? ['--model', modelo] : []), ...args, ...(raiz ? ['--raiz', dir] : [])], {
+        cwd: dir, encoding: 'utf8', env: { ...process.env, GEMINI_API_KEY: ISCA, LOG_FALSO: log, LOG_CHAVE: logChave, ESTADO: estado, ...env },
       })
       chamadas = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : ''
     }
     const ler = (rel) => fs.existsSync(path.join(dir, rel)) ? fs.readFileSync(path.join(dir, rel), 'utf8') : ''
-    return { status: r.status, stderr: r.stderr, stdout: r.stdout, chamadas, anteriores, custos: ler('dados/custos.jsonl'), reservas: ler('dados/orcamento-reservas.json'), permissao: ler('dados/permissao-gastos.jsonl') }
+    const chaves = ler('chaves.log').trim().split(NL).filter(Boolean).map((l) => JSON.parse(l))
+    return { status: r.status, stderr: r.stderr, stdout: r.stdout, chamadas, chaves, anteriores, custos: ler('dados/custos.jsonl'), reservas: ler('dados/orcamento-reservas.json'), permissao: ler('dados/permissao-gastos.jsonl') }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }
@@ -240,12 +252,125 @@ test('SKILL: nao ensina a IA a pular a trava', () => {
   assert.match(skill, /a IA nunca usa essas opções/)
 })
 
+// 5.90 (B5): o texto que a IA le diz o jeito novo (tabela datada e aviso), com a pagina de preco que nao redireciona
+test('5.90 SKILL: assistir-video e aprender-curso explicam a escolha pela tabela, o aviso e o link novo', () => {
+  const ler = (rel) => fs.readFileSync(path.join(SKILLS, rel), 'utf8').replace(/\r?\n\s*/g, ' ')
+  const av = ler('assistir-video/SKILL.md')
+  assert.match(av, /## Modelo: escolhido na hora, pela tabela de preço datada/)
+  assert.match(av, /\[modelo\] modelo novo na lista, fora da tabela de preço/)
+  assert.match(av, /para antes de gastar e de subir o vídeo \(saída 3\)/)
+  assert.doesNotMatch(av, /nunca chumbado|o flash mais novo/)
+  assert.match(av, /mais de uns 36 minutos passa de 200\.000 tokens/)
+  assert.match(av, /o script para sem gastar \(saída 3\) em vez de usar o pro/)
+  const ac = ler('aprender-curso/SKILL.md')
+  assert.match(ac, /a linha marcada `barato`/)
+  assert.match(ac, /aviso `\[modelo\]`/)
+  for (const [nome, t] of [['assistir-video', av], ['aprender-curso', ac]]) {
+    assert.match(t, /aistudio\.google\.com\/docs\/pricing/, nome)
+    assert.doesNotMatch(t, /ai\.google\.dev\/gemini-api\/docs\/pricing/, nome)
+  }
+})
+
 test('faxina: a copia no Gemini e apagada mesmo quando a chamada de analise cai', () => {
   const r = rodar('ACTIVE')
   assert.match(r.chamadas, /POST .*upload/, 'canario: o upload falso rodou')
   assert.match(r.stderr, /a chamada caiu/)
   assert.equal(r.status, 1)
   assert.match(r.chamadas, /DELETE .*files\/abc/, 'a copia no Gemini ficou pra tras')
+})
+
+// 5.90: a escolha do modelo sai da tabela do custo.mjs e vem antes da trava e do envio
+const LISTA_HOJE = JSON.stringify(['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-pro-latest'])
+const SEM_MARCA = JSON.stringify(['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-pro-latest', 'gemini-flash-latest', 'gemini-4-carbon'])
+
+test('5.90 escolha: sem --model usa o marcado padrao da tabela, e o --barato o marcado barato', () => {
+  const r = rodar('ACTIVE', { modelo: null, env: { ANALISE: 'ok', LISTA: LISTA_HOJE } })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.chamadas, /^GET .*\/models$/m, 'canario: listou os modelos')
+  assert.match(r.chamadas, /POST .*models\/gemini-3\.1-pro-preview:generateContent/)
+  const b = rodar('ACTIVE', { modelo: null, args: ['--usd', '0.01', '--autorizado', '--barato'], env: { ANALISE: 'ok', LISTA: LISTA_HOJE } })
+  assert.equal(b.status, 0, b.stderr)
+  assert.match(b.chamadas, /POST .*models\/gemini-3\.8-flash:generateContent/)
+})
+
+test('5.90 escolha: modelo novo listado e fora da tabela sai como aviso no terminal', () => {
+  const r = rodar('ACTIVE', { modelo: null, env: { ANALISE: 'ok', LISTA: JSON.stringify([...JSON.parse(LISTA_HOJE), 'gemini-5-xenon']) } })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stderr, /\[modelo\] modelo novo na lista, fora da tabela de preço: gemini-5-xenon/)
+  const sem = rodar('ACTIVE', { modelo: null, env: { ANALISE: 'ok', LISTA: LISTA_HOJE } })
+  assert.doesNotMatch(sem.stderr, /modelo novo na lista/, 'canario: sem modelo novo, sem aviso')
+})
+
+test('5.90 recusa: sem nenhum marcado na lista para antes da reserva e do envio, sem alias', () => {
+  const r = rodar('ACTIVE', { modelo: null, args: ['--usd', '0.5', '--autorizado'], antes: (d) => projeto(d), env: { ANALISE: 'ok', LISTA: SEM_MARCA } })
+  assert.equal(r.status, 3, r.stderr)
+  assert.match(r.stderr, /parou: nenhum modelo da tabela de preço/)
+  assert.equal(r.chamadas.trim(), 'GET https://generativelanguage.googleapis.com/v1beta/models', 'so a lista foi pra rede: nada subiu, nada foi analisado')
+  assert.doesNotMatch(r.chamadas, /latest/)
+  assert.equal(r.reservas, '', 'nenhuma reserva foi aberta no orcamento do mes')
+  assert.equal(r.custos, '')
+  // canario: o mesmo projeto com um marcado na lista reserva e sobe
+  const ok = rodar('ACTIVE', { modelo: null, args: ['--usd', '0.5', '--autorizado'], antes: (d) => projeto(d), env: { ANALISE: 'ok', LISTA: LISTA_HOJE } })
+  assert.equal(ok.status, 0, ok.stderr)
+  assert.match(ok.chamadas, /POST .*upload/)
+  assert.notEqual(ok.reservas, '', 'canario: com modelo a trava abriu a reserva (e fechou)')
+})
+
+// Codex comum e interna do bloco: com --barato e sem o barato na lista, cair no Pro gastaria mais que a estimativa liberada
+test('5.90 barato: sem o barato na lista recusa antes da reserva e do envio, sem cair no Pro', () => {
+  const lista = JSON.stringify(['gemini-3.6-flash', 'gemini-3.1-pro-preview'])
+  const r = rodar('ACTIVE', { modelo: null, args: ['--barato', '--usd', '0.075', '--autorizado'], antes: (d) => projeto(d), env: { ANALISE: 'ok', LISTA: lista } })
+  assert.equal(r.status, 3, r.stderr)
+  assert.match(r.stderr, /parou: o modelo barato da tabela \(gemini-3\.8-flash\) não está disponível na sua chave/)
+  assert.equal(r.chamadas.trim(), 'GET https://generativelanguage.googleapis.com/v1beta/models', 'so a lista foi pra rede')
+  assert.equal(r.reservas, '', 'nenhuma reserva aberta')
+  assert.equal(r.custos, '')
+  // canario: com o 3.8 na lista o --barato segue e analisa com ele
+  const ok = rodar('ACTIVE', { modelo: null, args: ['--barato', '--usd', '0.075', '--autorizado'], antes: (d) => projeto(d), env: { ANALISE: 'ok', LISTA: JSON.stringify(['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-pro-preview']) } })
+  assert.equal(ok.status, 0, ok.stderr)
+  assert.match(ok.chamadas, /POST .*models\/gemini-3\.8-flash:generateContent/)
+})
+
+test('5.90 faixa: o pedido de estimativa cita a faixa de cima acima de uns 36 minutos', () => {
+  const r = rodar('ACTIVE', { args: [] })
+  assert.equal(r.status, 3, r.stderr)
+  assert.match(r.stderr, /parou: assistir com o Gemini é pago/, 'canario: a mensagem da estimativa saiu')
+  assert.match(r.stderr, /mais de uns 36 minutos passa de 200\.000 tokens e, no modelo padrão, cobra o preço da faixa de cima na entrada e na saída/)
+})
+
+test('5.90 lista recusada: 403 na listagem manda conferir a chave, sem imprimir a chave e sem gastar', () => {
+  const r = rodar('ACTIVE', { modelo: null, args: ['--usd', '0.5', '--autorizado'], antes: (d) => projeto(d), env: { ANALISE: 'ok', LISTA: LISTA_HOJE, LISTA_STATUS: '403' } })
+  assert.equal(r.status, 3, r.stderr)
+  assert.match(r.stderr, /parou: o Gemini recusou a lista de modelos \(HTTP 403\)\. Confira a chave com node \.claude\/skills\/conectar\/scripts\/chave\.mjs/)
+  assert.doesNotMatch(r.stderr, /atualize a tabela/)
+  assert.ok(r.chaves.some((c) => c.chave === ISCA), 'canario: a isca chegou no cabecalho da listagem')
+  assert.ok(!r.stderr.includes(ISCA) && !r.stdout.includes(ISCA), 'a chave nao sai no terminal')
+  assert.equal(r.reservas, '')
+  assert.equal(r.chamadas.trim(), 'GET https://generativelanguage.googleapis.com/v1beta/models')
+})
+
+const daGoogle = (c) => c.url.startsWith('https://generativelanguage.googleapis.com')
+test('5.90 chave: nenhum fetch leva a chave na URL; todos levam no cabecalho x-goog-api-key', () => {
+  const r = rodar('ACTIVE', { modelo: null, env: { ANALISE: 'ok', LISTA: LISTA_HOJE } })
+  assert.equal(r.status, 0, r.stderr)
+  const doFetch = r.chaves.filter((c) => daGoogle(c) && !c.url.includes(':generateContent'))
+  assert.ok(doFetch.length >= 4, `canario: lista, upload, estado e apagar passaram pelo falso (${doFetch.length})`)
+  for (const c of doFetch) {
+    assert.doesNotMatch(c.url, /key=/, c.url)
+    assert.ok(!c.url.includes(ISCA), c.url)
+    assert.equal(c.chave, ISCA, c.url)
+  }
+})
+
+test('5.90 chave: a analise pelo postarJson (https.request) leva a chave no cabecalho, fora da URL', () => {
+  const r = rodar('ACTIVE', { env: { ANALISE: 'ok' } })
+  assert.equal(r.status, 0, r.stderr)
+  const analise = r.chaves.filter((c) => c.url.includes(':generateContent'))
+  assert.equal(analise.length, 1, 'canario: a analise passou pelo falso do https.request')
+  assert.doesNotMatch(analise[0].url, /key=/)
+  assert.ok(!analise[0].url.includes(ISCA))
+  assert.equal(analise[0].chave, ISCA)
+  assert.ok(!r.stderr.includes(ISCA) && !r.stdout.includes(ISCA), 'a chave nao sai no terminal')
 })
 
 test('faxina: a copia no Gemini e apagada mesmo quando o processamento do upload falha', () => {

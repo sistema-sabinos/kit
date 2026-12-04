@@ -9,7 +9,7 @@ import { lerOrcamento, liberarGasto, registrarCusto, MINIMO_VIDEOS_HISTORICO } f
 
 const NL = String.fromCharCode(10)
 const CRLF = String.fromCharCode(13, 10)
-const DEFINIR = ['--definir', '--orcamento-usd', '10', '--preco-segundo-usd', '0,002', '--preco-cena-usd', '0.04', '--fonte', 'https://ai.google.dev/gemini-api/docs/pricing', '--segundos', '60', '--cenas', '3']
+const DEFINIR = ['--definir', '--orcamento-usd', '10', '--preco-segundo-usd', '0,002', '--preco-cena-usd', '0.04', '--fonte', 'https://aistudio.google.com/docs/pricing', '--segundos', '60', '--cenas', '3']
 
 // o projeto de mentira tem a /configurar-video, como o de verdade que roda este script
 function comRaiz(fazer) {
@@ -30,7 +30,7 @@ test('definir grava o bloco, faz a media e o "da em media X videos" arredondado 
   const o = lerOrcamento({ raiz })
   assert.equal(o.tipo, 'mes')
   assert.equal(o.usd, 10)
-  assert.equal(o.bloco.fonte, 'https://ai.google.dev/gemini-api/docs/pricing')
+  assert.equal(o.bloco.fonte, 'https://aistudio.google.com/docs/pricing')
   assert.equal(o.bloco.conferido_em, '2026-10-31')
   assert.equal(o.bloco.media_video_usd, 0.24)
 }))

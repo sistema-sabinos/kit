@@ -270,6 +270,8 @@ const OBRIGATORIOS = [
   '_modelo/.claude/hooks/auto-sync.mjs',
   // 5.54 (C1): o settings chama o aviso no SessionStart e no PreCompact
   '_modelo/.claude/hooks/aviso-fechamento.mjs',
+  // 5.90 (C): o settings chama a trava da hora do diario no Edit, Write e MultiEdit
+  '_modelo/.claude/hooks/hora-diario.mjs',
   // 5.28: o settings chama o hook do MCP com onFailure block; sem o arquivo, toda ferramenta de fora barra
   '_modelo/.claude/hooks/barrar-mcp.mjs',
   // a regra curta do AGENTS.md do molde manda ler o detalhe aqui (5.7, D.1)

@@ -15,9 +15,12 @@
  *   node ver-video.mjs "<url ou arquivo>" [--pergunta "..."] [--lowres] [--barato]
  *                                         [--model gemini-3.1-pro-preview] [--baixar] [--manter]
  *
- * Modelo: por padrão o script PERGUNTA pra API quais modelos existem e escolhe o
- * melhor na hora (pro mais novo). Modelo em preview some sem aviso, então não
- * chumbar nome de modelo aqui.
+ * Modelo (5.90): o script PERGUNTA pra API quais modelos existem e escolhe, entre os
+ * listados, o que tem marca na tabela datada do custo.mjs ('padrao', ou 'barato' com
+ * --barato). Modelo novo listado e fora da tabela sai como aviso; sem nenhum marcado
+ * listado, recusa antes de reservar o gasto e de subir o vídeo.
+ *
+ * Chave: vai no cabeçalho x-goog-api-key, nunca na URL (a URL aparece em log e erro).
  *
  * Chave: procura GEMINI_API_KEY nesta ordem ->
  *   1) variável de ambiente
@@ -42,7 +45,7 @@ import path from 'path';
 import os from 'os';
 import https from 'https';
 import { baixarVideo, ehYoutube } from './baixar-video.mjs';
-import { linhaDeCusto, registrarCusto, tokensDaResposta, dataLocal, RAIZ } from './custo.mjs';
+import { linhaDeCusto, registrarCusto, tokensDaResposta, dataLocal, RAIZ, escolherModelo as escolherDaTabela, TOKENS_POR_SEGUNDO, LIMITE_FAIXA, MINUTOS_FAIXA } from './custo.mjs';
 import { liberarGasto, fecharReserva, avisoDaPermissao, comTrava } from '../conectar/scripts/lib/orcamento.mjs';
 
 // ---------------- chave ----------------
@@ -100,6 +103,7 @@ const prompt = pergunta
 // --so-baixar nunca chama o Gemini: roda sem chave, e a rota gratis de quem usa esta skill depende disso
 const key = has('so-baixar') ? null : loadApiKey();
 const API ='https://generativelanguage.googleapis.com/v1beta';
+const CHAVE = () => ({ 'x-goog-api-key': key });
 
 // ---------------- trava do gasto (chamado direto) ----------------
 const RESERVA_DE_QUEM_CHAMOU = has('reserva') ? String(flag('reserva', '')) : null;
@@ -150,7 +154,7 @@ function passarPelaTrava() {
   }
   const usd = numeroDe(flag('usd', ''));
   if (!has('usd') || !Number.isFinite(usd) || usd <= 0) {
-    console.error('parou: assistir com o Gemini é pago. Estime o custo (segundos do vídeo x 91 tokens x preço de entrada do dia, na página oficial), mostre à pessoa e rode de novo com --usd <estimativa> e, com o sim, --autorizado (com a permissão de gasto do _contexto/autonomia.md, sem o --autorizado).');
+    console.error(`parou: assistir com o Gemini é pago. Estime o custo (segundos do vídeo x ${TOKENS_POR_SEGUNDO} tokens x preço de entrada do dia, na página oficial; vídeo de mais de uns ${MINUTOS_FAIXA} minutos passa de ${LIMITE_FAIXA.toLocaleString('pt-BR')} tokens e, no modelo padrão, cobra o preço da faixa de cima na entrada e na saída), mostre à pessoa e rode de novo com --usd <estimativa> e, com o sim, --autorizado (com a permissão de gasto do _contexto/autonomia.md, sem o --autorizado).`);
     process.exitCode = 3;
     return false;
   }
@@ -190,44 +194,32 @@ function fecharGasto() {
 }
 const reservaAberta = () => reservaDoGasto ? ` A reserva ${reservaDoGasto} do orçamento do mês ficou aberta: anote em dados/custos.jsonl o que foi cobrado e feche pelo --saldo do /configurar-video.` : '';
 
-// ---------------- escolha do modelo (viva, não chumbada) ----------------
-const LIXO = /image|tts|lite|robotics|embedding|computer-use|customtools|deep-research|antigravity|omni|thinking/i;
-
-function pontuar(id) {
-  const m = id.match(/^gemini-(\d+(?:\.\d+)?)-(pro|flash)/);
-  if (m) return { versao: parseFloat(m[1]), tier: m[2] === 'pro' ? 1 : 0, preview: /preview/.test(id) ? 1 : 0 };
-  if (id === 'gemini-pro-latest') return { versao: 0.5, tier: 1, preview: 0 };
-  if (id === 'gemini-flash-latest') return { versao: 0.5, tier: 0, preview: 0 };
-  return null;
-}
-
+// ---------------- escolha do modelo (pela tabela datada do custo.mjs) ----------------
+// 5.90: o regex antigo nao enxergava a familia 4 e caia no alias sem preco (usd null). Agora so escolhe modelo listado
+// E marcado na tabela; sem nenhum, recusa (null) antes da trava do gasto e do envio do video.
 async function escolherModelo() {
   const pedido = flag('model', null);
   if (pedido) return pedido;
+  let ids;
   try {
-    const r = await fetch(`${API}/models?key=${key}&pageSize=300`, { signal: AbortSignal.timeout(PRAZO_CURTO_MS) });
+    const r = await fetch(`${API}/models?pageSize=300`, { headers: CHAVE(), signal: AbortSignal.timeout(PRAZO_CURTO_MS) });
+    // chave recusada, sem faturamento ou cota estourada: o recado e conferir a chave, nunca atualizar a tabela
+    if (!r.ok) {
+      console.error(`parou: o Gemini recusou a lista de modelos (HTTP ${r.status}). Confira a chave com node .claude/skills/conectar/scripts/chave.mjs tem GEMINI_API_KEY e o faturamento no aistudio.google.com. Nada foi gasto.`);
+      return null;
+    }
     const j = await r.json();
-    const ids = (j.models || [])
+    ids = (j.models || [])
       .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
-      .map((m) => m.name.replace(/^models\//, ''))
-      .filter((id) => id.startsWith('gemini-') && !LIXO.test(id));
-    const preferirFlash = has('barato');
-    const ranked = ids
-      .map((id) => ({ id, ...(pontuar(id) || {}) }))
-      .filter((x) => x.versao !== undefined)
-      .sort((a, b) => {
-        const tierA = preferirFlash ? 1 - a.tier : a.tier;
-        const tierB = preferirFlash ? 1 - b.tier : b.tier;
-        if (tierA !== tierB) return tierB - tierA;
-        if (a.versao !== b.versao) return b.versao - a.versao;
-        return a.preview - b.preview;
-      });
-    if (ranked.length) return ranked[0].id;
-    console.error('[modelo] a API não listou nenhum gemini utilizável, usando o alias estável');
+      .map((m) => m.name.replace(/^models\//, ''));
   } catch (e) {
-    console.error(`[modelo] não consegui listar modelos (${e.message}), usando o alias estável`);
+    console.error(`parou: não consegui listar os modelos do Gemini (${e.message}). Nada foi gasto; confira a internet e a chave e rode de novo.`);
+    return null;
   }
-  return has('barato') ? 'gemini-flash-latest' : 'gemini-pro-latest';
+  const escolha = escolherDaTabela(ids, { barato: has('barato') });
+  for (const aviso of escolha.avisos) console.error(`[modelo] ${aviso}`);
+  if (!escolha.modelo) console.error(`parou: ${escolha.recusa}`);
+  return escolha.modelo;
 }
 
 // Prazos do fetch: o do Node so desiste aos 5 minutos, e uma conexao presa deixava a tela
@@ -242,9 +234,10 @@ const MIMES = { '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/
 async function subirArquivo(arquivo) {
   const bytes = fs.statSync(arquivo).size;
   const mime = MIMES[path.extname(arquivo).toLowerCase()] || 'video/mp4';
-  const start = await fetch(`https://generativelanguage.googleapis.com/upload/v1beta/files?key=${key}`, {
+  const start = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', {
     method: 'POST',
     headers: {
+      ...CHAVE(),
       'X-Goog-Upload-Protocol': 'resumable',
       'X-Goog-Upload-Command': 'start',
       'X-Goog-Upload-Header-Content-Length': String(bytes),
@@ -269,7 +262,7 @@ async function subirArquivo(arquivo) {
 
   // o vídeo precisa ficar ACTIVE antes de dar pra analisar
   for (let i = 0; i < 90; i++) {
-    const r = await fetch(`${API}/${info.file.name}?key=${key}`, { signal: AbortSignal.timeout(PRAZO_CURTO_MS) });
+    const r = await fetch(`${API}/${info.file.name}`, { headers: CHAVE(), signal: AbortSignal.timeout(PRAZO_CURTO_MS) });
     const j = await r.json();
     if (j.state === 'ACTIVE') return { uri: j.uri, mime: j.mimeType || mime, name: j.name };
     if (j.state === 'FAILED') throw new Error('o Gemini não conseguiu processar o vídeo');
@@ -290,10 +283,17 @@ let nomeRemoto = null;
 // algo cai no meio (upload, processamento, chamada), porque o return pula o resto.
 async function faxina() {
   if (temporario) { try { fs.unlinkSync(temporario); } catch {} temporario = null; }
-  if (nomeRemoto) { const n = nomeRemoto; nomeRemoto = null; await fetch(`${API}/${n}?key=${key}`, { method: 'DELETE', signal: AbortSignal.timeout(PRAZO_CURTO_MS) }).catch(() => {}); }
+  if (nomeRemoto) { const n = nomeRemoto; nomeRemoto = null; await fetch(`${API}/${n}`, { method: 'DELETE', headers: CHAVE(), signal: AbortSignal.timeout(PRAZO_CURTO_MS) }).catch(() => {}); }
 }
 
 async function main() {
+  // 5.90 (Codex comum do plano): a escolha vem antes da trava do gasto e do envio do video; recusar aqui nao deixa
+  // reserva aberta nem copia no Gemini. O --so-baixar nao chama o Gemini e nao escolhe.
+  let modelo = null;
+  if (!has('so-baixar')) {
+    modelo = await escolherModelo();
+    if (!modelo) { process.exitCode = 3; return; }
+  }
   if (usarLinkDireto) {
     console.error('[rota] link direto do YouTube (o Gemini busca sozinho)');
     if (!passarPelaTrava()) return;
@@ -326,7 +326,7 @@ async function main() {
   function postarJson(url, dados, tetoMs = 30 * 60 * 1000) {
     return new Promise((ok, falha) => {
       const corpoTxt = JSON.stringify(dados);
-      const req = https.request(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(corpoTxt) } }, (r) => {
+      const req = https.request(url, { method: 'POST', headers: { ...CHAVE(), 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(corpoTxt) } }, (r) => {
         let txt = '';
         r.setEncoding('utf8');
         r.on('data', (c) => { txt += c; });
@@ -340,10 +340,9 @@ async function main() {
     });
   }
 
-  const modelo = await escolherModelo();
   let status, j;
   try {
-    ({ status, json: j } = await postarJson(`${API}/models/${modelo}:generateContent?key=${key}`, corpo));
+    ({ status, json: j } = await postarJson(`${API}/models/${modelo}:generateContent`, corpo));
   } catch (e) {
     console.error(`ERRO: [${modelo}] a chamada caiu antes da resposta (${e.message}). Pode ter sido cobrada: confira o uso em aistudio.google.com antes de tentar de novo. Vídeo muito longo: tente com --pergunta focada num trecho.${reservaAberta()}`);
     await faxina(); // a chamada caiu

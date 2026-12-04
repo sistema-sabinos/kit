@@ -1,7 +1,9 @@
 // Passo opcional e pago: o Gemini olha cada foto e devolve uma ficha (papel da foto, rosto,
 // texto, evidencia, confianca). Regras duras:
-// - modelo descoberto na hora pela lista da API, nunca nome escrito aqui (modelo some sem aviso);
+// - modelo escolhido na hora entre os que a API lista E que tem marca na tabela de preco datada (5.90);
+//   modelo novo listado e fora da tabela vira aviso, e sem nenhum marcado listado a rodada recusa;
 // - preco numa tabela datada; modelo fora da tabela RECUSA estimar e manda conferir o preco;
+// - a chave vai no cabecalho x-goog-api-key, nunca na URL;
 // - a linha de custo vai pro dados/custos.jsonl, pelo registrador comum do conectar, assim que a
 //   chamada paga volta, antes de interpretar a resposta: se o JSON vier quebrado, o dinheiro ja foi
 //   gasto e fica anotado;
@@ -14,12 +16,13 @@ import { registrarCusto as registrarComum } from '../../../conectar/scripts/lib/
 
 const API = 'https://generativelanguage.googleapis.com/v1beta'
 
-// US$ por 1 milhao de tokens, pagina oficial ai.google.dev/gemini-api/docs/pricing.
+// US$ por 1 milhao de tokens, pagina oficial aistudio.google.com/docs/pricing.
 // O raciocinio do modelo e cobrado como saida. Preco muda: conferir na pagina e trocar aqui,
-// com a data nova.
+// com a data nova. So a linha com marca entra na escolha automatica; modelo novo so ganha marca
+// depois de testado com gabarito.
 export const PRECOS = {
-  'gemini-3.8-flash': { entrada: 0.75, saida: 3.75, promocional_ate: '2026-12-31', depois: { entrada: 1.5, saida: 7.5 }, conferido_em: '2026-10-04' },
-  'gemini-3.6-flash': { entrada: 0.75, saida: 3.75, promocional_ate: '2026-12-31', depois: { entrada: 1.5, saida: 7.5 }, conferido_em: '2026-10-04' },
+  'gemini-3.8-flash': { marca: 'barato', entrada: 0.75, saida: 3.75, promocional_ate: '2026-12-31', depois: { entrada: 1.5, saida: 7.5 }, conferido_em: '2026-12-04' },
+  'gemini-3.6-flash': { entrada: 0.75, saida: 3.75, promocional_ate: '2026-12-31', depois: { entrada: 1.5, saida: 7.5 }, conferido_em: '2026-12-04' },
 }
 // Consumo medido por foto no motor de origem (1.540 de entrada e 1.060 de saida). O ensaio recalibra.
 export const TOKENS_POR_FOTO = { entrada: 1540, saida: 1060 }
@@ -34,24 +37,28 @@ export const PAPEIS = [
 // Fora: o que nao le imagem e devolve texto (embedding, voz, video, geracao de imagem).
 const LIXO = /embedding|aqa|imagen|image|veo|tts|live|audio|thinking|lite/i
 
-// O Flash estavel de versao mais alta. Nunca ordenar id como texto ("gemini-10" perde pra "gemini-9").
-export function escolherFlash(ids) {
-  const nota = id => {
-    if (LIXO.test(id) || /preview|exp/i.test(id)) return null
-    const m = id.match(/^gemini-(\d+(?:\.\d+)?)-flash(?:-\d{3})?$/)
-    return m ? { id, versao: parseFloat(m[1]) } : null
-  }
-  const lista = ids.map(nota).filter(Boolean).sort((a, b) => b.versao - a.versao)
-  return lista.length ? lista[0].id : null
+const versaoDe = id => { const m = id.match(/^gemini-(\d+(?:\.\d+)?)-/); return m ? parseFloat(m[1]) : null }
+
+// 5.90: escolha pela tabela, nunca pelo nome (o regex antigo, so -flash, nao enxergava a familia 4 e nao avisava).
+// Entra a lista de ids da API; sai o modelo marcado listado (ou null) e os avisos. Modelo gemini listado, fora da
+// tabela e de versao igual ou maior que a do mais novo marcado vira aviso: e por ele que familia nova aparece.
+export function escolherDaTabela(ids, precos = PRECOS) {
+  const uteis = ids.filter(id => id.startsWith('gemini-') && !LIXO.test(id))
+  const marcados = Object.keys(precos).filter(id => precos[id].marca)
+  const topo = Math.max(...marcados.map(versaoDe).filter(v => v !== null))
+  const novos = uteis.filter(id => !precos[id] && versaoDe(id) !== null && versaoDe(id) >= topo)
+  const avisos = novos.length ? [`modelo novo na lista, fora da tabela de preco: ${novos.join(', ')}; conferir preco e atualizar a tabela (engenharia-reversa/scripts/lib/ver.mjs)`] : []
+  return { modelo: marcados.find(id => uteis.includes(id)) ?? null, avisos }
 }
 
-export async function descobrirModelo(chave, { buscar = fetchComTimeout } = {}) {
-  const r = await buscar(`${API}/models?key=${chave}&pageSize=300`, {}, { timeoutMs: 30_000 })
+export async function descobrirModelo(chave, { buscar = fetchComTimeout, avisar = m => console.error(m) } = {}) {
+  const r = await buscar(`${API}/models?pageSize=300`, { headers: { 'x-goog-api-key': chave } }, { timeoutMs: 30_000 })
   if (!r.ok) throw new Error(`o Gemini recusou a chave (${r.status}). Confira com node .claude/skills/conectar/scripts/chave.mjs tem GEMINI_API_KEY e o faturamento no aistudio.google.com`)
   const j = await r.json()
   const ids = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''))
-  const modelo = escolherFlash(ids)
-  if (!modelo) throw new Error('a sua chave do Gemini nao lista nenhum modelo Flash estavel')
+  const { modelo, avisos } = escolherDaTabela(ids)
+  for (const a of avisos) avisar(`[modelo] ${a}`)
+  if (!modelo) throw new Error('nenhum modelo da tabela de preco (scripts/lib/ver.mjs) esta na lista da sua chave do Gemini. Confira o preco do dia em aistudio.google.com/docs/pricing e atualize a tabela. Nada foi gasto')
   return modelo
 }
 
@@ -97,7 +104,7 @@ const MIMES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'
 
 export async function chamarGemini({ modelo, chave, corpo, buscar = fetchComTimeout }) {
   // Prazo longo: e geracao (leitura da foto), mas com fim, pra conexao presa nao parar a rodada.
-  const r = await buscar(`${API}/models/${modelo}:generateContent?key=${chave}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }, { timeoutMs: 3 * 60_000 })
+  const r = await buscar(`${API}/models/${modelo}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': chave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }, { timeoutMs: 3 * 60_000 })
   if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`)
   // 200 cujo corpo nao chegou inteiro pode ter sido cobrado sem a linha: a reserva do orcamento fica aberta
   try { return await r.json() } catch (e) { throw Object.assign(new Error(`resposta 200 que nao chegou inteira, pode ter sido cobrada: ${e.message}`), { incerta: true }) }

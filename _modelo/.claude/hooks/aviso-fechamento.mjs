@@ -18,7 +18,8 @@ export const TETO_PRECOMPACT = 600
 // linha do diario que comeca pelo /atualizar ("- HH:MM, /atualizar: ..."); mencao solta no meio
 // ("falta rodar /atualizar") nao fecha, e /atualizar-sabinos e /atualizar-kit nao contam
 const RE_ATUALIZAR = /^- \d{1,2}:\d{2}, \/atualizar(?:$|[\s:,])/
-const RE_DIA = /^(\d{4}-\d{2}-\d{2})(?:-([a-z0-9-]+))?\.md$/
+// exportada pro teste do hora-diario.mjs (5.90, C), que leva uma copia desta regra e prova que as duas concordam
+export const RE_DIA = /^(\d{4}-\d{2}-\d{2})(?:-([a-z0-9-]+))?\.md$/
 
 export function diaLocal(d = new Date()) {
   const p = n => String(n).padStart(2, '0')

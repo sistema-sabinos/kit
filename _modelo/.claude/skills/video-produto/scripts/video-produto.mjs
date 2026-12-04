@@ -542,7 +542,7 @@ const USO = [
   '  --dry-run             sem gastar API: na fase 2 so mostra os prompts e o custo; na fase 3 monta e pula o gate de voz (sai 3, "incompleto")',
   '  --autorizado          o "pode ir" da pessoa: sem ele, so a permissao de gasto do _contexto/autonomia.md libera; fora dela a rodada paga para (sai 3) e mostra a estimativa',
   '  --acima-do-teto=<US$> sem orcamento do mes, o valor que a pessoa ouviu no pode ir pra rodada acima do limite_gasto_usd (igual ou maior que a estimativa, junto do --autorizado)',
-  '  --preco-usd=<US$/s>   preco do dia do clipe do Gemini Omni Flash por segundo (obrigatorio na fase 2 fora do dry-run)',
+  '  --preco-usd=<US$/s>   preco do dia do clipe do Gemini Omni Flash por segundo, na linha de 720p (o clipe sai em 720p; obrigatorio na fase 2 fora do dry-run)',
   '  --preco-musica-usd=<US$>               preco do dia de uma musica (obrigatorio se faltar a musica)',
   '  --preco-tts-entrada=<US$/Mtok> --preco-tts-saida=<US$/Mtok>                   precos do dia da voz',
   '  --preco-transcricao-entrada=<US$/Mtok> --preco-transcricao-saida=<US$/Mtok>   precos do dia da transcricao',
@@ -657,7 +657,7 @@ function registrarDaFase(ctx) {
 function modelosDaRodada(roteiro) {
   return [
     '[fase 2] modelos que a rodada vai usar (cada um tem a sua linha na tabela de precos):',
-    'Gemini Omni Flash (clipe, preco por segundo)',
+    'Gemini Omni Flash (clipe em 720p, preco por segundo da linha de 720p)',
     'Gemini Flash TTS (voz, preco por milhao de tokens)',
     'Gemini Flash mais novo que a sua chave enxerga, o que nao e de voz, imagem, audio ao vivo, Lite nem Omni (transcricao, preco por milhao de tokens)',
     'lyria-3.5, ou Lyria Pro se a chave nao tiver o 3.5 (musica, preco por musica)',
@@ -865,12 +865,12 @@ async function fase2(ctx) {
   if (dryRun) console.error(modelosDaRodada(roteiro))
   if (!dryRun) {
     const faltam = []
-    if (!precos.clipe) faltam.push('--preco-usd=<US$ por segundo do Gemini Omni Flash>')
+    if (!precos.clipe) faltam.push('--preco-usd=<US$ por segundo do Gemini Omni Flash em 720p>')
     if (faltaMusica && !precos.musica) faltam.push('--preco-musica-usd=<US$ por musica>')
     if (narracoesFaltando && !(precos.ttsEntrada && precos.ttsSaida)) faltam.push('--preco-tts-entrada=<US$/Mtok> --preco-tts-saida=<US$/Mtok>')
     if (narracoesFaltando && !(precos.transcricaoEntrada && precos.transcricaoSaida)) faltam.push('--preco-transcricao-entrada=<US$/Mtok> --preco-transcricao-saida=<US$/Mtok>')
     if (faltam.length) {
-      console.error(`[fase 2] faltam os precos do dia: ${faltam.join(' ')}. Confira em https://ai.google.dev/gemini-api/docs/pricing e rode de novo. Nada foi gasto.`)
+      console.error(`[fase 2] faltam os precos do dia: ${faltam.join(' ')}. Confira em https://aistudio.google.com/docs/pricing e rode de novo. Nada foi gasto.`)
       return 2
     }
 
@@ -900,7 +900,7 @@ async function fase2(ctx) {
     const faltam = []
     if (!precos.clipe) faltam.push('--preco-usd')
     if (faltaMusica && !precos.musica) faltam.push('--preco-musica-usd')
-    console.error(`[fase 2] a estimativa nao saiu: falta ${faltam.join(' e ')}. Passe o preco do dia (https://ai.google.dev/gemini-api/docs/pricing) pra ver o custo.`)
+    console.error(`[fase 2] a estimativa nao saiu: falta ${faltam.join(' e ')}. Passe o preco do dia (https://aistudio.google.com/docs/pricing) pra ver o custo.`)
   }
 
   const custoPrevisto = precos.clipe ? `, ~${usd(clipesFaltando * SEGUNDOS_POR_BLOCO * precos.clipe)} de Omni` : ''
@@ -1117,7 +1117,7 @@ async function fase3(ctx) {
       return 3
     }
     if (!(precos.transcricaoEntrada && precos.transcricaoSaida)) {
-      console.error('[fase 3] faltam os precos do dia da transcricao: --preco-transcricao-entrada=<US$/Mtok> --preco-transcricao-saida=<US$/Mtok>. Confira em https://ai.google.dev/gemini-api/docs/pricing. Nada foi gasto.')
+      console.error('[fase 3] faltam os precos do dia da transcricao: --preco-transcricao-entrada=<US$/Mtok> --preco-transcricao-saida=<US$/Mtok>. Confira em https://aistudio.google.com/docs/pricing. Nada foi gasto.')
       return 2
     }
   }

@@ -1346,3 +1346,23 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** a regra com o título **Gate humano.** do `AGENTS.md` do projeto contém o texto "resposta do ML pelo `responder-ml.mjs`".
 **Como aplicar:** rodar o `aplicar` antes, que traz as skills e o `.claude/detalhe-regras.md` novos. No `AGENTS.md`, achar a regra pelo título **Gate humano.** e, na frase que começa com "Exceções:", tirar o trecho que vai da vírgula antes de "anúncio do ML" até "na mesma permissão", inclusive (no kit de antes, ", anúncio do ML criado e pausado na hora e resposta do ML pelo `responder-ml.mjs`, na mesma permissão"), sem tirar mais nada do que a pessoa escreveu e sem mudar o número. Mostrar o antes e o depois e gravar com o sim.
 **Como testar:** a regra **Gate humano.** do `AGENTS.md` não contém mais `responder-ml.mjs` nem `anúncio do ML`.
+
+## gemini-escolha-pela-tabela
+
+**Desde:** 5.68
+**Pra você:** Quando o Google lançar um modelo novo do Gemini, o sistema te avisa, e assistir vídeo só usa modelo com preço conferido na tabela.
+**O que é:** a `/assistir-video` e a `/engenharia-reversa` passam a escolher o modelo do Gemini pela tabela de preço com data de conferência, só entre os que a sua chave enxerga. Modelo novo que aparece na lista e ainda não está na tabela vira um aviso no terminal. Se nenhum modelo da tabela estiver na sua lista, a `/assistir-video` para antes de gastar e de subir o vídeo. Com `--barato` e sem o modelo barato na sua chave, ela também para, em vez de usar o modelo mais caro. Na `/assistir-video` e na `/engenharia-reversa`, a chave do Gemini passa a ir escondida no cabeçalho da chamada, fora do endereço (a `/video-produto` e a `/gerar-imagens` ainda mandam no endereço, até a próxima versão). A tabela ganhou a família Gemini 4 com preço e a faixa mais cara do 3.1 Pro acima de 200 mil tokens, e a `/video-produto` passa a pedir o preço do clipe na linha de 720p, que é a qualidade que ela gera.
+**Por quê:** a família Gemini 4 saiu e a escolha antiga não enxergava ela nem avisava; modelo sem preço na tabela gravava o custo em branco.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/assistir-video/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz as skills novas; não precisa instalar nada. Contar à pessoa, numa frase, que o aviso `[modelo]` no terminal quer dizer modelo novo do Gemini, e que basta pedir pra IA conferir o preço e pôr na tabela.
+**Como testar:** o arquivo `.claude/skills/assistir-video/custo.mjs` do projeto tem o texto `TOKENS_POR_SEGUNDO`.
+
+## trava-hora-diario
+
+**Desde:** 5.68
+**Pra você:** O diário do projeto passa a ter sempre a hora certa: a IA não consegue mais gravar uma linha de hoje com a hora errada.
+**O que é:** trava nova, `.claude/hooks/hora-diario.mjs`, que roda sozinha quando a IA grava no diário de hoje (`_memoria/diario/<hoje>.md`). Se a linha nova `- HH:MM, ...` tem uma hora mais de 5 minutos longe do relógio, a gravação para e a IA recebe a hora de agora pra gravar de novo. Diário de dia passado e linha antiga reescrita passam livres, e se a trava der erro ela deixa passar, sem atrapalhar o trabalho. O `.claude/settings.json` ganha um bloco próprio pra ela, e a linha do diário na Tabela de destinos do `AGENTS.md` passa a dizer que a hora vem do relógio.
+**Por quê:** a IA escrevia a hora do diário de cabeça e errava: num projeto, 8 linhas em cerca de 85 saíram com a hora trocada em 3 dias, mesmo depois de a regra virar lição.
+**Te afeta se:** o `.claude/settings.json` do projeto não tem um hook com `hora-diario.mjs`.
+**Como aplicar:** rodar o `aplicar` antes, que traz o `.claude/hooks/hora-diario.mjs`. Depois rodar `node "<kit>/_ferramentas/atualizar-projeto.mjs" settings .`, mostrar a linha `Falta` e, com o sim, rodar de novo com `--gravar`. No `AGENTS.md`, achar a linha que começa com `Diário: ` embaixo da Tabela de destinos e trocar o trecho `hora local;` pelo trecho que vai de `hora local` até o ponto e vírgula na mesma linha do `_modelo/AGENTS.md` do kit, sem tirar o que a pessoa escreveu. Mostrar o antes e o depois e gravar com o sim. Contar que a trava vale a partir da próxima conversa.
+**Como testar:** o comando `settings` rodado de novo sem `--gravar` tem `"travaDaHora":true` na linha `depois:`, e a linha `Diário: ` do `AGENTS.md` tem `relógio da máquina`.

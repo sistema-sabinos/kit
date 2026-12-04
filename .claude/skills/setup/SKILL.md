@@ -938,6 +938,9 @@ linha.
   que o `settings.json` chama no começo da conversa e antes do resumo: lembra os dias
   do diário que ficaram sem o `/atualizar`. Vai sempre: sem ele o projeto nasce com o
   `settings.json` apontando pra um script que não existe.
+- `.claude/hooks/hora-diario.mjs`, só o script (nunca o `.test.mjs`). É a trava da hora
+  do diário, que o `settings.json` chama quando a IA grava: barra a linha nova do diário
+  de hoje com a hora errada. Vai sempre, pelo mesmo motivo do aviso.
 - `.claude/detalhe-regras.md`, copiar como está. É o detalhe das regras (formato
   do diário e do recado, rotina, criação de skill, Codex) que o `AGENTS.md` manda
   ler antes de escrever; sem ele o Mapa aponta pra um arquivo que não existe.

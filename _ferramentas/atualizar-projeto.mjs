@@ -97,6 +97,14 @@ const semHookPerigoso = lista => lista
   .filter(b => !Array.isArray(b.hooks) || b.hooks.length > 0)
 const citaEdicao = b => (b?.hooks || []).some(h => ehHookPerigoso(h) && /\s--edicao\s*$/.test(h.command))
 
+// 5.90 (C): a trava da hora do diario, bloco proprio no PreToolUse da edicao, pela mesma regra do nome do script
+const RE_HOOK_HORA = /^\s*node(?:\.exe)?(?:\s+--?[\w-]+(?:=\S*)?)*\s+(?:"(?:[^"]*[\\/])?hora-diario\.mjs"|(?:\S*[\\/])?hora-diario\.mjs)\s*$/i
+const ehHookHora = h => typeof h?.command === 'string' && RE_HOOK_HORA.test(h.command)
+const citaHora = b => (b?.hooks || []).some(ehHookHora)
+const semHookHora = lista => lista
+  .map(b => (citaHora(b) ? { ...b, hooks: b.hooks.filter(h => !ehHookHora(h)) } : b))
+  .filter(b => !Array.isArray(b.hooks) || b.hooks.length > 0)
+
 // 5.49 (bloco B, 2026-11-03, blocos 1, 2 e 11): o que o kit ja pos no settings e tirou. O deny de
 // leitura do .env, das pastas de chave e de sessao e do perfil do Chrome (as formas ./ do _modelo, as **/
 // da pasta-mae e o Read(./.env.*) de antes da 5.28), o deny do run_code_unsafe, o ask velho do .env e o
@@ -183,6 +191,17 @@ export function mesclarSettings(daPessoa, doKit) {
     if (!iguais || chamadas !== blocosPerigoso.length) {
       settings.hooks.PreToolUse = semHookPerigoso(daLista).concat(structuredClone(blocosPerigoso))
       faltava.push('trava barrar-perigoso (shell e edicao, com onFailure e timeout)')
+    }
+  }
+  // 5.90 (C): fica so o bloco da hora do diario igual ao do kit, uma chamada so; fora isso, toda chamada sai e o do kit entra
+  const blocoHora = (doKit?.hooks?.PreToolUse ?? []).find(citaHora)
+  if (blocoHora) {
+    settings.hooks ??= {}
+    const daLista = settings.hooks.PreToolUse ?? []
+    const chamadas = daLista.flatMap(b => b?.hooks || []).filter(ehHookHora).length
+    if (chamadas !== 1 || !daLista.some(b => JSON.stringify(b) === JSON.stringify(blocoHora))) {
+      settings.hooks.PreToolUse = semHookHora(daLista).concat(structuredClone(blocoHora))
+      faltava.push('trava da hora do diario (hora-diario)')
     }
   }
   // a chamada do barrar-mcp sai do bloco SessionStart; o resto do bloco (outro hook da pessoa) fica
@@ -642,6 +661,7 @@ function principal(argv) {
       deny: s.permissions?.deny ?? [], ask: s.permissions?.ask ?? [], allow: s.permissions?.allow ?? [],
       travaDoMcp: (s.hooks?.PreToolUse ?? []).some(citaMcp), travaDaEdicao: (s.hooks?.PreToolUse ?? []).some(citaEdicao), anotacaoDoNavegador: (s.hooks?.SessionStart ?? []).some(citaMcp),
       avisoDeFechamento: Object.keys(EVENTOS_DO_AVISO).every(ev => (s.hooks?.[ev] ?? []).some(citaAviso)),
+      travaDaHora: (s.hooks?.PreToolUse ?? []).some(citaHora),
     })
     console.log(`antes: ${listas(daPessoa)}`)
     console.log(`depois: ${listas(settings)}`)
@@ -663,6 +683,8 @@ function principal(argv) {
         if (!texto.includes("'--edicao'") || !existsSync(join(projeto, '.claude', 'hooks', 'lib', 'fiscal-ia.mjs')))
           throw recusa('settings-trava-velha', 'o .claude/hooks/barrar-perigoso.mjs do projeto e de antes da 5.76 (nao le a Edit) ou falta a .claude/hooks/lib/: rodar o aplicar antes')
       }
+      // 5.90 (C): a trava da hora sem o script daria erro de hook em toda edicao
+      if ((settings.hooks?.PreToolUse ?? []).some(citaHora) && !existsSync(join(projeto, '.claude', 'hooks', 'hora-diario.mjs'))) throw recusa('settings-sem-trava', 'falta o .claude/hooks/hora-diario.mjs no projeto: rodar o aplicar antes')
       const texto = JSON.stringify(settings, null, 2) + '\n'
       JSON.parse(texto)
       writeFileSync(arqProjeto, texto)

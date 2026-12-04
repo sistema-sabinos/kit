@@ -564,7 +564,7 @@ test('mesclarSettings junta a trava do mcp sem tirar nada da pessoa e e idempote
   assert.deepEqual(settings.hooks.Stop, SETTINGS_DA_PESSOA.hooks.Stop, 'o Stop sem auto-sync fica como a pessoa deixou')
   // 5.49 (bloco B): o deny e a anotacao do navegador sairam do kit; 5.52 (chat 3): o ask e o allow do kit faltam
   // 5.54 (C2): e o aviso de fechamento nos dois eventos
-  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava do MCP (barrar-mcp)', 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
+  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava do MCP (barrar-mcp)', 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'trava da hora do diario (hora-diario)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
   assert.deepEqual(tirou, [])
   // sem permissions da pessoa, o permissions nasce so com o do kit
   assert.deepEqual(mesclarSettings({}, SETTINGS_DO_KIT).settings.permissions, { allow: PERMISSOES_DO_KIT.allow })
@@ -637,6 +637,32 @@ test('mesclarSettings (5.76) troca a trava do shell, poe a da edicao, tira o ask
   assert.equal(um.filter(b => JSON.stringify(b) === JSON.stringify(doKit[1])).length, 1)
 })
 
+// 5.90 (C): a trava da hora do diario entra num bloco proprio do PreToolUse; chamada velha ou bloco mexido vira um so,
+// e o hook da pessoa que dividia o bloco fica
+test('mesclarSettings (5.90) junta a trava da hora do diario, troca a velha e e idempotente', () => {
+  const ehHora = b => (b.hooks || []).some(h => /\/hora-diario\.mjs"?$/.test(h.command))
+  const doKit = SETTINGS_DO_KIT.hooks.PreToolUse.filter(ehHora)
+  assert.equal(doKit.length, 1, 'canario: o kit chama a trava da hora num bloco so')
+  assert.equal(doKit[0].matcher, 'Edit|Write|MultiEdit')
+  assert.ok(doKit[0].hooks.length === 1 && doKit[0].hooks[0].onFailure === undefined && doKit[0].hooks[0].timeout <= 10, 'sem onFailure e com timeout curto')
+  const comKit = mesclarSettings(structuredClone(SETTINGS_DA_PESSOA), SETTINGS_DO_KIT).settings
+  assert.equal(comKit.hooks.PreToolUse.filter(ehHora).length, 1)
+  const segunda = mesclarSettings(structuredClone(comKit), SETTINGS_DO_KIT)
+  assert.ok(!segunda.faltava.includes('trava da hora do diario (hora-diario)'), 'a segunda passada nao junta de novo')
+  const pessoa = structuredClone(comKit)
+  pessoa.hooks.PreToolUse = pessoa.hooks.PreToolUse.filter(b => !ehHora(b))
+  pessoa.hooks.PreToolUse.push({ matcher: 'Write', hooks: [{ type: 'command', command: 'node "C:/Fulano de Tal/p/.claude/hooks/hora-diario.mjs"' }, { type: 'command', command: 'node meu-log.mjs' }] })
+  pessoa.hooks.PreToolUse.push({ matcher: 'Edit', hooks: [{ type: 'command', command: 'node outro.mjs --sobre hora-diario.mjs' }] })
+  const r = mesclarSettings(pessoa, SETTINGS_DO_KIT)
+  assert.deepEqual(r.faltava, ['trava da hora do diario (hora-diario)'])
+  const pre = r.settings.hooks.PreToolUse
+  assert.equal(pre.filter(ehHora).length, 1)
+  assert.deepEqual(pre.find(ehHora), doKit[0])
+  assert.ok(!JSON.stringify(pre).includes('Fulano de Tal'), 'a chamada velha sai')
+  assert.ok(pre.some(b => b.matcher === 'Write' && b.hooks.length === 1 && b.hooks[0].command === 'node meu-log.mjs'), 'o hook da pessoa no bloco velho fica')
+  assert.ok(pre.some(b => b.matcher === 'Edit' && b.hooks[0].command === 'node outro.mjs --sobre hora-diario.mjs'), 'o nome como argumento de outro fica')
+})
+
 // 5.49 (bloco B, 2026-11-03): o settings do projeto da 5.39, com o deny, o ask velho e o
 // SessionStart do barrar-mcp que o kit tirou, e o que a pessoa pos por conta
 const SETTINGS_DA_539 = {
@@ -660,7 +686,7 @@ test('mesclarSettings tira o que o kit tirou e deixa o que e da pessoa', () => {
   const { settings, faltava, tirou } = mesclarSettings(structuredClone(SETTINGS_DA_539), SETTINGS_DO_KIT)
   // 5.52 (chat 3, Task 3c): o ask e o allow do kit entram junto do que fica da pessoa
   // 5.54 (C2): e o aviso de fechamento entra no fim do SessionStart e no PreCompact
-  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
+  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'trava da hora do diario (hora-diario)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
   assert.deepEqual(settings.permissions, { allow: ['Bash(npm test)', ...PERMISSOES_DO_KIT.allow], ask: ['Bash(git push)'], deny: ['Read(./meu/**)'] })
   assert.deepEqual(settings.hooks.SessionStart, [
     { matcher: 'startup', hooks: [{ type: 'command', command: 'node boas-vindas.mjs' }] },
@@ -702,7 +728,7 @@ test('mesclarSettings junta o aviso de fechamento nos dois eventos e a segunda r
     assert.equal(chamadasDoAviso(settings.hooks[ev]), 1, ev)
     assert.ok(settings.hooks[ev].some(b => JSON.stringify(b) === JSON.stringify(blocoAvisoDoKit(ev))), ev)
   }
-  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava do MCP (barrar-mcp)', 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
+  assert.deepEqual(faltava, [...FALTA_DO_KIT, 'trava do MCP (barrar-mcp)', 'trava barrar-perigoso (shell e edicao, com onFailure e timeout)', 'trava da hora do diario (hora-diario)', 'aviso de fechamento (inicio da conversa)', 'aviso de fechamento (antes de compactar)'])
   const segunda = mesclarSettings(structuredClone(settings), SETTINGS_DO_KIT)
   assert.deepEqual([segunda.settings, segunda.faltava, segunda.tirou], [settings, [], []], 'a segunda passada nao muda nada')
 })
@@ -794,7 +820,8 @@ test('plano avisa settings.json sem as travas do kit e com o que o kit tirou', (
   // 5.52 (chat 3, Task 3c): faltam a trava do mcp, o ask e o allow do kit; 5.54 (C2): e o aviso de
   // fechamento nos dois eventos
   // 5.76 (bloco D): e os dois blocos da barrar-perigoso, contados como uma trava
-  const faltam = 2 + FALTA_DO_KIT.length + 2
+  // 5.90 (C): e a trava da hora do diario
+  const faltam = 2 + FALTA_DO_KIT.length + 2 + 1
   assert.ok(resumo(montarPlano({ kit, projeto })).split('\n').includes(`settings.json: faltam ${faltam} regra(s) ou trava(s) do kit; rodar o passo settings`))
   writeFileSync(join(projeto, '.claude/settings.json'), JSON.stringify(SETTINGS_DO_KIT))
   assert.ok(!/settings\.json: (faltam|sobram)/.test(resumo(montarPlano({ kit, projeto }))), 'com tudo junto, o aviso some')
@@ -838,6 +865,12 @@ test('CLI settings mostra antes e depois, so grava com --gravar, e recusa gravar
     assert.equal(ler(projeto, '.claude/settings.json'), original, oQue + ': o arquivo fica igual')
   }
   escrever(projeto, { '.claude/hooks/lib/fiscal-ia.mjs': 'x\n' })
+  // 5.90 (C): a trava da hora do diario sem o script daria erro de hook em toda edicao
+  const semHora = rodar(['settings', projeto, '--kit', kit, '--gravar'])
+  assert.ok(recusou(semHora, 'settings-sem-trava'), semHora.saida)
+  assert.match(semHora.saida, /hora-diario\.mjs/)
+  assert.equal(ler(projeto, '.claude/settings.json'), original, 'sem o hora-diario.mjs o arquivo fica igual')
+  escrever(projeto, { '.claude/hooks/hora-diario.mjs': 'x\n' })
   const grava = rodar(['settings', projeto, '--kit', kit, '--gravar'])
   assert.equal(grava.codigo, 0, grava.saida)
   const gravado = ler(projeto, '.claude/settings.json')

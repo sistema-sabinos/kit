@@ -96,7 +96,7 @@ export function erroSemModelo(ids) {
   return 'a sua chave do Gemini nao lista nenhum modelo de imagem. Confira no aistudio.google.com se o faturamento esta ligado.'
 }
 
-// Preco por imagem 1K (o tamanho padrao), lido em ai.google.dev/gemini-api/docs/pricing.
+// Preco por imagem 1K (o tamanho padrao), lido em aistudio.google.com/docs/pricing.
 // Serve pra parar antes de gastar quando o --preco-usd passado fica abaixo do preco do modelo
 // que o script escolheu: a estimativa, o teto de gasto e o "pode ir" foram feitos com o preco
 // menor, e a cobranca de verdade sairia maior. Preco muda: conferir na pagina e trocar aqui,

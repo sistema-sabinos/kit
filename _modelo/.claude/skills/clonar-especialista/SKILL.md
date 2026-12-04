@@ -129,7 +129,7 @@ Mostrar a estimativa e esperar o "pode ir":
 
 Com vídeo na lista, a frase do Gemini e os exemplos com ele entram; sem vídeo, saem os dois.
 
-O preço do Gemini e o dólar se conferem no dia (ai.google.dev/gemini-api/docs/pricing), nunca de
+O preço do Gemini e o dólar se conferem no dia (aistudio.google.com/docs/pricing), nunca de
 memória. Cada chamada paga grava uma linha em `dados/custos.jsonl`, pelo `/assistir-video`.
 
 ## Passo 5: coleta, uma fonte por subagente

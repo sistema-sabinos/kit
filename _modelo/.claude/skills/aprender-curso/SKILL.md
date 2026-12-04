@@ -170,9 +170,11 @@ nao viram aula; capitulo de menos de uma pagina junta com o seguinte, anotado no
 ### 3. Assistir com imagem (opcional, pago)
 
 Vale quando o curso mostra coisa na tela (planilha, painel, passo a passo no site). O `listar-aulas`
-imprime os tokens de cada aula: somar so as que ficaram. Conferir no dia, na internet, o preco por
-milhao de tokens de entrada do Gemini Flash (ai.google.dev/gemini-api/docs/pricing) e o dolar, nunca
-de memoria, e perguntar:
+imprime os tokens de cada aula: somar so as que ficaram. O modelo do `--barato` sai da tabela de
+preco datada do `/assistir-video` (`assistir-video/custo.mjs`, a linha marcada `barato`), e modelo
+novo que a chave enxerga e a tabela nao conhece aparece como aviso `[modelo]` no terminal. Conferir no
+dia, na internet, o preco por milhao de tokens de entrada desse modelo
+(aistudio.google.com/docs/pricing) e o dolar, nunca de memoria, e perguntar:
 > "Assistir as <n> aulas com imagem custa em torno de R$ <x> (uns <tokens> tokens, preco do Google e
 > dolar de hoje). Pergunto porque e pago, e sem isso eu aprendo so pelo que e falado, perdendo o que
 > so aparece na tela. Pode responder tipo: 'pode ir', 'so nas aulas 3 e 4', 'nao, so o falado'."

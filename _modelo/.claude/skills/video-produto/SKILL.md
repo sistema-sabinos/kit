@@ -150,13 +150,15 @@ real. Ele funciona antes do carimbo e roda sem gerar nem chamar nada pago:
 
 ```bash
 node .claude/skills/video-produto/scripts/video-produto.mjs --mlb=<MLB> --fase=2 --dry-run \
-  --preco-usd=<US$ por segundo do Gemini Omni Flash> --preco-musica-usd=<US$ por música>
+  --preco-usd=<US$ por segundo do Gemini Omni Flash em 720p> --preco-musica-usd=<US$ por música>
 ```
 
-Os preços vêm da página https://ai.google.dev/gemini-api/docs/pricing (preço
+Os preços vêm da página https://aistudio.google.com/docs/pricing (preço
 muda, confira no dia). O dry-run imprime, junto da estimativa, os modelos que a
 rodada vai usar (Omni, voz, transcrição e música): cada um tem a sua linha na
-tabela de preços, e é o preço dessa linha que você passa. A cotação do dólar do dia você confere na web e mostra o total em dólar e em real.
+tabela de preços, e é o preço dessa linha que você passa. O clipe sai em 720p, e
+a tabela do Omni tem uma linha por qualidade de imagem: o preço é o da linha de
+720p (a de 360p sai umas 3 vezes mais barata e daria uma conta errada). A cotação do dólar do dia você confere na web e mostra o total em dólar e em real.
 
 Mostre também, sempre, a foto que vai pro Omni: a do campo `foto` do roteiro e,
 sem ela, a primeira foto do anúncio, que está em `coleta.json`. É ela que
@@ -189,7 +191,7 @@ depois do "pode ir" da pessoa:
 
 ```bash
 node .claude/skills/video-produto/scripts/video-produto.mjs --mlb=<MLB> --fase=2 \
-  --preco-usd=<US$ por segundo do Gemini Omni Flash> --preco-musica-usd=<US$ por música> \
+  --preco-usd=<US$ por segundo do Gemini Omni Flash em 720p> --preco-musica-usd=<US$ por música> \
   --preco-tts-entrada=<US$ por milhão de tokens> --preco-tts-saida=<US$ por milhão de tokens> \
   --preco-transcricao-entrada=<US$ por milhão de tokens> --preco-transcricao-saida=<US$ por milhão de tokens> \
   --autorizado
