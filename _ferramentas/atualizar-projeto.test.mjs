@@ -7,7 +7,8 @@ import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { hashArquivo, montarPlano, aplicarPlano, desfazer, registrarMudanca, mesclarSettings, resumo, TIRADAS_DO_KIT, compararMae, PERMISSOES_DO_KIT, lerMudancas } from './atualizar-projeto.mjs'
+import { hashArquivo, montarPlano, aplicarPlano, desfazer, registrarMudanca, mesclarSettings, resumo, TIRADAS_DO_KIT, compararMae, PERMISSOES_DO_KIT, lerMudancas, listar } from './atualizar-projeto.mjs'
+import { spawnSync } from 'node:child_process'
 
 // fileURLToPath, e nao URL.pathname: no Windows o pathname vem com barra sobrando.
 const MOTOR = fileURLToPath(new URL('./atualizar-projeto.mjs', import.meta.url))
@@ -1080,3 +1081,256 @@ test('mudancas.md: permissao-por-area e aviso-fechamento contam o que o settings
   assert.match(aviso, /permissao-por-area/)
   assert.match(aviso, /`allow` só passa a valer depois que a pessoa responde que confia na pasta/)
 })
+
+// 5.91 (bloco A, D1 a D5): a pasta-mae atualiza pelo motor, com plano gravado, recusa de plano velho, copia
+// em _kit-anterior-* e desfazer. Pasta-mae de mentira com o .gitignore fechado do kit e os tres mistos
+const GITIGNORE_DO_KIT = readFileSync(fileURLToPath(new URL('../.gitignore', import.meta.url)))
+const MISTOS_DA_MAE = ['.gitignore', '.claude/settings.json', 'RESPONDA-AQUI.txt']
+// o editado e o que some de dentro do bloco do motor (o _modelo/), que entram juntos ou nenhum
+const DO_MOTOR = '_modelo/.claude/skills/b/SKILL.md,_modelo/y.md,_modelo/velho.md'
+function comMaeAplicar(fn) {
+  return comMae(ctx => {
+    writeFileSync(join(ctx.mae, '.gitignore'), GITIGNORE_DO_KIT)
+    escrever(ctx.mae, { '.claude/settings.json': '{"meu":1}\n', 'RESPONDA-AQUI.txt': 'respostas\n' })
+    return fn(ctx)
+  })
+}
+// todo arquivo da pasta-mae fora das _kit-anterior-*, com os bytes
+const foto = mae => Object.fromEntries(listar(mae).filter(r => !r.startsWith('_kit-anterior-')).sort().map(r => [r, readFileSync(join(mae, r)).toString('base64')]))
+const copiasDe = mae => readdirSync(mae).filter(n => /^_kit-anterior-5\.41-\d{8}-\d{6}$/.test(n))
+const maePlano = (kitNovo, mae) => rodar(['mae', 'plano', kitNovo, '--mae', mae])
+
+test('mae plano grava o plano em _kit-anterior-plano/ com os 4 grupos e os dois hashes de cada caminho', () => comMaeAplicar(({ mae, kitNovo }) => {
+  const r = maePlano(kitNovo, mae)
+  assert.equal(r.codigo, 0, r.saida)
+  const plano = JSON.parse(ler(mae, '_kit-anterior-plano/plano.json'))
+  assert.deepEqual(plano.grupos, compararMae({ kitNovo, mae }))
+  const caminhos = Object.values(plano.grupos).flat()
+  assert.ok(caminhos.length === 11, `canario: os 4 grupos vieram cheios (${caminhos.length})`)
+  assert.deepEqual(Object.keys(plano.hashes).sort(), [...caminhos].sort())
+  assert.deepEqual(plano.hashes['_ferramentas/novo.mjs'], { mae: null, kit: hashArquivo(Buffer.from('x\n')) })
+  assert.deepEqual(plano.hashes['_modelo/velho.md'], { mae: hashArquivo(Buffer.from('saiu\n')), kit: null })
+  assert.ok(r.saida.split('\n').includes('Editado na pasta-mae (pergunta um por um): 3'), r.saida)
+  assert.ok(r.saida.includes('_kit-anterior-plano/plano.json'), r.saida)
+  assert.ok(r.saida.split('\n').some(l => l.startsWith('Bloco do motor') && l.includes('_modelo/y.md') && l.includes('_modelo/velho.md') && !l.includes('docs/outro.md')), r.saida)
+}))
+
+test('mae aplicar troca o novo e o que ninguem mexeu, guarda a copia com os mistos e o adicionados.json, e so mexe no editado e no some aprovados', () => comMaeAplicar(({ mae, kitNovo }) => {
+  assert.equal(maePlano(kitNovo, mae).codigo, 0)
+  const r = rodar(['mae', 'aplicar', '--mae', mae, '--tambem', DO_MOTOR])
+  assert.equal(r.codigo, 0, r.saida)
+  assert.equal(ler(mae, '_ferramentas/novo.mjs'), 'x\n')
+  assert.equal(ler(mae, 'docs/guia.md'), 'guia novo\n')
+  assert.equal(ler(mae, '_modelo/x.md'), 'novo x\n')
+  assert.equal(ler(mae, '_modelo/y.md'), 'novo y\n', 'editado aprovado entra')
+  assert.equal(ler(mae, 'docs/outro.md'), 'eu\n', 'editado fora do --tambem fica')
+  assert.ok(!existsSync(join(mae, '_modelo/velho.md')), 'o que some aprovado sai')
+  assert.equal(ler(mae, '.claude/skills/velha/SKILL.md'), 'velha\n', 'o que some fora do --tambem fica')
+  const copias = copiasDe(mae)
+  assert.equal(copias.length, 1, readdirSync(mae).join(', '))
+  const copia = join(mae, copias[0])
+  assert.equal(readFileSync(join(copia, 'arquivos', '_modelo/x.md'), 'utf8'), 'velho' + CRLF)
+  assert.equal(readFileSync(join(copia, 'arquivos', '_modelo/velho.md'), 'utf8'), 'saiu\n')
+  for (const m of MISTOS_DA_MAE) assert.ok(existsSync(join(copia, 'arquivos', m)), `misto sempre na copia: ${m}`)
+  assert.ok(!existsSync(join(copia, 'arquivos', 'docs/outro.md')), 'o que nao muda fica fora da copia')
+  assert.deepEqual(JSON.parse(readFileSync(join(copia, 'adicionados.json'), 'utf8')), ['_ferramentas/novo.mjs'])
+  assert.ok(existsSync(join(copia, 'atualizar-projeto.mjs')), 'a copia leva o motor')
+  assert.ok(!existsSync(join(mae, '_kit-anterior-plano')), 'o plano usado sai')
+  assert.ok(r.saida.split('\n').includes(`Pra voltar: node ${copias[0]}/atualizar-projeto.mjs mae desfazer`), r.saida)
+}))
+
+test('mae aplicar recusa plano velho: grupo mudou, editado aprovado editado de novo, arquivo do kit novo trocado, kit novo sumiu', () => {
+  const casos = [
+    ['grupo mudou', ({ mae }) => escrever(mae, { 'docs/guia.md': 'mexi agora\n' }), []],
+    ['editado de novo', ({ mae, kitNovo }) => {
+      escrever(mae, { 'docs/outro.md': 'eu de novo\n' })
+      assert.ok(compararMae({ kitNovo, mae }).editado.includes('docs/outro.md'), 'canario: segue no mesmo grupo')
+    }, ['docs/outro.md']],
+    ['kit novo trocado', ({ mae, kitNovo }) => {
+      const antes = compararMae({ kitNovo, mae })
+      escrever(kitNovo, { 'docs/outro.md': 'outro 2\n' })
+      assert.deepEqual(compararMae({ kitNovo, mae }), antes, 'canario: os grupos nao mudam')
+    }, ['docs/outro.md']],
+    ['kit novo sumiu', ({ kitNovo }) => rmSync(kitNovo, { recursive: true, force: true }), []],
+  ]
+  for (const [nome, mexer, tambem] of casos) comMaeAplicar(ctx => {
+    assert.equal(maePlano(ctx.kitNovo, ctx.mae).codigo, 0, nome)
+    mexer(ctx)
+    const antes = foto(ctx.mae)
+    const r = rodar(['mae', 'aplicar', '--mae', ctx.mae, '--tambem', [DO_MOTOR, ...tambem].join(',')])
+    assert.ok(recusou(r, 'plano-velho'), `${nome}: ${r.saida}`)
+    assert.deepEqual(foto(ctx.mae), antes, `${nome}: nada mudou`)
+    assert.deepEqual(copiasDe(ctx.mae), [], `${nome}: sem copia`)
+  })
+})
+
+test('mae aplicar recusa aprovar fora do plano e o bloco do motor pela metade, sem mexer em nada', () => comMaeAplicar(({ mae, kitNovo }) => {
+  assert.equal(maePlano(kitNovo, mae).codigo, 0)
+  const antes = foto(mae)
+  for (const tambem of ['docs/guia.md', '_ferramentas/novo.mjs', 'Projeto-01/_contexto/empresa.md']) {
+    const r = rodar(['mae', 'aplicar', '--mae', mae, '--tambem', `${DO_MOTOR},${tambem}`])
+    assert.ok(recusou(r, 'aprovar-fora-do-plano'), `${tambem}: ${r.saida}`)
+  }
+  for (const args of [[], ['--tambem', '_modelo/y.md,docs/outro.md'], ['--sem-motor', '--tambem', '_modelo/y.md']]) {
+    const r = rodar(['mae', 'aplicar', '--mae', mae, ...args])
+    assert.ok(recusou(r, 'motor-pela-metade'), `${args.join(' ')}: ${r.saida}`)
+  }
+  assert.deepEqual(foto(mae), antes)
+  assert.deepEqual(copiasDe(mae), [])
+  assert.ok(existsSync(join(mae, '_kit-anterior-plano/plano.json')), 'o plano fica pra a proxima tentativa')
+}))
+
+test('mae aplicar --sem-motor deixa o bloco do motor intacto e aplica o resto', () => comMaeAplicar(({ mae, kitNovo }) => {
+  const doBloco = f => Object.fromEntries(Object.entries(f).filter(([r]) => /^(_modelo\/|_ferramentas\/|VERSAO$|\.claude\/skills\/(setup|novo-projeto)\/)/.test(r)))
+  const antes = doBloco(foto(mae))
+  assert.ok(Object.keys(antes).length > 5, 'canario: o bloco do motor tem arquivo')
+  assert.equal(maePlano(kitNovo, mae).codigo, 0)
+  const r = rodar(['mae', 'aplicar', '--mae', mae, '--sem-motor', '--tambem', 'docs/outro.md,.claude/skills/velha/SKILL.md'])
+  assert.equal(r.codigo, 0, r.saida)
+  assert.deepEqual(doBloco(foto(mae)), antes)
+  assert.equal(ler(mae, 'docs/guia.md'), 'guia novo\n')
+  assert.equal(ler(mae, 'docs/outro.md'), 'outro\n')
+  assert.ok(!existsSync(join(mae, '.claude/skills/velha')))
+}))
+
+test('mae desfazer volta byte a byte, apaga o que entrou e guarda o antes; o desfazer do desfazer pelo --backup volta a versao nova', () => comMaeAplicar(({ mae, kitNovo }) => {
+  const antes = foto(mae)
+  assert.equal(maePlano(kitNovo, mae).codigo, 0)
+  assert.equal(rodar(['mae', 'aplicar', '--mae', mae, '--tambem', DO_MOTOR]).codigo, 0)
+  writeFileSync(join(mae, 'RESPONDA-AQUI.txt'), 'respondi depois\n')
+  const depois = foto(mae)
+  assert.notDeepEqual(depois, antes, 'canario: o aplicar mudou a pasta-mae')
+  const [copia] = copiasDe(mae)
+  const d = rodar(['mae', 'desfazer', '--mae', mae])
+  assert.equal(d.codigo, 0, d.saida)
+  assert.deepEqual(foto(mae), antes, 'volta byte a byte')
+  assert.ok(!existsSync(join(mae, '_ferramentas/novo.mjs')), 'o que entrou sai')
+  const seguranca = readdirSync(mae).filter(n => /^_kit-anterior-desfazer-\d{8}-\d{6}$/.test(n))
+  assert.equal(seguranca.length, 1, readdirSync(mae).join(', '))
+  assert.equal(readFileSync(join(mae, seguranca[0], 'arquivos', 'RESPONDA-AQUI.txt'), 'utf8'), 'respondi depois\n', 'o antes do desfazer fica guardado')
+  assert.ok(!existsSync(join(mae, copia)) && existsSync(join(mae, `_kit-anterior-desfeito-${copia.slice('_kit-anterior-'.length)}`)), readdirSync(mae).join(', '))
+  const dois = rodar(['mae', 'desfazer', '--mae', mae])
+  assert.equal(dois.codigo, 1, dois.saida)
+  assert.match(dois.saida, /nenhuma copia/)
+  assert.deepEqual(foto(mae), antes, 'o segundo desfazer sem --backup nao reaplica')
+  const volta = rodar(['mae', 'desfazer', '--mae', mae, '--backup', seguranca[0]])
+  assert.equal(volta.codigo, 0, volta.saida)
+  assert.deepEqual(foto(mae), depois, 'o desfazer do desfazer volta a versao nova')
+}))
+
+// Codex comum do bloco A: misto que nao existia antes e a conversa cria depois do motor sai no desfazer;
+// o .gitignore, ganho do motor, volta com a linha que deixa as copias fora do GitHub
+test('mae desfazer tira o settings.json criado depois do aplicar e mantem a linha do .gitignore', () => comMae(({ mae, kitNovo }) => {
+  writeFileSync(join(mae, '.gitignore'), '.env\n')
+  assert.ok(!existsSync(join(mae, '.claude/settings.json')) && !existsSync(join(mae, 'RESPONDA-AQUI.txt')), 'canario: os dois mistos nao existem')
+  assert.equal(maePlano(kitNovo, mae).codigo, 0)
+  assert.equal(rodar(['mae', 'aplicar', '--mae', mae, '--tambem', DO_MOTOR]).codigo, 0)
+  const [copia] = copiasDe(mae)
+  assert.deepEqual(JSON.parse(readFileSync(join(mae, copia, 'adicionados.json'), 'utf8')).sort(), ['.claude/settings.json', 'RESPONDA-AQUI.txt', '_ferramentas/novo.mjs'])
+  escrever(mae, { '.claude/settings.json': '{"hooks":{}}\n' })
+  const d = rodar(['mae', 'desfazer', '--mae', mae])
+  assert.equal(d.codigo, 0, d.saida)
+  assert.ok(!existsSync(join(mae, '.claude/settings.json')), 'o settings criado depois sai')
+  assert.equal(ler(mae, '.gitignore'), '.env\n/_kit-anterior-*/\n', 'a linha das copias fica')
+}))
+
+test('mae desfazer: a copia manual antiga (_kit-anterior-2026-11-01/) nao vira candidata', () => comMaeAplicar(({ mae, kitNovo }) => {
+  escrever(mae, { '_kit-anterior-2026-11-01/README.md': 'versao velha\n', '_kit-anterior-2026-11-01/_modelo/x.md': 'bem velho\n' })
+  const antes = foto(mae)
+  const so = rodar(['mae', 'desfazer', '--mae', mae])
+  assert.equal(so.codigo, 1, so.saida)
+  assert.match(so.saida, /nenhuma copia/)
+  assert.deepEqual(foto(mae), antes)
+  assert.ok(existsSync(join(mae, '_kit-anterior-2026-11-01/README.md')), 'a copia manual fica')
+  assert.equal(maePlano(kitNovo, mae).codigo, 0)
+  assert.equal(rodar(['mae', 'aplicar', '--mae', mae, '--tambem', DO_MOTOR]).codigo, 0)
+  const d = rodar(['mae', 'desfazer', '--mae', mae])
+  assert.equal(d.codigo, 0, d.saida)
+  assert.ok(!d.saida.includes('2026-11-01'), d.saida)
+  assert.deepEqual(foto(mae), antes)
+  assert.equal(ler(mae, '_kit-anterior-2026-11-01/README.md'), 'versao velha\n')
+}))
+
+test('.gitignore antigo da pasta-mae ganha a linha do _kit-anterior-, no final de linha dele, uma vez so; o fechado nao muda', () => {
+  comMaeAplicar(({ mae, kitNovo }) => {
+    assert.equal(maePlano(kitNovo, mae).codigo, 0)
+    assert.equal(rodar(['mae', 'aplicar', '--mae', mae, '--tambem', DO_MOTOR]).codigo, 0)
+    assert.ok(readFileSync(join(mae, '.gitignore')).equals(GITIGNORE_DO_KIT), 'o fechado fica byte a byte')
+  })
+  comMaeAplicar(({ mae, kitNovo }) => {
+    const velho = '.env' + CRLF + 'Projeto-01/' + CRLF
+    writeFileSync(join(mae, '.gitignore'), velho)
+    for (let i = 0; i < 2; i++) {
+      assert.equal(maePlano(kitNovo, mae).codigo, 0)
+      const r = rodar(['mae', 'aplicar', '--mae', mae, ...(i ? [] : ['--tambem', DO_MOTOR])])
+      assert.equal(r.codigo, 0, r.saida)
+    }
+    assert.equal(ler(mae, '.gitignore'), velho + '/_kit-anterior-*/' + CRLF)
+  })
+  // a linha datada que o Passo 3.1 da skill velha mandava por so cobre aquela pasta: ganha a linha do padrao;
+  // regra que ja cobre o padrao fica como esta (revisao interna da 5.91)
+  for (const [velho, esperado] of [
+    ['.env\n_kit-anterior-2026-11-01/\n', '.env\n_kit-anterior-2026-11-01/\n/_kit-anterior-*/\n'],
+    ['.env\n_kit-anterior-*\n', '.env\n_kit-anterior-*\n'],
+    // Codex final da 5.91: o * com liberacao depois nao barra a copia, e a linha antes de um ! tambem nao
+    ['*\n!*/\n!*.md\n!*.json\n!*.mjs\n', '*\n!*/\n!*.md\n!*.json\n!*.mjs\n/_kit-anterior-*/\n'],
+    ['/_kit-anterior-*/\n!*/\n', '/_kit-anterior-*/\n!*/\n/_kit-anterior-*/\n'],
+  ]) {
+    comMaeAplicar(({ mae, kitNovo }) => {
+      writeFileSync(join(mae, '.gitignore'), velho)
+      assert.equal(maePlano(kitNovo, mae).codigo, 0)
+      const r = rodar(['mae', 'aplicar', '--mae', mae, '--tambem', DO_MOTOR])
+      assert.equal(r.codigo, 0, r.saida)
+      assert.equal(ler(mae, '.gitignore'), esperado)
+    })
+  }
+})
+
+test('a copia do motor na _kit-anterior- roda o desfazer com o --mae padrao, de outra pasta', () => comMaeAplicar(({ raiz, mae, kitNovo }) => {
+  const antes = foto(mae)
+  assert.equal(maePlano(kitNovo, mae).codigo, 0)
+  const a = rodar(['mae', 'aplicar', '--mae', mae, '--tambem', DO_MOTOR])
+  const linha = a.saida.split('\n').find(l => l.startsWith('Pra voltar: node '))
+  assert.ok(linha, a.saida)
+  const motor = linha.slice('Pra voltar: node '.length).replace(/ mae desfazer$/, '')
+  assert.match(motor, /^_kit-anterior-5\.41-\d{8}-\d{6}\/atualizar-projeto\.mjs$/)
+  const d = execFileSync(process.execPath, [join(mae, motor), 'mae', 'desfazer'], { cwd: raiz, encoding: 'utf8' })
+  assert.match(d, /^Desfeito\./)
+  assert.deepEqual(foto(mae), antes)
+}))
+
+// a saida do mae de antes da 5.91 (o /atualizar-kit velho instalado no aluno chama o motor novo com ele)
+const MAE_DE_ANTES = ['Pasta-mae na versao 5.39, kit novo na 5.41.', '', 'Novo (entra no sim so): 1', '  - _ferramentas/novo.mjs', '',
+  'Mudou e ninguem mexeu (entra no sim so): 5', '  - VERSAO', '  - _ferramentas/impressoes.json', '  - _modelo/.claude/skills/a/SKILL.md', '  - _modelo/x.md', '  - docs/guia.md', '',
+  'Editado na pasta-mae (pergunta um por um): 3', '  - _modelo/.claude/skills/b/SKILL.md', '  - _modelo/y.md', '  - docs/outro.md', '',
+  'Some, saiu do kit (pergunta um por um): 2', '  - .claude/skills/velha/SKILL.md', '  - _modelo/velho.md', ''].join('\n')
+
+test('mae <kit-novo> de antes imprime igual, mais a linha do mae plano no fim, e nao grava nada', () => comMaeAplicar(({ mae, kitNovo }) => {
+  const antes = readdirSync(mae).sort()
+  const r = rodar(['mae', kitNovo, '--mae', mae])
+  assert.equal(r.codigo, 0, r.saida)
+  assert.ok(r.saida.startsWith(MAE_DE_ANTES), r.saida)
+  const resto = r.saida.slice(MAE_DE_ANTES.length).split('\n')
+  assert.deepEqual(resto.slice(1), [''], 'uma linha so a mais')
+  assert.match(resto[0], /mae plano/)
+  assert.deepEqual(readdirSync(mae).sort(), antes)
+}))
+
+test('nada que o motor grava na pasta-mae fica fora de _kit-anterior-*, e o .gitignore do kit deixa tudo fora do backup', () => comMaeAplicar(({ mae, kitNovo }) => {
+  assert.equal(spawnSync('git', ['init', '-q', mae]).status, 0)
+  const raizAntes = new Set(readdirSync(mae))
+  const novos = new Set()
+  const passos = [['plano', kitNovo, '--mae', mae], ['aplicar', '--mae', mae, '--tambem', DO_MOTOR], ['desfazer', '--mae', mae]]
+  for (const p of passos) {
+    const r = rodar(['mae', ...p])
+    assert.equal(r.codigo, 0, `${p[0]}: ${r.saida}`)
+    for (const n of readdirSync(mae)) if (!raizAntes.has(n)) novos.add(n)
+    // o que a pasta tem agora dentro das novas, inclusive o plano antes do aplicar
+    const arquivos = [...novos].filter(n => existsSync(join(mae, n))).flatMap(n => listar(join(mae, n)).map(r2 => `${n}/${r2}`))
+    if (!arquivos.length) continue
+    const ig = spawnSync('git', ['-C', mae, 'check-ignore', ...arquivos], { encoding: 'utf8' })
+    assert.deepEqual(ig.stdout.split('\n').filter(Boolean).sort(), [...arquivos].sort(), `${p[0]}: fora do backup`)
+  }
+  assert.ok(novos.size >= 3, `canario: plano, copia e seguranca do desfazer (${[...novos].join(', ')})`)
+  assert.deepEqual([...novos].filter(n => !n.startsWith('_kit-anterior-')), [])
+}))

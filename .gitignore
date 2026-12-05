@@ -35,6 +35,8 @@
 !.gitattributes
 
 # Bloqueio de proposito, por cima de tudo que foi liberado
+# copia de seguranca e plano do /atualizar-kit (o motor confere esta linha antes de aplicar)
+/_kit-anterior-*/
 .env
 .env.*
 .backup-falhou

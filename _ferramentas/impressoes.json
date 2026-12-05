@@ -1,5 +1,5 @@
 {
- "versao": "5.68",
+ "versao": "5.69",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -152,7 +152,7 @@
    "7ea7f7ebb992f2ee": "5.45",
    "abd97ab0cfb21dd4": "anterior-5.45",
    "d610e64181c7ba5b": "anterior-5.45",
-   "fb36dc29c4cb8202": "5.68"
+   "fb36dc29c4cb8202": "anterior-5.68"
   },
   ".claude/hooks/barrar-mcp.mjs": {
    "0b9f336a0412e924": "anterior-5.25",
@@ -263,8 +263,8 @@
   },
   ".claude/hooks/hora-diario.mjs": {
    "69cb682049f6d323": "5.68",
-   "8bd4b49ce034567b": "5.68",
-   "f0d315355809af59": "5.68"
+   "8bd4b49ce034567b": "anterior-5.68",
+   "f0d315355809af59": "anterior-5.68"
   },
   ".claude/hooks/lib/claude-filho.mjs": {
    "aa68ccd4178e32bf": "5.65",
@@ -666,7 +666,7 @@
    "3e7de8a47d7b1311": "3.0",
    "4372888889f34c6c": "anterior-5.42",
    "66be366c0ec0ded4": "5.42",
-   "6c8976a3163ce1a0": "5.68",
+   "6c8976a3163ce1a0": "anterior-5.68",
    "749721e4c2975f7f": "anterior-3.0",
    "7827d2b8f787da7f": "anterior-4.1",
    "a20e8da8f401f912": "5.14",
@@ -691,13 +691,13 @@
    "c89a398d3cf5ad81": "5.18",
    "d93b5119aa6e5622": "4.1",
    "e625c6d68c3c0b76": "5.40",
-   "f59f9ad3026b337c": "5.68"
+   "f59f9ad3026b337c": "anterior-5.68"
   },
   ".claude/skills/assistir-video/ver-video.mjs": {
    "051353134e5b8e3c": "4.1",
    "13507add02843971": "3.0",
    "1aca80b436696076": "anterior-5.18",
-   "4c1fd8727ae32ee3": "5.68",
+   "4c1fd8727ae32ee3": "anterior-5.68",
    "5cf7a44f37a1563c": "anterior-5.42",
    "74081d9a102988a7": "5.18",
    "8342051d185ed088": "anterior-5.18",
@@ -757,7 +757,7 @@
   },
   ".claude/skills/atualizar/SKILL.md": {
    "03694d94ed398d4b": "anterior-3.0",
-   "039edc1666dea751": "5.68",
+   "039edc1666dea751": "anterior-5.68",
    "2bdcd778ff9a2a6a": "anterior-3.0",
    "4528ce98f080867d": "anterior-4.3",
    "4a786671cd0e69bc": "5.55",
@@ -3430,6 +3430,7 @@
   },
   ".claude/skills/syncar/SKILL.md": {
    "049518da4c5c2be4": "5.48",
+   "13c5310db4b9de72": "5.69",
    "1542dc3d412b7095": "anterior-3.0",
    "17900feef39d7058": "4.1",
    "1b1d2a7362b798fb": "anterior-4.4",
@@ -3439,6 +3440,7 @@
    "53e4ee6c218f6bca": "5.7",
    "6061d6e44c7c0ffb": "4.4",
    "66b7a79ad2babf6a": "anterior-4.3",
+   "73840c11b3d55710": "5.69",
    "7850ced48d6e21f3": "anterior-5.48",
    "86f40936e95bbd71": "anterior-5.41",
    "9071ff69bcaed336": "anterior-4.3",
@@ -3750,10 +3752,10 @@
    "d091c77a6f3ac7e2": "5.66",
    "d14f42184890533a": "4.3",
    "d53f8c73eb1d4bf0": "3.4",
-   "d8fe874ddefc5274": "5.68",
+   "d8fe874ddefc5274": "anterior-5.68",
    "da917fda89f9abbb": "anterior-5.11",
    "e1de1ad21ed4f5d9": "anterior-4.3",
-   "e209d3301cd1355e": "5.68",
+   "e209d3301cd1355e": "anterior-5.68",
    "ea5a25380f7e2c6b": "anterior-4.4",
    "f244bd12e8c2b4d7": "5.41",
    "f65d35b7669275a0": "5.60",
@@ -3913,6 +3915,7 @@
    "e959e250e2adaf5e": "5.9",
    "e9a851874daaa3f5": "5.10",
    "f05f9206f0a04291": "3.5",
+   "f11cc315e0c882bb": "5.69",
    "f386e848807e3017": "5.7",
    "f96e37bc398ac8f5": "5.48",
    "fa385b945950f7ad": "5.54"
@@ -4077,6 +4080,7 @@
    "2785826efeabb2cb": "4.4",
    "42d2f82cc5188c94": "4.5",
    "4cf4b1e81c65532b": "5.25",
+   "685f324a6da8a845": "5.69",
    "7b1c58a5e7a1b2dd": "5.7",
    "9e8f4a28d2c09437": "5.48",
    "b4f4899d262b2d67": "3.0",
@@ -4140,6 +4144,7 @@
    "0978b98a6ff71504": "5.18",
    "0b9ea9094291f3fb": "5.61",
    "108c0dc6e8735e0f": "5.1",
+   "14edf656cf959205": "5.69",
    "202abfa0c80cd598": "5.29",
    "215f486290f01770": "5.42",
    "24f51a405b1b8b64": "5.25",
@@ -4233,6 +4238,7 @@
    "1815b1ee45d7d760": "5.48",
    "1b1eb2d4cd094539": "5.47",
    "1ea71dce8ed0c984": "5.20",
+   "20050504e747358e": "5.69",
    "245f6e67cffaa862": "5.39",
    "2633b735e2a5a87c": "5.10",
    "2b7f86ff4a37ec15": "5.11",
@@ -4324,7 +4330,8 @@
    "a5d757e0675a6e7b": "4.5",
    "abbfa2bb3c6ed6ad": "5.28",
    "c93ef0aa62275279": "5.43",
-   "d60b19b33fdef532": "5.41"
+   "d60b19b33fdef532": "5.41",
+   "da6aeb2385a2f3f3": "5.69"
   },
   "_ferramentas/atualizar-projeto.test.mjs": {
    "23f3ff6868dfd6a9": "5.56",
@@ -4338,6 +4345,7 @@
    "75230ec0c3531d6d": "4.1",
    "832d890ec58b7c3d": "5.42",
    "8cd0cbd14d4fd3ba": "3.5",
+   "b46b039ae84cc34e": "5.69",
    "c948fc9c3c5504d6": "5.49",
    "e807d62a83c22897": "5.7",
    "f7ecdb6ce2f2d01f": "5.28"

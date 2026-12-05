@@ -10,7 +10,10 @@
 //   node atualizar-projeto.mjs desfazer <projeto> [--backup <antes-...>]
 //   node atualizar-projeto.mjs settings <projeto> [--kit <kit>] [--gravar]
 //   node atualizar-projeto.mjs pendentes <projeto> [--kit <kit>] [--id <id-da-mudanca>]
-//   node atualizar-projeto.mjs mae <kit-novo> [--mae <pasta>]
+//   node atualizar-projeto.mjs mae <kit-novo> [--mae <pasta>]   (so compara, como antes da 5.91)
+//   node atualizar-projeto.mjs mae plano <kit-novo> [--mae <pasta>]
+//   node atualizar-projeto.mjs mae aplicar [--mae <pasta>] [--tambem a,b] [--sem-motor]
+//   node atualizar-projeto.mjs mae desfazer [--mae <pasta>] [--backup <_kit-anterior-...>]
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, copyFileSync, rmSync, rmdirSync, renameSync, realpathSync } from 'node:fs'
 import { join, dirname, resolve, relative, sep } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -363,10 +366,11 @@ export function garantirGitignore(projeto) {
 // a ordem por data bater com a ordem alfabetica e nunca colidir entre chamadas.
 // Nome de copia livre: duas rodadas no mesmo segundo nunca colidem. Avanca um segundo
 // no carimbo (e nao um sufixo), pra ordem por data do desfazer continuar valendo.
-function nomeLivre(projeto, prefixo, agora) {
+// 5.91 (D5): dir e a pasta onde a copia mora (a .sabinos do projeto ou a raiz da pasta-mae)
+function nomeLivre(dir, prefixo, agora) {
   for (let s = 0; ; s++) {
     const nome = `${prefixo}-${carimboDe(new Date(agora.getTime() + s * 1000))}`
-    if (!existsSync(join(projeto, '.sabinos', nome))) return nome
+    if (!existsSync(join(dir, nome))) return nome
   }
 }
 
@@ -397,7 +401,7 @@ export function aplicarPlano({ kit, projeto, plano, tambem = [], registro = fals
   // copia antes-, senao o desfazer acharia ali a copia do dia da instalacao e voltaria o projeto
   // a ela. Sem o --registro, projeto antigo sem recibo ganha copia: a conversa ainda mexe nos mistos
   const soRegistro = registro && !copiar.length && !remover.length && !existsSync(join(projeto, RECIBO))
-  const backup = soRegistro ? null : nomeLivre(projeto, `antes-${plano.versaoKit}`, agora)
+  const backup = soRegistro ? null : nomeLivre(join(projeto, '.sabinos'), `antes-${plano.versaoKit}`, agora)
   if (backup) {
     const pasta = join(projeto, '.sabinos', backup)
     mkdirSync(pasta, { recursive: true })
@@ -442,8 +446,11 @@ export function aplicarPlano({ kit, projeto, plano, tambem = [], registro = fals
   return { backup, copiados: copiar.map(i => i.caminho), removidos: remover.map(i => i.caminho) }
 }
 
-export function desfazer({ projeto, backup, agora = new Date() }) {
-  const pasta = join(projeto, '.sabinos', backup)
+// 5.91 (D5): o mesmo desfazer serve a pasta-mae, com a pasta das copias e os prefixos por parametro.
+// desfeito + o nome sem o prefixo "tira" e o nome que a copia usada ganha
+export const PREFIXOS_PROJETO = { seguranca: 'antes-desfazer', desfeito: 'desfeito-', tira: '' }
+export function desfazer({ projeto, backup, agora = new Date(), dir = join(projeto, '.sabinos'), prefixos = PREFIXOS_PROJETO }) {
+  const pasta = join(dir, backup)
   if (!existsSync(pasta)) throw new Error(`copia de seguranca nao encontrada: ${backup}`)
   const apagados = lerJson(join(pasta, 'adicionados.json'), [])
   const restaurados = listar(join(pasta, 'arquivos'))
@@ -451,8 +458,8 @@ export function desfazer({ projeto, backup, agora = new Date() }) {
   // antes de mexer, guarda o que esta ai agora no mesmo formato de backup, pra
   // este desfazer tambem poder ser desfeito (por exemplo, um misto editado depois
   // do aplicar seria perdido na restauracao abaixo se nao fosse salvo aqui antes)
-  const seguranca = nomeLivre(projeto, 'antes-desfazer', agora)
-  const pastaSeguranca = join(projeto, '.sabinos', seguranca)
+  const seguranca = nomeLivre(dir, prefixos.seguranca, agora)
+  const pastaSeguranca = join(dir, seguranca)
   mkdirSync(pastaSeguranca, { recursive: true })
   for (const rel of [...new Set([...apagados, ...restaurados])]) {
     const origem = join(projeto, rel)
@@ -476,8 +483,18 @@ export function desfazer({ projeto, backup, agora = new Date() }) {
   // o nome antigo sai da lista de candidatos do "desfazer" seguinte, sem apagar nada.
   // Se o rename falhar, a restauracao ja esta feita: avisa em vez de estourar.
   let renomeado = true
-  try { renameSync(pasta, join(projeto, '.sabinos', `desfeito-${backup}`)) } catch { renomeado = false }
+  const resto = backup.startsWith(prefixos.tira) ? backup.slice(prefixos.tira.length) : backup
+  try { renameSync(pasta, join(dir, prefixos.desfeito + resto)) } catch { renomeado = false }
   return { restaurados, apagados, seguranca, renomeado }
+}
+
+// pela data no nome, nunca pela ordem alfabetica: "antes-3.10-..." vem antes de "antes-3.9-..." em
+// texto, mas e o mais novo. Devolve a mais nova e as outras, da mais nova pra mais velha
+export function escolherCopia(dir, ehCandidata) {
+  const carimboDoNome = n => n.match(/(\d{8}-\d{6})$/)?.[1] ?? ''
+  const lista = (existsSync(dir) ? readdirSync(dir).filter(ehCandidata) : [])
+    .sort((x, y) => carimboDoNome(x).localeCompare(carimboDoNome(y)))
+  return { backup: lista.at(-1), outras: lista.slice(0, -1).reverse() }
 }
 
 // 5.60 (bloco 3): o /atualizar-sabinos le so o que falta decidir, nunca o mudancas.md inteiro.
@@ -559,10 +576,112 @@ const TITULOS_DA_MAE = {
   sumiu: 'Some, saiu do kit (pergunta um por um)',
 }
 
+function listagemDaMae({ kitNovo, mae, grupos }) {
+  const versao = k => (existsSync(join(k, 'VERSAO')) ? readFileSync(join(k, 'VERSAO'), 'utf8').trim() : 'desconhecida')
+  const l = [`Pasta-mae na versao ${versao(mae)}, kit novo na ${versao(kitNovo)}.`]
+  for (const [g, titulo] of Object.entries(TITULOS_DA_MAE)) {
+    l.push('', `${titulo}: ${grupos[g].length}`)
+    for (const rel of grupos[g]) l.push(`  - ${rel}`)
+  }
+  return l.join('\n')
+}
+
+// 5.91 (bloco A, D1 a D5): a pasta-mae no mesmo trilho do projeto. Tudo que o motor grava ali mora em pasta
+// _kit-anterior-*, que o .gitignore fechado da pasta-mae e o backup-pasta-mae.mjs ja deixam fora pelo nome
+const MAE_PLANO = join('_kit-anterior-plano', 'plano.json')
+// entra inteiro ou nao entra: o _modelo/ e o que o /setup e o /novo-projeto copiam, e o motor mora no _ferramentas/
+export const BLOCO_DO_MOTOR = ['_modelo/', '_ferramentas/', 'VERSAO', '.claude/skills/setup/', '.claude/skills/novo-projeto/']
+const doMotor = rel => BLOCO_DO_MOTOR.some(p => (p.endsWith('/') ? rel.startsWith(p) : rel === p))
+// a conversa mexe neles depois do motor: entram sempre na copia
+export const MISTOS_DA_MAE = ['.gitignore', '.claude/settings.json', 'RESPONDA-AQUI.txt']
+// so a copia do aplicar e candidata; a copia manual de antes da 5.91 (_kit-anterior-<AAAA-MM-DD>/) fica fora
+const RE_COPIA_MAE = /^_kit-anterior-\d+(?:\.\d+)*-\d{8}-\d{6}$/
+export const ehCopiaDaMae = mae => n => RE_COPIA_MAE.test(n) && existsSync(join(mae, n, 'adicionados.json'))
+export const PREFIXOS_MAE = { seguranca: '_kit-anterior-desfazer', desfeito: '_kit-anterior-desfeito-', tira: '_kit-anterior-' }
+
+function hashOuNada(p) {
+  return existsSync(p) ? hashArquivo(readFileSync(p)) : null
+}
+
+// o plano guarda os grupos e, por caminho, o hash na pasta-mae e no kit novo: editado de novo sem mudar
+// de grupo e arquivo do kit novo trocado tambem deixam o plano velho (Codex comum do plano)
+export function planoDaMae({ kitNovo, mae }) {
+  const grupos = compararMae({ kitNovo, mae })
+  const hashes = {}
+  for (const rel of Object.values(grupos).flat().sort()) hashes[rel] = { mae: hashOuNada(join(mae, rel)), kit: hashOuNada(join(kitNovo, rel)) }
+  const versaoKit = readFileSync(join(kitNovo, 'VERSAO'), 'utf8').trim()
+  return { kitNovo, versaoKit, grupos, hashes }
+}
+
+// sem a linha do _kit-anterior-* depois de toda liberacao (!), o .gitignore ganha a linha no fim, no final de
+// linha que o arquivo ja usa. O * sozinho nao conta: um !*/ depois dele traz a copia de volta (Codex final da
+// 5.91), e o .gitignore do kit ja traz a linha no bloqueio. A linha datada da skill velha so barra aquela pasta
+function garantirGitignoreDaMae(mae) {
+  const p = join(mae, '.gitignore')
+  const atual = existsSync(p) ? readFileSync(p, 'utf8') : ''
+  const linhas = atual.split(/\r?\n/).map(l => l.trim())
+  const ultima = linhas.map(l => /^\/?_kit-anterior-\*\/?$/.test(l)).lastIndexOf(true)
+  if (ultima >= 0 && !linhas.slice(ultima + 1).some(l => l.startsWith('!'))) return
+  const fim = atual.includes('\r\n') ? '\r\n' : '\n'
+  writeFileSync(p, (atual && !atual.endsWith('\n') ? atual + fim : atual) + '/_kit-anterior-*/' + fim)
+}
+
+export function aplicarNaMae({ mae, tambem = [], semMotor = false, motor, agora = new Date() }) {
+  const plano = lerJson(join(mae, MAE_PLANO), null)
+  if (!plano) throw new Error('rode "mae plano <kit-novo>" antes de "mae aplicar"')
+  const kitNovo = plano.kitNovo
+  if (!existsSync(join(kitNovo, 'VERSAO'))) throw recusa('plano-velho', `o kit novo do plano sumiu do disco (${kitNovo}); rode "mae plano" de novo`)
+  const atual = planoDaMae({ kitNovo, mae })
+  if (JSON.stringify([atual.grupos, atual.hashes]) !== JSON.stringify([plano.grupos, plano.hashes]))
+    throw recusa('plano-velho', 'a pasta-mae ou o kit novo mudou depois do plano; rode "mae plano" de novo')
+  const { grupos } = plano
+  for (const c of tambem) {
+    if (!grupos.editado.includes(c) && !grupos.sumiu.includes(c)) throw recusa('aprovar-fora-do-plano', `fora do plano pra aprovar (so o editado e o que some): ${c}`)
+  }
+  if (semMotor) {
+    const dentro = tambem.filter(doMotor)
+    if (dentro.length) throw recusa('motor-pela-metade', `--sem-motor com item do bloco do motor no --tambem: ${dentro.join(', ')}`)
+  } else {
+    const faltam = [...grupos.editado, ...grupos.sumiu].filter(doMotor).filter(r => !tambem.includes(r))
+    if (faltam.length) throw recusa('motor-pela-metade', `item do bloco do motor sem aprovacao: ${faltam.join(', ')}; aprovar todos no --tambem ou usar --sem-motor`)
+  }
+  const entra = rel => !semMotor || !doMotor(rel)
+  const copiar = [...grupos.novo, ...grupos['mudou-sem-mexer']].filter(entra).concat(grupos.editado.filter(r => tambem.includes(r)))
+  const remover = grupos.sumiu.filter(r => tambem.includes(r))
+
+  // antes da copia de proposito: o desfazer devolve o .gitignore com a linha, porque a copia desfeita e a
+  // _kit-anterior-desfazer-* ficam no disco e sem a linha iriam pro GitHub no add -A do auto-sync
+  garantirGitignoreDaMae(mae)
+  const backup = nomeLivre(mae, `_kit-anterior-${plano.versaoKit}`, agora)
+  const pasta = join(mae, backup)
+  mkdirSync(pasta, { recursive: true })
+  for (const rel of [...copiar, ...remover, ...MISTOS_DA_MAE]) {
+    if (!existsSync(join(mae, rel))) continue
+    mkdirSync(dirname(join(pasta, 'arquivos', rel)), { recursive: true })
+    copyFileSync(join(mae, rel), join(pasta, 'arquivos', rel))
+  }
+  // misto que nao existia e que a conversa cria depois do motor (settings.json, RESPONDA-AQUI.txt) sai no
+  // desfazer; o .gitignore ja existe aqui (o garantirGitignoreDaMae roda antes), entao nunca entra (Codex comum do bloco A)
+  writeFileSync(join(pasta, 'adicionados.json'), JSON.stringify([...copiar, ...MISTOS_DA_MAE].filter(rel => !existsSync(join(mae, rel))), null, 2) + '\n')
+  // o desfazer roda pela copia do motor, mesmo com o bloco do motor recusado ou o kit baixado apagado
+  copyFileSync(motor, join(pasta, 'atualizar-projeto.mjs'))
+
+  for (const rel of copiar) {
+    mkdirSync(dirname(join(mae, rel)), { recursive: true })
+    copyFileSync(join(kitNovo, rel), join(mae, rel))
+  }
+  for (const rel of remover) {
+    rmSync(join(mae, rel))
+    limparVazias(mae, rel)
+  }
+  rmSync(dirname(join(mae, MAE_PLANO)), { recursive: true, force: true })
+  return { backup, copiados: copiar, removidos: remover }
+}
+
 // So as opcoes que o motor conhece, sempre com valor. Opcao digitada errada (--tambme)
 // para com erro: em silencio ela engolia o valor e nada era aprovado.
 const OPCOES = ['kit', 'componentes', 'tambem', 'backup', 'mae', 'id']
-const BANDEIRAS = ['registro', 'gravar']
+const BANDEIRAS = ['registro', 'gravar', 'sem-motor']
 function lerArgs(argv) {
   const o = { _: [] }
   for (let i = 0; i < argv.length; i++) {
@@ -579,21 +698,56 @@ function lerArgs(argv) {
 function principal(argv) {
   const a = lerArgs(argv)
   const [cmd, alvo] = a._
-  if (!cmd || !alvo) throw new Error('uso: plano|aplicar|conferir|registrar|desfazer|settings|pendentes <projeto> ... ou mae <kit-novo> [--mae <pasta>]')
+  if (!cmd || !alvo) throw new Error('uso: plano|aplicar|conferir|registrar|desfazer|settings|pendentes <projeto> ... ou mae plano|aplicar|desfazer|<kit-novo> [--mae <pasta>] ...')
   if (cmd === 'mae') {
-    const kitNovo = resolve(alvo)
+    // a mae padrao e a pasta de cima do motor: vale pro _ferramentas/ e pra copia dentro da _kit-anterior-*
     const mae = resolve(a.mae ?? join(dirname(fileURLToPath(import.meta.url)), '..'))
-    for (const k of [kitNovo, mae])
+    const ehKit = k => {
       if (!existsSync(join(k, '_modelo', 'AGENTS.md')) || !existsSync(join(k, '.claude', 'skills', 'setup', 'SKILL.md')))
         throw recusa('fora-do-kit', `nao parece um kit SabinOS (sem _modelo/AGENTS.md e .claude/skills/setup/SKILL.md): ${k}`)
-    const versao = k => (existsSync(join(k, 'VERSAO')) ? readFileSync(join(k, 'VERSAO'), 'utf8').trim() : 'desconhecida')
-    const grupos = compararMae({ kitNovo, mae })
-    const l = [`Pasta-mae na versao ${versao(mae)}, kit novo na ${versao(kitNovo)}.`]
-    for (const [g, titulo] of Object.entries(TITULOS_DA_MAE)) {
-      l.push('', `${titulo}: ${grupos[g].length}`)
-      for (const rel of grupos[g]) l.push(`  - ${rel}`)
     }
-    console.log(l.join('\n'))
+    if (alvo === 'aplicar') {
+      ehKit(mae)
+      const r = aplicarNaMae({ mae, tambem: a.tambem ? a.tambem.split(',') : [], semMotor: a['sem-motor'] === true, motor: fileURLToPath(import.meta.url) })
+      console.log(`Aplicado. Copiados: ${r.copiados.length}. Removidos: ${r.removidos.length}.`)
+      console.log(`Copia de seguranca: ${r.backup}`)
+      console.log(`Pra voltar: node ${r.backup}/atualizar-projeto.mjs mae desfazer`)
+      return
+    }
+    if (alvo === 'desfazer') {
+      const { backup: maisNova, outras } = escolherCopia(mae, ehCopiaDaMae(mae))
+      const backup = a.backup ?? maisNova
+      if (!backup) throw new Error('nenhuma copia de atualizacao da pasta-mae (_kit-anterior-<versao>-<data>/); pra voltar um desfazer, use --backup _kit-anterior-desfazer-...')
+      if (!a.backup && outras.length) console.log(`Usando a mais nova (${backup}). Outras: ${outras.join(', ')}`)
+      // o motor vai junto pra o desfazer deste desfazer rodar mesmo com o _ferramentas/ de antes. Lido antes,
+      // porque rodando pela copia da _kit-anterior-*, a pasta dele muda de nome no desfazer
+      const motor = readFileSync(fileURLToPath(import.meta.url))
+      const r = desfazer({ projeto: mae, backup, dir: mae, prefixos: PREFIXOS_MAE })
+      writeFileSync(join(mae, r.seguranca, 'atualizar-projeto.mjs'), motor)
+      console.log(`Desfeito. Voltaram: ${r.restaurados.length}. Sairam: ${r.apagados.length}.`)
+      console.log(`Copia de seguranca: ${r.seguranca}`)
+      console.log(`Pra voltar este desfazer: node ${r.seguranca}/atualizar-projeto.mjs mae desfazer --backup ${r.seguranca}`)
+      if (!r.renomeado) console.log(`Restauracao feita, mas nao consegui renomear ${backup}; apague ou renomeie a mao.`)
+      return
+    }
+    // kit chamado plano, aplicar ou desfazer nao existe: e sempre pasta temporaria (D1)
+    const plano = alvo === 'plano'
+    if (plano && !a._[2]) throw new Error('uso: mae plano <kit-novo> [--mae <pasta>]')
+    const kitNovo = resolve(plano ? a._[2] : alvo)
+    for (const k of [kitNovo, mae]) ehKit(k)
+    if (!plano) {
+      console.log(listagemDaMae({ kitNovo, mae, grupos: compararMae({ kitNovo, mae }) }))
+      console.log(`Pra aplicar com copia de seguranca e volta por comando: node "${fileURLToPath(import.meta.url)}" mae plano "${kitNovo}" --mae "${mae}"`)
+      return
+    }
+    const p = planoDaMae({ kitNovo, mae })
+    mkdirSync(dirname(join(mae, MAE_PLANO)), { recursive: true })
+    writeFileSync(join(mae, MAE_PLANO), JSON.stringify(p, null, 2) + '\n')
+    console.log(listagemDaMae({ kitNovo, mae, grupos: p.grupos }))
+    const doBloco = [...p.grupos.editado, ...p.grupos.sumiu].filter(doMotor)
+    console.log('')
+    console.log(doBloco.length ? `Bloco do motor: ${doBloco.join(', ')} (aprovar todos no --tambem, ou --sem-motor deixa o bloco inteiro de fora)` : 'Bloco do motor: nada editado nem saindo; entra com o sim so')
+    console.log(`Plano gravado em ${MAE_PLANO.split(sep).join('/')}. Depois do sim: mae aplicar --mae <pasta> [--tambem a,b] [--sem-motor]`)
     return
   }
   const projeto = resolve(alvo)
@@ -638,16 +792,11 @@ function principal(argv) {
     registrarMudanca({ projeto, id: a._[2], estado: a._[3] })
     console.log(`Registrado: ${a._[2]} ${a._[3]}`)
   } else if (cmd === 'desfazer') {
-    const dir = join(projeto, '.sabinos')
-    // pela data no nome, nunca pela ordem alfabetica: "antes-3.10-..." vem antes
-    // de "antes-3.9-..." em texto, mas e o mais novo. desfeito-* fica de fora, e
-    // antes-desfazer-* tambem: desfazer a volta reaplicaria a atualizacao, so com --backup.
-    const carimboDoNome = n => n.match(/(\d{8}-\d{6})$/)?.[1] ?? ''
-    const candidatos = existsSync(dir) ? readdirSync(dir).filter(n => n.startsWith('antes-') && !n.startsWith('antes-desfazer-')) : []
-    const lista = candidatos.sort((x, y) => carimboDoNome(x).localeCompare(carimboDoNome(y)))
-    const backup = a.backup ?? lista.at(-1)
+    // desfeito-* fica de fora, e antes-desfazer-* tambem: desfazer a volta reaplicaria a atualizacao, so com --backup.
+    const { backup: maisNova, outras } = escolherCopia(join(projeto, '.sabinos'), n => n.startsWith('antes-') && !n.startsWith('antes-desfazer-'))
+    const backup = a.backup ?? maisNova
     if (!backup) throw new Error('nenhuma copia de seguranca de atualizacao em .sabinos/ (pra voltar um desfazer, use --backup antes-desfazer-...)')
-    if (!a.backup && lista.length > 1) console.log(`Usando a mais nova (${backup}). Outras: ${lista.slice(0, -1).reverse().join(', ')}`)
+    if (!a.backup && outras.length) console.log(`Usando a mais nova (${backup}). Outras: ${outras.join(', ')}`)
     const r = desfazer({ projeto, backup })
     console.log(`Desfeito. Voltaram: ${r.restaurados.length}. Sairam: ${r.apagados.length}.`)
     console.log(`Copia de seguranca: .sabinos/${r.seguranca}`)
