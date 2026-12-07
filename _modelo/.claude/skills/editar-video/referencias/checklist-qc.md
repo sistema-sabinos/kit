@@ -1,5 +1,7 @@
 # Checklist de qualidade, antes de mandar e antes de publicar
 
+**Sumário:** Promessa e regras (trava a publicação); Gancho (primeiros 3 segundos); Clareza; Ritmo; Visual; Legenda e texto na tela; Áudio; História; Valor e compartilhamento; Técnico (antes de exportar); A pergunta final.
+
 QC quer dizer "controle de qualidade". Roda em duas passadas: uma no roteiro,
 antes de gravar e editar, e outra no vídeo final, antes de publicar. Os itens
 marcados como "por script" o sistema confere sozinho. Os outros são perguntas

@@ -108,6 +108,14 @@ const semHookHora = lista => lista
   .map(b => (citaHora(b) ? { ...b, hooks: b.hooks.filter(h => !ehHookHora(h)) } : b))
   .filter(b => !Array.isArray(b.hooks) || b.hooks.length > 0)
 
+// 5.92 (E): a trava do heredoc com barra invertida, bloco proprio no PreToolUse do Bash, pela mesma regra do nome do script
+const RE_HOOK_HEREDOC = /^\s*node(?:\.exe)?(?:\s+--?[\w-]+(?:=\S*)?)*\s+(?:"(?:[^"]*[\\/])?heredoc-barra\.mjs"|(?:\S*[\\/])?heredoc-barra\.mjs)\s*$/i
+const ehHookHeredoc = h => typeof h?.command === 'string' && RE_HOOK_HEREDOC.test(h.command)
+const citaHeredoc = b => (b?.hooks || []).some(ehHookHeredoc)
+const semHookHeredoc = lista => lista
+  .map(b => (citaHeredoc(b) ? { ...b, hooks: b.hooks.filter(h => !ehHookHeredoc(h)) } : b))
+  .filter(b => !Array.isArray(b.hooks) || b.hooks.length > 0)
+
 // 5.49 (bloco B, 2026-11-03, blocos 1, 2 e 11): o que o kit ja pos no settings e tirou. O deny de
 // leitura do .env, das pastas de chave e de sessao e do perfil do Chrome (as formas ./ do _modelo, as **/
 // da pasta-mae e o Read(./.env.*) de antes da 5.28), o deny do run_code_unsafe, o ask velho do .env e o
@@ -205,6 +213,17 @@ export function mesclarSettings(daPessoa, doKit) {
     if (chamadas !== 1 || !daLista.some(b => JSON.stringify(b) === JSON.stringify(blocoHora))) {
       settings.hooks.PreToolUse = semHookHora(daLista).concat(structuredClone(blocoHora))
       faltava.push('trava da hora do diario (hora-diario)')
+    }
+  }
+  // 5.92 (E): fica so o bloco da trava do heredoc igual ao do kit, uma chamada so; fora isso, toda chamada sai e o do kit entra
+  const blocoHeredoc = (doKit?.hooks?.PreToolUse ?? []).find(citaHeredoc)
+  if (blocoHeredoc) {
+    settings.hooks ??= {}
+    const daLista = settings.hooks.PreToolUse ?? []
+    const chamadas = daLista.flatMap(b => b?.hooks || []).filter(ehHookHeredoc).length
+    if (chamadas !== 1 || !daLista.some(b => JSON.stringify(b) === JSON.stringify(blocoHeredoc))) {
+      settings.hooks.PreToolUse = semHookHeredoc(daLista).concat(structuredClone(blocoHeredoc))
+      faltava.push('trava do heredoc com barra invertida (heredoc-barra)')
     }
   }
   // a chamada do barrar-mcp sai do bloco SessionStart; o resto do bloco (outro hook da pessoa) fica
@@ -811,6 +830,7 @@ function principal(argv) {
       travaDoMcp: (s.hooks?.PreToolUse ?? []).some(citaMcp), travaDaEdicao: (s.hooks?.PreToolUse ?? []).some(citaEdicao), anotacaoDoNavegador: (s.hooks?.SessionStart ?? []).some(citaMcp),
       avisoDeFechamento: Object.keys(EVENTOS_DO_AVISO).every(ev => (s.hooks?.[ev] ?? []).some(citaAviso)),
       travaDaHora: (s.hooks?.PreToolUse ?? []).some(citaHora),
+      travaDoHeredoc: (s.hooks?.PreToolUse ?? []).some(citaHeredoc),
     })
     console.log(`antes: ${listas(daPessoa)}`)
     console.log(`depois: ${listas(settings)}`)
@@ -834,6 +854,8 @@ function principal(argv) {
       }
       // 5.90 (C): a trava da hora sem o script daria erro de hook em toda edicao
       if ((settings.hooks?.PreToolUse ?? []).some(citaHora) && !existsSync(join(projeto, '.claude', 'hooks', 'hora-diario.mjs'))) throw recusa('settings-sem-trava', 'falta o .claude/hooks/hora-diario.mjs no projeto: rodar o aplicar antes')
+      // 5.92 (E): a trava do heredoc sem o script daria erro de hook em todo comando
+      if ((settings.hooks?.PreToolUse ?? []).some(citaHeredoc) && !existsSync(join(projeto, '.claude', 'hooks', 'heredoc-barra.mjs'))) throw recusa('settings-sem-trava', 'falta o .claude/hooks/heredoc-barra.mjs no projeto: rodar o aplicar antes')
       const texto = JSON.stringify(settings, null, 2) + '\n'
       JSON.parse(texto)
       writeFileSync(arqProjeto, texto)

@@ -51,7 +51,7 @@ Aconteceu X, escreve em Y. Diário, `licoes.md`, decisão e fato do negócio vã
 - visual ou jeito de falar com o cliente → a marca
 - regra desta pasta → este `AGENTS.md`
 - trabalho de projeto → a pasta dele
-- cliente, encomenda grande ou campanha que vai durar → pasta própria, pela rota leve de `../.claude/skills/novo-projeto/SKILL.md`
+- cliente, encomenda grande ou campanha que vai durar → pasta própria, pela rota leve de `../.claude/skills/novo-projeto/referencias/rota-leve.md`
 - material bruto → a pasta do projeto, destilado no `contexto.md` dela com data e caminho da fonte
 - trivial → não salva
 - não coube → pergunta, nunca inventa gaveta

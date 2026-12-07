@@ -1,22 +1,12 @@
 ---
 name: conselho
 description: >
-  Reúne o Conselho, dentro de um projeto ou, na pasta-mãe, entre os projetos, com
-  a mesa que o assunto pede: a de organização (Fluxo, Ferramentas e dados, Dono e
-  tempo) lê como as áreas e os processos se ligam; a técnica (Arquiteto de IA,
-  Engenheiro de IA generativa, Engenheiro de ML e Cientista de dados) lê como as
-  skills, as rotinas, o uso da IA e os números estão montados; a mista junta as
-  duas. O Ponto de Falha fala por último em toda mesa. Devolvem o que está
-  quebrado, sobrando, caro ou dependendo de uma pessoa só. O que é seguro a
-  conversa já arruma, guardando uma cópia antes e contando o que mudou; o resto
-  vira pergunta. Gasta umas 6 conversas normais na mesa de organização (a
-  técnica e a mista dizem o custo no aviso), então só roda com o sim, depois do
-  aviso. Rodar quando a pessoa chamar /conselho ou disser "chama o conselho",
-  "reunião do conselho", "como meus projetos se ligam" ou "revisão técnica das
-  minhas skills e automações". Pedido de
-  conselho ou opinião ("me dá um conselho", "o que você acha") fica na conversa
-  normal; conselheiro de uma pessoa famosa é a /clonar-especialista; decisão de
-  gastar, contratar ou assinar é a /diretoria.
+  Reúne o Conselho do projeto ou da pasta-mãe e aponta o que está quebrado ou caro. Gasta
+  umas 6 conversas normais ou mais, só com o sim. Rodar quando a pessoa chamar /conselho
+  ou disser "chama o conselho", "reunião do conselho", "como meus projetos se ligam" ou
+  "revisão técnica das minhas skills". Pedido de conselho ou opinião ("me dá um conselho",
+  "o que você acha") fica na conversa normal; conselheiro de uma pessoa famosa é a
+  /clonar-especialista; decisão de gastar, contratar ou assinar é a /diretoria.
 ---
 
 # /conselho, a reunião de organização e a técnica

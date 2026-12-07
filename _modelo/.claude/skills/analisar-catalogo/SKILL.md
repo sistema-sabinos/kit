@@ -1,13 +1,11 @@
 ---
 name: analisar-catalogo
 description: >
-  Lê o catálogo de um fornecedor (PDF, planilha, site ou API) e gera a tabela
-  estruturada dos produtos disponíveis, classificando cada um como OK, CUIDADO (regra
-  específica obrigatória) ou BLOQUEADO (fora, com motivo). É a etapa 1 da esteira do
-  Mercado Livre e alimenta a pesquisa de mercado. Use quando o usuário chamar
-  /analisar-catalogo, disser "analisa o catálogo do [fornecedor]", "chegou catálogo
-  novo", "atualiza a lista de produtos", ou colocar um arquivo novo em
-  fornecedores/<fornecedor>/catalogos/.
+  Lê o catálogo de um fornecedor (PDF, planilha, site ou API) e gera a tabela dos
+  produtos, cada um marcado OK, CUIDADO ou BLOQUEADO. Use quando o usuário disser
+  "analisa o catálogo do [fornecedor]", "chegou catálogo novo",
+  "atualiza a lista de produtos", ou colocar um arquivo novo em
+  fornecedores/[fornecedor]/catalogos/.
 ---
 
 # /analisar-catalogo, do catálogo bruto à tabela classificada

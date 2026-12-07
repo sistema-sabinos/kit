@@ -1,5 +1,7 @@
 # Inserções: a imagem por cima da fala
 
+**Sumário:** Onde entra; Onde não entra; Quanto; De onde vem, nesta ordem; Clipe com o som original; O plano de inserções.
+
 Leia este arquivo só no passo 4A do `/editar-video`, antes de escrever o
 `edicao.json`. Ele diz onde entra imagem por cima da pessoa (print, foto,
 clipe), de onde ela vem e como vira `segmentos`. Inserção é a prova do que a

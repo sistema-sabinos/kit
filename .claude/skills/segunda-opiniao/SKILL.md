@@ -1,14 +1,11 @@
 ---
 name: segunda-opiniao
 description: >
-  Passa a proposta por um revisor que não viu a conversa, com ordem de derrubar:
-  contradição, furo, suposição sem prova e o que quebra na prática. Cada achado se
-  confere nos arquivos; o que se sustenta se corrige antes de mostrar. Use antes de
-  pedir o ok de algo de risco alto (não tem volta ou gasta dinheiro fora da
-  permissão); uma vez quando nasce permissão nova no
-  `_contexto/autonomia.md`; quando a skill da tarefa mandar; e quando o usuário
-  chamar /segunda-opiniao ou disser "revisa isso", "se autorrevisa", "se
-  autoverifica", "tem furo nisso?", "pede uma segunda opinião".
+  Passa a proposta por um revisor que não viu a conversa, atrás de contradição, furo e
+  suposição sem prova. Use antes de pedir o ok de algo de risco alto (não tem volta ou
+  gasta dinheiro fora da permissão), uma vez quando nasce permissão nova no
+  `_contexto/autonomia.md`, quando a skill da tarefa mandar, e quando o usuário disser
+  "revisa isso", "tem furo nisso?", "pede uma segunda opinião".
 ---
 
 # /segunda-opiniao, um olhar de fora antes do ok

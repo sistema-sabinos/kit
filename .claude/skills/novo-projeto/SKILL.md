@@ -1,12 +1,10 @@
 ---
 name: novo-projeto
 description: >
-  Adiciona um projeto novo dentro do SabinOS já configurado, reaproveitando a
-  identidade global da pessoa e criando a pasta por cópia seletiva do
-  `_modelo/`. Use quando o usuário chamar /novo-projeto, disser "adicionar
-  projeto", "quero outro projeto", "novo cliente grande que merece pasta
-  própria", ou "vou começar um projeto novo" com o SabinOS já tendo pelo
-  menos um projeto criado.
+  Adiciona um projeto novo ao SabinOS já configurado, aproveitando a identidade que já
+  existe. Use quando o usuário disser "adicionar projeto", "quero outro projeto",
+  "novo cliente grande que merece pasta própria" ou "vou começar um projeto novo", com
+  pelo menos um projeto já criado.
 ---
 
 # /novo-projeto, adicionar projeto
@@ -38,7 +36,7 @@ Toda pergunta feita ao usuário sai em 4 partes:
 ## Passo 0, se situar
 
 Antes de tudo, conferir os programas em silêncio, igual ao `/setup`: rodar a
-conferência de `.claude/skills/setup/SKILL.md` (seção "Conferir os programas",
+conferência de `.claude/skills/setup/referencias/programas.md` (seção "Conferir os programas",
 itens 1 a 4), com os mesmos comandos e textos. Ela pede Node 22 ou mais, e quem
 fez o `/setup` numa versão antiga do kit pode estar com um Node velho. `OK`
 segue sem falar nada.
@@ -93,87 +91,7 @@ partes:
 > sala própria. 'é um cliente novo da agência' ou 'é a campanha de Natal da
 > loja' vira pasta dentro."
 
-**Rota leve (pasta dentro de um projeto).** Fazer só duas perguntas: o nome e
-o que é (vira a pasta e a primeira linha do contexto) e o que vai ser produzido
-aí dentro com prazo ou meta, se houver. Junto da segunda, perguntar se esse
-cliente ou projeto tem visual ou jeito de falar próprios, diferentes da marca do
-projeto-pai.
-
-Antes de criar, conferir se vale uma pasta: vai juntar mais de um arquivo? vai
-durar mais que uma semana? tem combinado, prazo ou contato próprio que precisa
-ser lembrado? Menos de dois sim: dizer "isso cabe num arquivo, não precisa de
-pasta", propor um arquivo só no lugar que a estrutura do projeto-pai já tem
-(`projetos/<nome>.md`, por exemplo) e parar aqui com o sim da pessoa. Dois ou
-mais: seguir.
-
-1. Sugerir o lugar dentro do projeto-pai, seguindo a estrutura que ele já tem
-   (`clientes/<nome>/` numa agência, `projetos/<nome>/` num negócio próprio,
-   `conteudo/<nome>/` pra série ou canal).
-   Antes de propor, procurar o que o projeto-pai já sabe dessa pasta: o nome
-   (e o nome da pasta) nas decisões (inclusive as com `[<nome-da-pasta>]`), no
-   diário, no `agora.md`, no `empresa.md` e nos arquivos que o Mapa do
-   `AGENTS.md` do projeto-pai lista. O que achar entra no `contexto.md` e no
-   `andamento.md` com a data e o caminho de onde saiu; pendência que o diário diz
-   que já foi feita entra como feita. Dado pessoal (CPF, telefone pessoal,
-   endereço de casa) e senha ficam de fora.
-   Passar o lugar e os quatro arquivos do item 2 pela `/segunda-opiniao` (a
-   skill desta pasta-mãe) e só então pedir a confirmação.
-2. Criar a pasta com quatro arquivos, e só eles (mais a `marca/` quando ela tem
-   identidade própria; outra subpasta nasce quando a
-   pessoa pedir):
-   - `CLAUDE.md`, com a linha `@AGENTS.md`.
-   - `AGENTS.md` curto (menos de 30 linhas): o que é e o tipo (cliente,
-     produto, conteúdo, interno); uma seção "Antes de agir" dizendo que o que
-     é o projeto e o que foi combinado está no `contexto.md`, que onde está e
-     o que falta está no `andamento.md`, que texto ou peça pra fora segue a
-     marca do projeto-pai (ou a `marca/` desta pasta, se ela tem identidade
-     própria), que onde salvar segue a Tabela de destinos do `AGENTS.md` do
-     projeto-pai e que decisão sobre esta pasta vai pras decisões do projeto
-     com a marca de projeto que a Tabela de destinos do projeto-pai manda e o
-     nome da pasta; uma seção "Regras desta pasta", lista
-     vazia que cresce com o uso; a regra "sessão que mexeu aqui atualiza o
-     `andamento.md` antes de fechar"; e a linha "skill só desta pasta mora em
-     `.claude/skills/` daqui e aparece em 'Habilidades desta pasta' (seção que
-     nasce com a primeira); com a sessão aberta no projeto-pai, ler o
-     `SKILL.md` dela quando o pedido é desta pasta". A pasta `.claude/skills/`
-     não se cria vazia.
-   - `contexto.md`: o que é e o que precisa ser entregue; prazo, orçamento,
-     ferramenta e regra ou órgão próprio, se houver; contato, se for cliente;
-     e uma seção "Material de origem", onde transcrição, PDF ou e-mail do
-     projeto entram destilados, cada linha com a data e o caminho da fonte.
-   - `andamento.md`: "Onde está (AAAA-MM-DD)", com "pasta criada" e o
-     primeiro passo que a pessoa citou; "Pendências", em checklist (as
-     entregas, se for cliente); e "Feito", vazio.
-   - Só se a pessoa disse que tem visual ou jeito de falar próprios:
-     `marca/design-guide.md` e `marca/tom-de-voz.md` a partir dos do
-     `_modelo/`, preenchidos com o que ela disse (a metade que ela não citou
-     fica de fora: vale a do projeto-pai). Sem marca própria, nada de `marca/`.
-     A lista de nomes (`marca/nomes.md`) fica só no projeto-pai, onde o vídeo
-     se edita: nome próprio desta pasta entra na lista de lá.
-3. Registrar a pasta na "Estrutura de pastas" do `AGENTS.md` do projeto-pai,
-   uma linha, e, se for cliente, oferecer uma linha em `_contexto/empresa.md`
-   do projeto-pai.
-4. Encerrar: "Pasta criada em `<caminho>`. Pra trabalhar nela, abre a pasta
-   do projeto [A] como sempre e fala do [nome]: o assistente lê o contexto da
-   subpasta sozinho." Sem `.gitignore`, sem skill, sem ponte: tudo isso vem do
-   projeto-pai. O backup do pai já cobre a subpasta.
-
-Nome da subpasta em kebab case, sem acento nem caractere especial, pelo mesmo
-motivo da regra de nome de pasta do Passo 3.
-
-**Modo link (pasta que já existe).** Quando a pessoa diz que a pasta já
-existe ("liga a pasta X", "/novo-projeto link X"), ou quando o `/compartilhar`
-acha uma pasta sem os quatro arquivos: ler o que tem dentro, criar só o que
-falta dos quatro arquivos do item 2 e registrar na Estrutura de pastas do
-projeto-pai. O `contexto.md` nasce com o que dá pra deduzir dos arquivos que
-já estão lá, cada linha com o caminho de onde saiu. Mostrar o que vai ser
-criado, passar pela `/segunda-opiniao` e só gravar com o ok. Nunca mover,
-renomear nem reescrever o que já estava dentro da pasta. Se a pasta
-já tem linha na Estrutura de pastas, atualizar essa linha em vez de criar outra.
-O modo link pula o Passo 0.5 e as perguntas da rota leve: o nome é o da pasta e
-o resto se deduz dos arquivos dela e da busca do item 1. Pasta fora de qualquer
-projeto: perguntar se ela entra num projeto (mover só com o sim) ou se merece
-sala própria (rota completa).
+Pasta dentro de um projeto, ou modo link (a pasta já existe; ele pula a pergunta acima): Leia agora `.claude/skills/novo-projeto/referencias/rota-leve.md` e siga.
 
 **Rota completa (sala própria).** Seguir do Passo 1 em diante.
 
@@ -319,277 +237,27 @@ Executivo, com o pacote de vídeo instalado, uma linha no `tarefas.md`: "dizer a
 IA pode gastar sozinha com IA paga: o `/configurar-video` pergunta no passo do orçamento do
 mês". Sem o pacote de vídeo, contar em uma frase que o gasto sozinho liga junto com ele.
 
-### Anúncio pago (antes de escolher as skills)
-
-Perguntar na conversa, no formato de 4 partes:
-
-> "Você investe em anúncio pago no Instagram ou no Facebook hoje, ou pretende investir nos próximos meses?
->
-> Pergunto porque, se sim, eu já instalo aqui o comando que cuida disso: ele
-> calcula quanto vale um resultado pro seu negócio e, toda vez que você chamar,
-> te diz o que está queimando dinheiro e o que merece mais verba.
->
-> Tipo: 'sim, rodo anúncio no Instagram', 'ainda não, mas quero começar', ou
-> 'não, meu movimento vem de indicação'."
-
-Resposta positiva ou "pretendo": copiar a pasta `_modelo/.claude/skills/trafego/`
-inteira, com `referencias/` e `scripts/` dentro, pro `.claude/skills/` do
-projeto, e registrar em `_contexto/ferramentas.md` que a skill está instalada e
-ainda sem régua, porque a régua nasce na primeira vez que a pessoa rodar
-`/trafego`. Quem anuncia só dentro do Mercado Livre (Mercado Ads) não recebe a
-`trafego`: o Ads vem no pacote de marketplace, oferecido logo abaixo.
-
-Resposta negativa: não copiar nada, e anotar em `tarefas.md` que o `/trafego`
-existe e pode ser instalado depois com o `/mapear`, que acha a skill em
-`_modelo/.claude/skills/trafego/`.
-
-### Venda em marketplace (antes de escolher as skills)
+Leia agora `.claude/skills/setup/referencias/pacote-trafego.md` e siga.
 
 Só quando as respostas do Passo 1 ou o `empresa.md` lido no Passo 0 citam
 marketplace, Mercado Livre, Shopee, Amazon ou Magalu, ou a pessoa diz que quer
-começar a vender online. Perguntar na conversa, no formato de 4 partes:
+começar a vender online.
+Leia agora `.claude/skills/setup/referencias/pacote-marketplace.md` e siga.
 
-> "Vi que você vende ou quer vender em marketplace. Tenho um pacote pronto pra isso: vai do
-> 'posso vender esse produto?' até o anúncio publicado e a conta auditada, e
-> custa zero pra usar (as partes pagas são opcionais e sempre avisadas antes
-> de rodar: gerar imagem por IA e a leitura das fotos dos concorrentes). Quer que eu instale?
->
-> Pergunto porque ele é grande (catorze comandos que trabalham juntos), então só
-> entra se fizer sentido pra você.
->
-> Tipo: 'quero, vendo no Mercado Livre', 'vendo na Shopee, serve?', ou 'agora
-> não'."
-
-Quem ainda não vende ouve também: "e se você está começando do zero, o pacote
-tem uma trilha que vai da conta no gov.br ao primeiro anúncio, pelo
-dropshipping ou com produto próprio".
-
-A esteira e as ferramentas do pacote são do Mercado Livre (e do Bling, pra quem
-usa). Quem vende só em outro marketplace ouve isso numa frase: o método
-(pode vender, análise de catálogo, decisão e montagem do anúncio) serve pra
-qualquer um; pesquisa, simulador, Ads e auditoria são do Mercado Livre.
-
-Resposta positiva: copiar pro projeto as catorze pastas inteiras de
-`_modelo/.claude/skills/` (`mercado-livre`, `comecar-a-vender`, `pode-vender`,
-`analisar-catalogo`, `pesquisar-tendencia`, `espionar-concorrente`,
-`decidir-anuncio`, `montar-anuncio`, `cadastrar-bling`, `publicar-marketplace`,
-`mercado-ads`, `auditar-conta`, `gerar-imagens`, `engenharia-reversa`) e os seis agentes de `_modelo/.claude/agents/`
-(`ml-minerador.md`, `ml-espiao.md`, `ml-copywriter.md`, `ml-designer.md`,
-`ml-auditor.md`, `ml-publicador.md`) pra `.claude/agents/` do projeto. Nunca
-copiar arquivo terminado em `.test.mjs` nem pasta `node_modules/`. O pacote vai
-inteiro ou não vai: as skills dividem a mesma biblioteca de scripts. Depois:
-
-- Na seção "Estrutura de pastas" do `AGENTS.md` do projeto, uma linha:
-
-    - pacote Mercado Livre: `fornecedores/`, `anuncios/`, `dados/pipeline/`, `relatorios/` e `_contexto/mercado-livre.md`, criados pela `/mercado-livre` na primeira vez
-
-- Em `_contexto/ferramentas.md`: `| pacote Mercado Livre | instalado | <AAAA-MM-DD> | sem configuração: nasce na primeira /mercado-livre |`
-- Em `tarefas.md`: "rodar `/mercado-livre` (ele pergunta se você já vende e, se não, abre a trilha do zero), e o `/conectar` (seção Mercado Livre e Bling) pra ligar as contas".
-
-MEI que vende em marketplace: quando o pacote de loja não entrar (o bloco Loja vem mais
-abaixo), fazer depois dele a pergunta do regime de lá. Com MEI, oferecer a `/mei` (o DAS
-de todo mês, a declaração anual e o teto, somando a venda do marketplace anotada nela),
-dizendo que ela traz junto os scripts do caixa (`atendimento`, `caixa` e `cobrar`), que
-ficam quietos até alguém chamar o `/caixa`. Com o sim, copiar as quatro pastas e anotar
-`**Registro:** MEI` no `_contexto/empresa.md`. Os outros regimes se anotam igual ao bloco
-Loja, sem copiar nada.
-
-Perguntas do Mercado Livre: quando o pacote de loja não entrar, oferecer depois dele a
-`/atendimento` pra responder as perguntas dos compradores com o que a ficha de cada anúncio
-diz, dizendo que ela traz junto os scripts do caixa (`atendimento`, `caixa` e `cobrar`),
-que ficam quietos até alguém chamar o `/caixa`, e que ela responde sozinha o que passa nas
-travas do script e o resto fica de rascunho pra pessoa responder no painel. Com o sim, copiar as três pastas (se a `/mei` já trouxe,
-nada a copiar). Com o pacote de loja instalado, a `/atendimento` já está no projeto: só
-contar que ela também responde as perguntas do Mercado Livre.
-
-Resposta negativa: não copiar nada, e anotar em `tarefas.md` que o pacote de
-marketplace existe e pode ser instalado depois pelo `/mapear`.
-
-### Vídeo (depois do marketplace, pra todo mundo)
-
-Perguntar a todo mundo, tenha entrado ou não o pacote de marketplace. Na
-conversa, no formato de 4 partes:
-
-> "Tenho um pacote de vídeo em pé, o formato do Shorts, do Reels e do TikTok:
-> edita o vídeo que você grava no celular, com corte, legenda, zoom e música.
-> Serve pra quem já posta vídeo assim ou pretende postar. Editar é grátis; as
-> partes pagas (imagem de fundo feita por IA e uma conferência final por IA) são
-> opcionais e sempre mostradas antes de gastar. Quer que eu instale?
->
-> Pergunto porque ele pede uns 4 GB livres no computador na instalação (uns 3 GB
-> depois), então só entra se fizer sentido. Música e a maior parte dos efeitos
-> sonoros você baixa grátis nos sites certos, eu mostro onde; dois efeitos
-> básicos, o pop e o acende, o kit já cria.
->
-> Tipo: 'quero', 'quero, mas configuro outro dia', ou 'agora não'."
-
-Resposta positiva: copiar pro projeto as duas pastas inteiras de
-`_modelo/.claude/skills/` (`configurar-video`, `editar-video`) e, se ainda
-não estiverem no projeto, a `gerar-imagens` (faz a imagem de fundo do vídeo) e
-a `assistir-video` (o vídeo usa ela na conferência final). Nunca copiar arquivo
-terminado em `.test.mjs` nem pasta `node_modules/`. Depois:
-
-- Em `_contexto/ferramentas.md`: `| pacote de vídeo | instalado, motor ainda não | <AAAA-MM-DD> | o motor entra pela /configurar-video, uma vez |`
-- Em `tarefas.md`: "rodar `/configurar-video` num dia com tempo e internet boa (baixa uns 4 GB); ele termina com um vídeo de teste".
-
-Resposta negativa: não copiar nada, e anotar em `tarefas.md` que o pacote de
-vídeo existe e pode ser instalado depois pelo `/mapear`.
-
-### Vídeo do produto (só com o marketplace)
-
-Só quando o pacote de marketplace acabou de entrar. Perguntar na conversa, no
-formato de 4 partes:
-
-> "Pro marketplace tenho também o vídeo do produto: faz o vídeo do anúncio sem
-> você filmar nada, a partir das dúvidas que os compradores deixam nos
-> concorrentes. Gerar vídeo por IA custa alguns dólares por vídeo, sempre
-> mostrado antes de gastar. Quer que eu instale?
->
-> Pergunto porque ele usa o pacote de vídeo: se o vídeo ainda não entrou, entra
-> junto, com os mesmos 4 GB.
->
-> Tipo: 'quero', ou 'agora não'."
-
-Resposta positiva: copiar pro projeto a pasta inteira `video-produto` de
-`_modelo/.claude/skills/` e, se ainda não estiverem no projeto,
-as quatro do bloco Vídeo (`configurar-video`, `editar-video`, `gerar-imagens`,
-`assistir-video`), com as duas anotações de lá. Nunca copiar arquivo terminado
-em `.test.mjs` nem pasta `node_modules/`.
-
-Resposta negativa: não copiar nada, e anotar em `tarefas.md` que o vídeo do
-produto existe e pode ser instalado depois pelo `/mapear`.
-
-### Mídia social (depois do marketplace)
+Leia agora `.claude/skills/setup/referencias/pacote-video.md` e siga.
+Leia agora `.claude/skills/setup/referencias/pacote-video-produto.md` e siga.
 
 Quando as respostas do Passo 1 ou o `empresa.md` lido no Passo 0 cita Instagram, TikTok, YouTube, rede social, post ou vídeo, ou
-quando o pacote de marketplace acabou de entrar. Perguntar na conversa, no
-formato de 4 partes:
-
-> "Tenho também um pacote de redes sociais: sugere os posts da semana olhando o
-> que funciona no seu nicho e o que os seus compradores perguntam, agenda no
-> Instagram, TikTok e YouTube de uma vez e mede o resultado depois. É grátis pra
-> usar; a única parte paga é uma análise de vídeo mais caprichada, opcional e
-> sempre avisada antes. Quer que eu instale?
->
-> Pergunto porque ele é grande (sete comandos que trabalham juntos), então só
-> entra se fizer sentido.
->
-> Tipo: 'quero, pra loja', 'quero, mas pro meu perfil pessoal', ou 'agora não'."
-
-Resposta positiva: copiar pro projeto as sete pastas inteiras de
-`_modelo/.claude/skills/` (`midia-social`, `pauta`, `decupar-referencia`,
-`publicar-social`, `auditar-instagram`, `gerenciar-youtube`, `carrossel`). Nunca copiar
-arquivo terminado em `.test.mjs` nem pasta `node_modules/`. O pacote vai
-inteiro ou não vai: as skills dividem a mesma biblioteca de scripts. Copiar
-também, se ainda não estiverem no projeto, a `assistir-video` e a `transcribe`:
-a `decupar-referencia` e a `pauta` usam as duas. Copiar também o agente
-`_modelo/.claude/agents/pauta-leitor.md` pra `.claude/agents/` do projeto: a `pauta`
-despacha por ele quem lê legenda alheia, sem terminal nem internet. Depois:
-
-- Na seção "Estrutura de pastas" do `AGENTS.md` do projeto, uma linha:
-
-    - pacote de mídia social: `perfis/`, `inteligencia/`, `biblioteca/`, `producao/` e `_contexto/midia-social.md`, criados pela `/midia-social` na primeira vez
-
-- Em `_contexto/ferramentas.md`: `| pacote de mídia social | instalado | <AAAA-MM-DD> | contas se ligam pela /midia-social, uma por vez |`
-- Em `tarefas.md`: "rodar `/midia-social` (ele pergunta se o perfil é da loja ou pessoal e cria as pastas) e ligar o Buffer pelo guia que ele abre".
-
-Resposta negativa: não copiar nada, e anotar em `tarefas.md` que o pacote de
-mídia social existe e pode ser instalado depois pelo `/mapear`.
-
-### Loja (depois da mídia social)
+quando o pacote de marketplace acabou de entrar.
+Leia agora `.claude/skills/setup/referencias/pacote-midia-social.md` e siga.
 
 Quando as respostas do Passo 1 ou o `empresa.md` lido no Passo 0 cita venda direta ao cliente: WhatsApp, encomenda, Pix, sinal,
-cardápio, loja física, delivery ou "vendo pelo Instagram". Perguntar na conversa, no
-formato de 4 partes:
-
-> "Vi que você vende direto pro cliente. Tenho um pacote de loja: responde o WhatsApp
-> com o preço e o prazo da sua tabela (eu rascunho, você manda), anota pedido e sinal,
-> mostra quem está devendo e rascunha a cobrança no seu tom. É grátis pra usar. Quer
-> que eu instale?
->
-> Pergunto porque ele mexe no seu dinheiro do dia a dia, então só entra se fizer sentido.
->
-> Tipo: 'quero', 'quero, mas me explica o caixa', ou 'agora não'."
-
-Resposta positiva: copiar pro projeto as três pastas inteiras de
-`_modelo/.claude/skills/` (`atendimento`, `caixa`, `cobrar`). Nunca copiar arquivo
-terminado em `.test.mjs`. O pacote vai inteiro ou não vai: o atendimento e o
-cobrar usam os scripts do caixa. Quem só quer uma parte recebe as três e começa
-pela que quer; as outras ficam quietas até serem chamadas. Depois, uma pergunta só, no formato de 4 partes:
-
-> "Seu negócio tem CNPJ? Se tem, ele é MEI, Simples Nacional ou outro regime? Pergunto
-> porque, se você é MEI, eu cuido também do DAS de todo mês, da declaração anual e do teto
-> de faturamento. Nos outros regimes o imposto muda com o que você vende, e quem faz essa
-> conta é o contador.
->
-> Tipo: 'sou MEI', 'Simples Nacional, tenho contador' ou 'ainda não tenho CNPJ'."
-
-- **MEI:** copiar também a pasta `mei` e anotar `**Registro:** MEI` no
-  `_contexto/empresa.md` (data de abertura e tipo, a `/mei` pergunta na primeira vez).
-- **Simples Nacional:** se a pessoa disser só "Simples", confirmar se ela paga um valor
-  fixo todo mês (aí é MEI) ou uma parte de cada venda. Anotar `**Registro:** Simples
-  Nacional, com contador` ou `**Registro:** Simples Nacional, procurando contador`. A
-  `mei` fica de fora.
-- **Outro regime (Lucro Presumido, Lucro Real):** anotar `**Registro:** <regime>, com
-  contador` (ou `procurando contador`). A `mei` fica de fora.
-- **Sem contador no Simples ou em outro regime:** dizer com todas as letras que ela
-  precisa procurar um contador com urgência, e anotar no `tarefas.md` "achar um contador".
-- **Ainda não tem CNPJ:** anotar `**Registro:** sem CNPJ, vende como pessoa física`.
-  A `mei` fica de fora; o `/caixa` avisa uma vez quando o Pix na conta pessoal passa do
-  ponto em que o banco pode cobrar tarifa, e oferece a `mei` só se a pessoa quiser
-  formalizar.
-- **Não sei:** perguntar se ela paga um valor fixo todo mês (MEI) ou uma parte de cada
-  venda. Seguindo sem saber, explicar que a Consulta Optantes da Receita mostra de graça,
-  só com o CNPJ, se a empresa é MEI ou Simples (`regime-consulta`, no fatos.md da
-  `/comecar-a-vender`), anotar `**Registro:** regime a conferir` e, no `tarefas.md`,
-  "descobrir o regime do CNPJ e me contar".
-
-E em seguida:
-
-- Na seção "Estrutura de pastas" do `AGENTS.md` do projeto, uma linha:
-
-    - pacote de loja: `dados/catalogo.csv` (tabela de preços e prazos) e `dados/caixa/` (pedidos e pagamentos), criados na primeira vez pelo `/atendimento` e pelo `/caixa`
-
-- Em `_contexto/ferramentas.md`: `| pacote de loja | instalado | <AAAA-MM-DD> | a tabela de preços nasce no primeiro /atendimento |`
-- Em `tarefas.md`: "rodar `/atendimento` com uma foto do cardápio ou da tabela de preços pra montar o catálogo".
-
-Resposta negativa: não copiar nada, e anotar em `tarefas.md` que o pacote de
-loja existe e pode ser instalado depois pelo `/mapear`.
-
-### Criar app (depois da loja)
+cardápio, loja física, delivery ou "vendo pelo Instagram".
+Leia agora `.claude/skills/setup/referencias/pacote-loja.md` e siga.
 
 Quando as respostas do Passo 1 ou o `empresa.md` lido no Passo 0 cita app, aplicativo,
 sistema, plataforma, SaaS, site com login ou "quero vender assinatura de um programa".
-Perguntar na conversa, no formato de 4 partes:
-
-> "Tenho também um pacote pra criar um app ou sistema seu, do estudo de um app que já
-> existe até o seu no ar com marca própria: planeja, monta, testa, faz a página de venda e
-> publica. Montar é grátis; o que custa (domínio, hospedagem paga, conta nas lojas de
-> celular, taxa do INPI) é sempre avisado antes, com o valor, e só anda com o seu ok.
->
-> Pergunto porque ele é grande (dez comandos que trabalham juntos) e gasta bastante do seu
-> plano Claude enquanto o app é construído, então só entra se fizer sentido.
->
-> Tipo: 'quero, tenho uma ideia de app', 'quero conhecer, mas sem pressa', ou 'agora não'."
-
-Resposta positiva: copiar pro projeto as dez pastas inteiras de `_modelo/.claude/skills/`
-(`app-estudar`, `app-planejar`, `app-visual`, `app-construir`, `app-servidor`,
-`app-testar`, `app-comparar`, `app-marca`, `app-lancar`, `app-publicar`). Nunca copiar
-arquivo terminado em `.test.mjs` nem pasta `node_modules/`. O pacote vai inteiro ou não
-vai: as skills dividem a biblioteca de scripts da `app-estudar` e a `app-publicar` chama os
-scripts de três outras. A `ler-avaliacoes`, que o pacote usa na etapa 2, já vem com as
-skills base. Depois:
-
-- Na seção "Estrutura de pastas" do `AGENTS.md` do projeto, uma linha:
-
-    - pacote criar app: `app/` (estudo, plano, avaliações, marca e ficha) e `app/codigo/` (o código do app, que vai pro backup junto), criados pela `/app-estudar` na primeira vez
-
-- Em `_contexto/ferramentas.md`: `| pacote criar app | instalado | <AAAA-MM-DD> | contas de hospedagem e pagamento se criam pela /app-servidor, uma por vez |`
-- Em `tarefas.md`: "rodar `/app-estudar` com o nome ou o link do app que serve de referência".
-- Se o `.gitignore` do projeto não tem a linha `.next/` (projeto que veio de versão antiga), aplicar a entrada `gitignore-criar-app` de `_ferramentas/mudancas.md`, mostrando o antes e o depois. Sem ela, a pasta de build do app sobe pro backup, e o ícone, a fonte e as mudanças de banco de `app/codigo/` ficam de fora.
-
-Resposta negativa: não copiar nada, e anotar em `tarefas.md` que o pacote criar app
-existe e pode ser instalado depois pelo `/mapear`.
+Leia agora `.claude/skills/setup/referencias/pacote-criar-app.md` e siga.
 
 ### Nome da pasta
 
@@ -599,127 +267,7 @@ acento em nome de pasta cria conflito de normalização entre Mac e Windows no
 git). Se já existir uma pasta com esse nome na raiz, avisar e
 perguntar outro nome antes de seguir.
 
-### O que copiar de `_modelo/` para `<pasta-do-projeto>/`
-
-- `.claude/settings.json`: copiar como está se o auto-sync ficou ligado; se a
-  pessoa recusou, copiar sem o bloco `Stop`. Nesse caso de recusa, a regra 5 do
-  `AGENTS.md` do projeto (que descreve o hook salvando sozinho com o GitHub ligado
-  e, sem GitHub, manda lembrar o `/syncar` uma vez) precisa ser reescrita: dizer que não existe backup
-  automático configurado e que o assistente deve sugerir `/syncar` ao fim das
-  sessões de trabalho. Caminho padrão (auto-sync aceito) mantém a regra 5 como
-  está no `_modelo/AGENTS.md`. O `settings.json` traz uma lista curta de comandos
-  do kit que rodam sem pedir licença (o `permissions.allow`). Diga isso à pessoa
-  numa linha: a lista só passa a valer depois que ela responde que sim quando o
-  Claude Code pergunta se ela confia na pasta, e com as perguntas desligadas ela
-  não muda nada.
-- `.claude/hooks/barrar-perigoso.mjs`, só o script (nunca o `.claude/hooks/barrar-perigoso.test.mjs`,
-  que é teste de desenvolvimento e não serve de nada no projeto do aluno). É a trava de
-  segurança dos comandos; o que ela segura está na regra 12 do `.claude/detalhe-regras.md`,
-  e só aquela lista vale. Vai sempre, em todo projeto,
-  mesmo quando a pessoa recusou o auto-sync: o `settings.json` copiado já chama ela pelo
-  bloco `PreToolUse`, e sem o arquivo o projeto nasce apontando pra um script que não existe.
-- `.claude/hooks/barrar-mcp.mjs`, só o script (nunca o `.test.mjs`). É a trava das
-  ferramentas de fora (navegador, email, redes); o que ela segura também está na regra 12
-  do `.claude/detalhe-regras.md`. Vai sempre, como a
-  outra trava: o `settings.json` copiado já chama ela.
-- `.claude/hooks/lib/`, a pasta inteira, só os scripts (nunca os `.test.mjs`). É o fiscal
-  da trava: quando ela fica em dúvida, pergunta a ele se pode, em vez de abrir uma caixa
-  pra pessoa. Vai sempre, junto das duas travas: sem ela, toda dúvida vira não pode.
-- `.claude/hooks/auto-sync.mjs`, só o script (nunca o `auto-sync.test.mjs`). É o
-  backup automático que o bloco `Stop` do `settings.json` chama. Vai sempre, como a
-  trava: sem ele o projeto nasce com o `settings.json` apontando pra um script que não existe.
-- `.claude/hooks/aviso-fechamento.mjs`, só o script (nunca o `.test.mjs`). É o aviso
-  que o `settings.json` chama no começo da conversa e antes do resumo: lembra os dias
-  do diário que ficaram sem o `/atualizar`. Vai sempre: sem ele o projeto nasce com o
-  `settings.json` apontando pra um script que não existe.
-- `.claude/hooks/hora-diario.mjs`, só o script (nunca o `.test.mjs`). É a trava da hora
-  do diário, que o `settings.json` chama quando a IA grava: barra a linha nova do diário
-  de hoje com a hora errada. Vai sempre, pelo mesmo motivo do aviso.
-- `.claude/detalhe-regras.md`, copiar como está. É o detalhe das regras (formato
-  do diário e do recado, rotina, criação de skill, Codex) que o `AGENTS.md` manda
-  ler antes de escrever; sem ele o Mapa aponta pra um arquivo que não existe.
-- `.gitignore`, copiar como está.
-- `.gitattributes`, copiar como está. Faz o diário e as decisões, que só recebem
-  linha nova, juntarem as duas versões sozinhos quando dois computadores escrevem
-  ao mesmo tempo, em vez de travar o backup.
-- `_contexto/` inteira (`empresa.md`, `preferencias.md`, `estrategia.md`,
-  `agora.md`, `licoes.md`, `ferramentas.md`, `automacoes.md`, `infra.md` e as
-  pastas `arquivo/` e `pessoas/`), preenchidos
-  com o que já se sabe da pessoa pelas leituras do Passo 0 (nome, tom,
-  ferramentas que já valem pra ela em qualquer projeto) mais o que é
-  específico deste projeto novo (respostas do Passo 1, cada uma na gaveta da tabela do
-  Passo 1), nunca deixando o aviso `NOT CONFIGURED` no projeto final. Gaveta que o Passo 1
-  não alimenta e que não vem do Passo 0 fica com "ainda não contou". O `orcamento.md` e o `autonomia.md` também
-  vão, mas nascem em branco, como estão no `_modelo`. No `ferramentas.md`, uma linha pra
-  cada um dos sete assuntos, como o `/setup` faz (Passo 5): o que já vale pra
-  pessoa em qualquer projeto vem do `ferramentas.md` do projeto irmão; o que
-  for só deste projeto, perguntar numa mensagem. No `preferencias.md`, o
-  parágrafo do nível (o que o molde marca com `<!-- nível: iniciante ... -->`)
-  segue o do projeto irmão: se lá ele já virou a versão direta, aqui também.
-  No fim da seção Formato do `preferencias.md`, a linha do modo do "Quanto eu posso fazer
-  sozinho?": `Modo: consultivo. Escolha de gosto (cor, título, qual das opções) também se
-  pergunta antes.`, `Modo: colaborativo.`, `Modo: delegado.` ou `Modo: executivo.`; no
-  Executivo, mais a linha `Só faz: escolhas de gosto (cor, título, qual das opções).`. O
-  `autonomia.md` nasce em branco em todo modo: a permissão de gasto do Delegado e do
-  Executivo se grava só quando a pessoa disser o valor.
-- `marca/design-guide.md`: perguntar rapidamente se este projeto muda algo do
-  visual já usado nos outros projetos da pessoa. Identidade própria, preencher
-  com ela. Se ela vier de um site, ler com WebFetch e mostrar o que saiu antes de
-  preencher. Do site sai só a marca: a cor principal, a cor de fundo, a cor do
-  texto, as fontes, o logo e uma linha sobre o clima. Canto arredondado, sombra,
-  jeito do botão e montagem da página ficam de fora, a não ser que a pessoa peça
-  com todas as letras tudo igual ao site ou mande um manual da marca que fale
-  deles. Mesma identidade dos outros, copiar o `design-guide.md` já
-  preenchido do projeto irmão (lido no Passo 0) em vez de deixar em branco,
-  senão as skills visuais vão perguntar cor e fonte de novo. Só fica neutro se
-  ela ainda não tiver visual definido em lugar nenhum, avisando que dá pra
-  preencher depois com o `/atualizar`, dentro da pasta do projeto (nomear o
-  comando; sem isso a frase vira lacuna e sai um chute). Essa identidade vale
-  pro conteúdo da marca (post, carrossel, proposta, slide). Foto de anúncio de
-  marketplace usa as cores e as letras da categoria do produto, sem cor, letra
-  ou logo da marca, e quem resolve é a `/mercado-livre`.
-- `marca/tom-de-voz.md`: na mesma pergunta do visual, perguntar se este projeto
-  fala com o cliente de outro jeito (outro público, outro tratamento). Mesma voz,
-  copiar o `tom-de-voz.md` preenchido do projeto irmão; voz própria, as três
-  perguntas da "Voz da marca" do `/setup` (Passo 2), aqui em uma mensagem.
-- `marca/nomes.md`: copiar o `nomes.md` do projeto irmão quando a marca é a
-  mesma; marca própria, o do `_modelo/` semeado com o nome do projeto da pergunta 1 (do jeito que deve sair na
-  legenda, com " (avisa)" quando também é palavra comum).
-- `dados/README.md` (e a pasta `dados/` que ele documenta).
-- `_memoria/` inteira, como está no molde: `diario/`, `recados/` e
-  `arquivo/` com o `.gitkeep` e o `decisoes.md` só com o cabeçalho. Nunca o
-  diário nem as decisões de outro projeto: cada projeto começa o registro dele
-  do zero.
-- `.origem`: se um projeto irmão tem `.origem` (olhar na pasta dele), criar igual,
-  porque é o nome desta máquina; sem irmão com `.origem`, gravar `dono`.
-- As skills base do dia a dia: `iniciar`, `conectar`, `mapear`, `atualizar`,
-  `syncar`, `bastao`, `checar`, `agendar`, `atualizar-sabinos`, `find-skills` (o
-  `AGENTS.md` do projeto e o `/mapear` mandam rodar a `find-skills` lá dentro,
-  então ela vai junto, senão a instrução aponta pra uma skill que não existe na
-  pasta), `faxina`, `compartilhar`, `segunda-opiniao` (o `AGENTS.md` do projeto
-  manda passar todo pedido de ok por ela), `aprender-curso` e
-  `clonar-especialista`, mais a `assistir-video`
-  e a `transcribe`, que a `aprender-curso` usa pra estudar um curso em vídeo e
-  virar mentor (a `clonar-especialista` usa as duas e os scripts da `aprender-curso` pra montar um conselheiro a partir de uma pessoa pública), e a `ler-avaliacoes`, que ranqueia o que os clientes do concorrente
-  reclamam, e a `humanizar`, que tira a cara de IA do texto sem mexer no que ele afirma, e a `pedir`, que responde o "dá pra?" e ajuda a pessoa a pedir, e a `diretoria`, que reúne os pontos de vista do negócio antes de gastar, contratar ou assinar. Copiar também o agente `_modelo/.claude/agents/diretoria-cadeira.md` pra `.claude/agents/` do projeto: a `diretoria` despacha por ele cada cadeira, que só lê arquivo. Entra também a `conselho`, que olha como as áreas e os processos do negócio se ligam ou, na mesa técnica, como as skills, as rotinas e o uso da IA estão montados; copiar junto o agente `_modelo/.claude/agents/conselho-conselheiro.md` pra `.claude/agents/` do projeto: a `conselho` despacha por ele cada papel, que só lê arquivo. Se existir `~/.claude/skills/conselho/` (conselheiro com esse apelido, feito antes), avisar que ele roda no lugar da `conselho` e oferecer trocar o apelido pela `/clonar-especialista`. Das skills copiadas, nunca copiar arquivo terminado em `.test.mjs` (várias trazem testes que só servem no kit: `trafego`, `agendar`, `faxina`, `compartilhar` e outras; conferir no fim com uma busca por `.test.mjs` dentro do projeto, que tem que voltar vazia). Além dessas, copiar
-  `otimizar-pc` só se o computador da pessoa for Windows (já sabido do
-  Passo 0, ou perguntar se não ficou claro), e a pasta `trafego` inteira só se a
-  pergunta de anúncio pago acima teve resposta positiva ou "pretendo".
-  O pacote de marketplace segue o bloco "Venda em marketplace" acima.
-- As skills escolhidas no Passo 2 (as ativadas de `templates/skills/` mais as
-  geradas do zero), já dentro de `<pasta-do-projeto>/.claude/skills/`. Template
-  da biblioteca é arquivo solto (`<nome>.md`) ou pasta: vira
-  `.claude/skills/<nome>/SKILL.md` (pasta inteira quando for pasta, com os
-  `references/`), nunca um `.md` jogado direto em `.claude/skills/`, que assim
-  não carrega. E vai sempre adaptado ao projeto, nunca ativado cru.
-
-### O que nunca copiar
-
-- `templates/` inteira: é a biblioteca de origem e fica só em `_modelo/`; o
-  projeto recebe só o que o passo anterior copiou dela.
-- `README.md` do `_modelo/`.
-- Qualquer skill de `_modelo/.claude/skills/` que não tenha sido escolhida
-  pra este projeto.
+Hora de gerar. Leia agora `.claude/skills/novo-projeto/referencias/copiar.md` e siga.
 
 ### `AGENTS.md` do projeto (com `CLAUDE.md` de ponteiro)
 
@@ -767,40 +315,7 @@ decisões adiadas (ex: identidade visual sem definir) e qualquer item que a
 pessoa mencionou querer resolver depois. As linhas do topo são as do Passo 4
 (Registrar e encerrar, item 2).
 
-### Ponte pro Codex
-
-Criar a junction `.agents/skills` (apontando pra `.claude/skills`) na pasta do
-projeto recém-criada, e também na pasta-mãe, se ainda não existir. É essa
-ponte que deixa o Codex (CLI da OpenAI) enxergar as mesmas skills do Claude
-Code. Rodar pelo comando do sistema operacional da pessoa:
-
-- **Windows:** `node -e "const fs=require('fs'),p=require('path');fs.mkdirSync('.agents',{recursive:true});if(!fs.existsSync('.agents/skills'))fs.symlinkSync(p.resolve('.claude/skills'),'.agents/skills','junction')"`
-  (não precisa de administrador; vai pelo Node porque funciona igual no Git Bash e
-  no PowerShell: o `cmd /c` no Git Bash vira `C:/`, não faz nada e ainda sai sem
-  erro; e se o link falhar, o Node sai com erro e a regra da cópia abaixo vale).
-- **Mac/Linux:** `mkdir -p .agents && ln -sfn ../.claude/skills .agents/skills`.
-
-No Mac, usar o comando como está: o alvo é relativo de propósito e sobrevive à
-pasta mudando de lugar. No Windows não existe essa opção: junction
-grava sempre o caminho absoluto, mesmo recebendo alvo relativo, é limitação do
-formato. Consequência prática: se a pessoa mover a pasta do SabinOS de lugar, a
-ponte quebra em silêncio, e o conserto é apagar `.agents\skills` e rodar o mesmo
-comando de novo dentro da pasta. Deixar isso dito na mensagem final quando a ponte
-for criada no Windows, com este texto exato (em teste real a frase saiu trocada,
-chamando a ponte de "ponte pra backup" e mandando consertar com `/syncar`, que não
-tem nada a ver):
-
-> "Se um dia você mover a pasta do SabinOS de lugar, a ponte que deixa o Codex
-> enxergar os comandos para de funcionar em silêncio. Nada de backup é afetado. O
-> conserto é me pedir 'refaz a ponte do Codex' dentro da pasta do projeto."
-
-Se o comando falhar (permissão, sistema de arquivos sem suporte a link), cair
-pra cópia sem travar a criação do projeto: copiar a pasta `.claude/skills`
-inteira pra `.agents/skills` e registrar em `_contexto/ferramentas.md` a linha
-`| Ponte Codex | cópia | <AAAA-MM-DD> | não é link; /mapear e /atualizar
-re-sincronizam |`. Cópia funciona igual pro Codex, só não acompanha skill nova
-sozinha, e é por isso que o `/mapear`, o `/atualizar` e o `/checar` conferem se
-a ponte é cópia e copiam de novo quando for.
+Leia agora `.claude/skills/setup/referencias/ponte-codex.md` e siga.
 
 ## Passo 4, limpeza, registro e encerramento
 
@@ -921,3 +436,4 @@ qual é o próximo passo ao terminar cada etapa)".
   que é comum entre projetos (nome da pessoa, tom, ferramentas gerais) vem
   das leituras do Passo 0, o que é específico deste projeto vem só das
   respostas do Passo 1.
+- Trecho em `referencias/` se lê inteiro no ponto que o ponteiro manda, nunca de memória.

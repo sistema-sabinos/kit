@@ -1,5 +1,7 @@
 # Ideias por tipo de vídeo
 
+**Sumário:** Aula ou explicação; Receita ou passo a passo de cozinha; Antes e depois; Notícia ou novidade da plataforma; Opinião ou comentário (criador de YouTube e Shorts); Vlog e dia a dia (criador de YouTube e Shorts); Anúncio de produto; Review ou unboxing de produto; Tutorial de tela (app, planilha, site); Depoimento de cliente; Bastidor e rotina; Lista de dicas.
+
 Ponto de partida pra coluna "Na tela" do roteiro (passo 1) e pra montagem (passo 4).
 Cada linha usa só o que o motor já faz: os campos do `edicao.json` no cenário próprio
 (`referencias/videov2.md`) e as peças da composição no fundo verde

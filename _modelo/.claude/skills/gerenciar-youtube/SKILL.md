@@ -1,10 +1,9 @@
 ---
 name: gerenciar-youtube
 description: >
-  Le e gerencia o canal do YouTube direto pela API: numeros do canal, lista de videos, relatorio do
-  periodo (visualizacoes, tempo assistido, retencao media, inscritos), comentarios e troca de titulo,
-  descricao e tags de video publicado. Use quando o usuario chamar /gerenciar-youtube, disser "como
-  esta o canal", "puxa o relatorio do youtube", "le os comentarios", "troca o titulo do video X".
+  Le e gerencia o canal do YouTube pela API: numeros, relatorio do periodo, comentarios e
+  troca de titulo de video. Use quando o usuario disser "como esta o canal",
+  "puxa o relatorio do youtube", "le os comentarios", "troca o titulo do video X".
 ---
 
 # /gerenciar-youtube, o canal pela API

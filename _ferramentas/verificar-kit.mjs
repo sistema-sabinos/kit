@@ -250,6 +250,11 @@ const OBRIGATORIOS = [
   'COMECE-AQUI.md', 'README.md', 'CLAUDE.md', 'AGENTS.md', 'RESPONDA-AQUI.txt', '.gitignore',
   '.claude/settings.json',
   '.claude/skills/setup/SKILL.md', '.claude/skills/novo-projeto/SKILL.md',
+  // 5.92: o setup e o novo-projeto partidos leem cada referencia no ponto do ponteiro
+  ...['programas', 'outra-ia', 'conversa', 'pacote-trafego', 'pacote-marketplace', 'pacote-video', 'pacote-video-produto',
+    'pacote-midia-social', 'pacote-loja', 'pacote-criar-app', 'copiar', 'ponte-codex', 'bem-vindo']
+    .map(r => `.claude/skills/setup/referencias/${r}.md`),
+  '.claude/skills/novo-projeto/referencias/rota-leve.md', '.claude/skills/novo-projeto/referencias/copiar.md',
   '.claude/skills/find-skills/SKILL.md', '.claude/skills/syncar/SKILL.md',
   '.claude/skills/atualizar-kit/SKILL.md',
   '_ferramentas/verificar-kit.mjs', '_ferramentas/backup-pasta-mae.mjs',
@@ -272,6 +277,8 @@ const OBRIGATORIOS = [
   '_modelo/.claude/hooks/aviso-fechamento.mjs',
   // 5.90 (C): o settings chama a trava da hora do diario no Edit, Write e MultiEdit
   '_modelo/.claude/hooks/hora-diario.mjs',
+  // 5.92 (E): o settings chama a trava do heredoc com barra invertida no Bash
+  '_modelo/.claude/hooks/heredoc-barra.mjs',
   // 5.28: o settings chama o hook do MCP com onFailure block; sem o arquivo, toda ferramenta de fora barra
   '_modelo/.claude/hooks/barrar-mcp.mjs',
   // a regra curta do AGENTS.md do molde manda ler o detalhe aqui (5.7, D.1)

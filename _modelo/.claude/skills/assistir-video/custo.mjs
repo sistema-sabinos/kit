@@ -14,20 +14,23 @@ export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..',
 // 'padrao' (o de sempre) e 'barato' (o --barato). Linha sem marca so tem preco, pro --model explicito
 // sair com o custo certo. Modelo novo so ganha marca depois de testado com gabarito.
 // acima_de_200k: o preco quando o prompt passa de 200 mil tokens (o Google cobra a chamada inteira nessa faixa).
+// 5.92: padrao no carbon e barato no hydrogen, pela sonda D-2 da 5.91 (gabarito de 6 fatos: carbon 6 e 6 sem
+// inventar, o 3.1 Pro inventou nas duas). Nenhum dos dois tem faixa por tamanho de prompt. O 3.1 Pro e o 3.8 Flash
+// ficam sem marca, pro --model explicito sair com o custo certo.
 export const PRECOS = {
-  'gemini-3.1-pro-preview': { marca: 'padrao', entrada: 2, saida: 12, acima_de_200k: { entrada: 4, saida: 18 }, conferido_em: '2026-12-04' },
-  'gemini-3.8-flash': { marca: 'barato', entrada: 0.75, saida: 3.75, promocional_ate: '2026-12-31', depois: { entrada: 1.5, saida: 7.5 }, conferido_em: '2026-12-04' },
-  'gemini-4-carbon': { entrada: 4, saida: 20, conferido_em: '2026-12-04' },
+  'gemini-4-carbon': { marca: 'padrao', entrada: 4, saida: 20, conferido_em: '2026-12-06' },
+  'gemini-4-hydrogen': { marca: 'barato', entrada: 1.5, saida: 7.5, conferido_em: '2026-12-06' },
+  'gemini-3.1-pro-preview': { entrada: 2, saida: 12, acima_de_200k: { entrada: 4, saida: 18 }, conferido_em: '2026-12-06' },
+  'gemini-3.8-flash': { entrada: 0.75, saida: 3.75, promocional_ate: '2026-12-31', depois: { entrada: 1.5, saida: 7.5 }, conferido_em: '2026-12-06' },
   'gemini-4-neon': { entrada: 3, saida: 15, conferido_em: '2026-12-04' },
-  'gemini-4-hydrogen': { entrada: 1.5, saida: 7.5, conferido_em: '2026-12-04' },
 }
 
-// Medido em 2026-10-04: uns 91 tokens de entrada por segundo de video (resolucao padrao).
-export const TOKENS_POR_SEGUNDO = 91
-// Acima deste prompt o modelo com acima_de_200k cobra a faixa de cima (entrada e saida), e o video passa disso
-// a partir de uns MINUTOS_FAIXA minutos (a pergunta tambem conta, por isso o arredondamento pra baixo).
+// Tokens de entrada por segundo de video (resolucao padrao). 5.92: recalibrado pela sonda D-2 da 5.91 (video de
+// 34 s): carbon 3.742 tokens (3742 / 34 = 110,06), hydrogen 3.658 (107,6), contra 3.147 no 3.1 Pro (92,6; o 91 de
+// antes foi medido em 2026-10-04). Fica o do padrao, arredondado: 110.
+export const TOKENS_POR_SEGUNDO = 110
+// Acima deste prompt o modelo com acima_de_200k cobra a faixa de cima (entrada e saida).
 export const LIMITE_FAIXA = 200_000
-export const MINUTOS_FAIXA = Math.floor(LIMITE_FAIXA / TOKENS_POR_SEGUNDO / 60)
 
 // Fora da escolha: o que nao assiste video e devolve texto (imagem, voz, embedding, agente).
 export const LIXO = /image|tts|lite|robotics|embedding|computer-use|customtools|deep-research|antigravity|omni|thinking/i
@@ -62,8 +65,11 @@ export function escolherModelo(ids, { barato = false, precos = PRECOS } = {}) {
   return { modelo: null, avisos, recusa: `nenhum modelo da tabela de preço (assistir-video/custo.mjs) está na lista da sua chave do Gemini. Confira o preço do dia em aistudio.google.com/docs/pricing, atualize a tabela e rode de novo. Nada foi gasto.` }
 }
 
+// Le os dois formatos de uso: o usageMetadata da generateContent e o usage da Interactions (5.92, aprender-2),
+// com o raciocinio somado na saida nos dois
 export function tokensDaResposta(uso = {}) {
   uso = uso || {}
+  if (uso.total_input_tokens !== undefined) return { entrada: uso.total_input_tokens ?? 0, saida: (uso.total_output_tokens ?? 0) + (uso.total_thought_tokens ?? 0) }
   return { entrada: uso.promptTokenCount ?? 0, saida: (uso.candidatesTokenCount ?? 0) + (uso.thoughtsTokenCount ?? 0) }
 }
 
@@ -80,8 +86,8 @@ export function linhaDeCusto({ modelo, uso, contexto, hoje, agora }) {
   const base = { em: agora, servico: 'gemini-video', modelo, tokens_entrada: t.entrada, tokens_saida: t.saida, contexto }
   if (!p) return { ...base, usd: null, nota: `modelo fora da tabela de preco (assistir-video/custo.mjs): conferir na pagina oficial do Gemini` }
   let preco = p.promocional_ate && hoje > p.promocional_ate ? p.depois : p
-  // a faixa vem do prompt da propria resposta, como o Google cobra
-  if (p.acima_de_200k && (uso?.promptTokenCount ?? 0) > LIMITE_FAIXA) preco = p.acima_de_200k
+  // a faixa vem do prompt da propria resposta, como o Google cobra; pela entrada ja lida, nos dois formatos de uso
+  if (p.acima_de_200k && t.entrada > LIMITE_FAIXA) preco = p.acima_de_200k
   return { ...base, usd: Math.round(((t.entrada * preco.entrada + t.saida * preco.saida) / 1e6) * 1e6) / 1e6 }
 }
 

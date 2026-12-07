@@ -1,12 +1,10 @@
 ---
 name: atualizar-sabinos
 description: >
-  Traz pra este projeto as melhorias da versão nova do SabinOS, direto do GitHub,
-  sem mexer no que é seu: mostra o que muda, só aplica o que você aprovar, guarda
-  cópia de segurança e desfaz com um comando. Use quando o usuário chamar
-  /atualizar-sabinos, disser "atualiza o SabinOS", "tem versão nova?", "puxa as
-  melhorias", "atualiza o sistema". Na pasta-mãe (a que tem _modelo/) é a
-  /atualizar-kit.
+  Traz pra este projeto as melhorias da versão nova do SabinOS sem mexer no que é seu, só
+  com o que você aprovar. Use quando o usuário disser "atualiza o SabinOS",
+  "tem versão nova?", "puxa as melhorias", "atualiza o sistema". Na pasta-mãe (a que tem
+  _modelo/) é a /atualizar-kit.
 ---
 
 # /atualizar-sabinos, versão nova sem perder nada
@@ -90,7 +88,7 @@ de rodar. Nunca usar outro endereço.
    escolha se perde. "Entra junto por dependência": avisar em uma linha.
    O `mei` só se oferece a quem é MEI: ler a linha **Registro:** do
    `_contexto/empresa.md` e, sem ela, fazer antes a pergunta do regime do bloco "Loja"
-   do `setup` da pasta-mãe e gravar a linha com a resposta. Com `regime a conferir`,
+   de `../.claude/skills/setup/referencias/pacote-loja.md` e gravar a linha com a resposta. Com `regime a conferir`,
    lembrar em uma linha a tarefa de descobrir o regime, sem perguntar de novo. Vale
    também quando entra o `loja`, porque o `/caixa` usa essa linha.
 4. Cada "você mexeu": mostrar em prosa o que a versão da pessoa tem de diferente e

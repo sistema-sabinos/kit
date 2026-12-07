@@ -1,12 +1,10 @@
 ---
 name: carrossel
 description: >
-  Cria carrosséis completos para Instagram e TikTok com a identidade visual do usuário.
-  Inclui setup guiado na primeira vez (checagem de marca, tom de voz, Playwright).
-  Gera texto editorial, HTMLs estilizados, renderiza em PNG via Playwright.
-  Suporta imagens do usuário, geração por IA ou design visual sem foto.
-  Use quando o usuário mencionar "carrossel", "carousel", "slides instagram",
-  "slides tiktok", "faz um carrossel", ou pedir pra transformar um tema em carrossel.
+  Cria carrosséis completos pra Instagram e TikTok com a identidade visual do usuário, do
+  texto ao PNG. Use quando o usuário mencionar "carrossel", "carousel",
+  "slides instagram", "slides tiktok", "faz um carrossel", ou pedir pra transformar um
+  tema em carrossel.
 ---
 
 # /carrossel, Criação de Carrossel

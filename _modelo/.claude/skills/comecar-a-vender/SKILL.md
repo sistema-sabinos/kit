@@ -1,13 +1,11 @@
 ---
 name: comecar-a-vender
 description: >
-  Trilha de quem ainda não vende no Mercado Livre: leva do zero (sem conta, sem produto,
-  sem fornecedor) até o primeiro anúncio no ar, pelo dropshipping nacional ou pelo produto
-  próprio, mostrando no começo o que precisa ter e quanto custa, e guardando em que etapa a
-  pessoa está. Use quando o usuário chamar /comecar-a-vender, disser "quero começar a vender
-  no Mercado Livre", "não vendo ainda", "não tenho nada, por onde começo", "preciso de MEI?",
-  "preciso de certificado digital?", "como acho fornecedor de drop", ou quando o
-  /mercado-livre ouvir que a pessoa ainda não vende.
+  Trilha de quem ainda não vende no Mercado Livre, do zero até o primeiro anúncio no ar.
+  Use quando o usuário disser "quero começar a vender no Mercado Livre",
+  "não vendo ainda", "não tenho nada, por onde começo", "preciso de MEI?",
+  "como acho fornecedor de drop", ou quando o /mercado-livre ouvir que a pessoa ainda não
+  vende.
 ---
 
 # /comecar-a-vender, do zero ao primeiro anúncio
@@ -102,8 +100,8 @@ Perguntas, nesta ordem, uma por mensagem:
    Gravar em `contador`.
 
 Se o `_contexto/empresa.md` ainda não tem a linha `**Registro:**`, gravá-la
-depois da pergunta do contador, com os mesmos valores do bloco Loja do
-`/setup`: `MEI`; `sem CNPJ, vende como pessoa física`; `Simples Nacional, com
+depois da pergunta do contador, com os mesmos valores do bloco "Loja" de
+`../.claude/skills/setup/referencias/pacote-loja.md`: `MEI`; `sem CNPJ, vende como pessoa física`; `Simples Nacional, com
 contador` ou `Simples Nacional, procurando contador`; `<regime>, com contador`
 ou `<regime>, procurando contador`; `regime a conferir`.
 

@@ -1,12 +1,11 @@
 ---
 name: caixa
 description: >
-  Caixa do pequeno negócio que vende por encomenda: anota o pedido e o sinal, mostra
-  quanto falta receber e quem está devendo, e fecha o mês com o que entrou de verdade.
-  Use quando o usuário chamar /caixa, disser "anota o pedido da Fulana", "ela pagou o
-  sinal", "caiu o Pix da Fulana", "quem está me devendo?", "quanto tenho pra receber",
-  "fecha o mês", "quanto vendi esse mês", "cancela o pedido". Pra cobrar quem deve, é o
-  /cobrar; pra saber se o preço dá lucro, o financeiro.
+  Caixa de quem vende por encomenda: anota pedido e sinal, mostra quem está devendo e
+  fecha o mês. Use quando o usuário disser "anota o pedido da Fulana",
+  "caiu o Pix da Fulana", "quem está me devendo?", "quanto tenho pra receber",
+  "fecha o mês". Pra cobrar quem deve, é o /cobrar; pra saber se o preço dá lucro, o
+  financeiro.
 ---
 
 # /caixa, pedido, sinal e quem está devendo

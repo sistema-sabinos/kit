@@ -1,14 +1,10 @@
 ---
 name: app-construir
 description: >
-  Monta o app tela a tela a partir do estudo, do plano e do visual: primeiro a casca com
-  todas as telas, depois o caminho principal funcionando de ponta a ponta com dado de
-  mentira, depois cada tela com todos os estados, marcando na lista de funções o que ficou
-  pronto. Todo código, texto e imagem nasce aqui, sem nada copiado do app de referência.
-  Etapa 5 de 11 do pacote criar app, sem gasto. Use quando o usuário chamar /app-construir,
-  disser "começa a construir o app", "monta o app", "constrói a tela T07", "refaz essa
-  tela", "faz a página de agendamento", "quanto falta pra terminar o app", ou depois da
-  /app-visual.
+  Monta o app tela a tela a partir do estudo, do plano e do visual, com todo código, texto
+  e imagem feitos do zero. Etapa 5 de 11 do pacote criar app. Use quando o usuário disser
+  "começa a construir o app", "monta o app", "refaz essa tela",
+  "quanto falta pra terminar o app", ou depois da /app-visual.
 ---
 
 # /app-construir, o app montado tela a tela

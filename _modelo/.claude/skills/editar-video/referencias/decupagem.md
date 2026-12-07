@@ -1,6 +1,9 @@
 # Decupagem: assistir o cru antes de cortar
 
-Leia este arquivo só no passo 3.2b do `/editar-video`. Ele diz como olhar o vídeo
+**Sumário:** O que olhar; As regras do corte; O arquivo `trab/decupagem.md`; Depois de montar; Sincronia do bruto (passo 3.1); Gemini no cru (opcional e pago).
+
+Leia este arquivo no passo 3.1 (a seção "Sincronia do bruto") e no 3.2b do
+`/editar-video`. Ele diz como olhar o vídeo
 cru inteiro, como um editor, antes de escolher qualquer corte. O corte amador
 quase sempre vem de escolher pelo texto sem ver a imagem.
 
@@ -94,3 +97,31 @@ blocos. Com aviso:
 - **Degrau de ruído**: o ruído de fundo muda de nível na emenda. A voz limpa do
   3.4 costuma resolver; ouça a emenda depois dela e, se ainda se ouvir, mude a
   borda.
+
+## Sincronia do bruto (passo 3.1)
+
+Celular que perde quadro deixa o áudio escorregar da boca. Meça:
+
+```
+ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0 producao/<slug>/bruto/<arquivo>.mp4
+ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 producao/<slug>/bruto/<arquivo>.mp4
+```
+
+Diferença maior que 0,1 s: rode
+
+```
+node .claude/skills/editar-video/scripts/py.mjs sincronizar-bruto.py producao/<slug>/bruto/<arquivo>.mp4 producao/<slug>/trab/bruto-sincronizado.mp4
+```
+
+Mova o original para `producao/<slug>/original/` e ponha o sincronizado em
+`producao/<slug>/bruto/`. O verificador usa o que estiver em `bruto/`.
+
+## Gemini no cru (opcional e pago)
+
+Opcional e pago: o Gemini ouve o cru e diz que take foi mais bem dito (você vê
+as folhas, mas não ouve). Rode primeiro sem `--preco-usd`, que só estima:
+`node .claude/skills/editar-video/scripts/gemini-cru.mjs producao/<slug>/bruto/<arquivo>.mp4 producao/<slug>/trab/cru/bordas.md producao/<slug>/trab/cru/gemini.md`.
+Mostre a conta ao aluno; com o sim, rode de novo com `--preco-usd <valor> --autorizado --video <slug>`.
+Com a permissão de gasto escrita no `_contexto/autonomia.md`, rode com `--preco-usd <valor> --video <slug>`,
+sem o `--autorizado`: o script confere a permissão e a linha `[permissao]` diz quanto resta; conte ao aluno
+logo depois quanto gastou. Saída 3 é parada antes de gastar: repasse a mensagem como veio.

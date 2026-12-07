@@ -1,15 +1,10 @@
 ---
 name: pode-vender
 description: >
-  Crivo legal de produto, o gate 0 da esteira do Mercado Livre. Antes de gastar pesquisa,
-  foto, cadastro ou estoque num produto novo, descobre se você pode vendê-lo: se a marca
-  ainda vive no Mercado Livre e está limpa na ANVISA, categoria
-  regulatória, órgão competente (ANVISA, INMETRO, ANATEL, MAPA), listas de proibidos e
-  restritos, exigências do vendedor (CNAE, alvará, notificação) e as regras do marketplace.
-  Toda consulta é feita na hora em fonte oficial, e o veredito tem validade de 6 meses.
-  Use quando o usuário chamar /pode-vender, disser "posso vender isso?", "isso é legal?",
-  "precisa de registro na ANVISA?", "precisa de selo do INMETRO?", "vai dar problema no
-  Mercado Livre?", ou sempre que um produto novo entrar na esteira.
+  Crivo legal antes de gastar com produto novo: diz se você pode vender, conferindo na
+  hora em fonte oficial. Use quando o usuário disser "posso vender isso?",
+  "isso é legal?", "precisa de registro na ANVISA?", "precisa de selo do INMETRO?",
+  "vai dar problema no Mercado Livre?", ou quando um produto novo entrar na esteira.
 ---
 
 # /pode-vender, o crivo legal antes de investir no produto

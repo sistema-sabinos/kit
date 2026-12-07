@@ -2,10 +2,10 @@
 name: pedir
 description: >
   Responde se a IA consegue fazer algo no negócio da pessoa e transforma pedido vago em
-  pedido completo, mostrando o antes e o depois. Use quando o usuário chamar /pedir,
-  perguntar "dá pra...", "a IA consegue...", "tem como a IA...", "você consegue...", disser
-  "não sei pedir", "me ajuda a pedir", "como eu peço isso". Pra achar ou instalar skill de
-  fora, é a find-skills; pra ligar uma conta, o /conectar.
+  pedido completo. Use quando o usuário chamar /pedir, perguntar "dá pra...",
+  "a IA consegue...", "tem como a IA...", "você consegue...", disser "não sei pedir",
+  "me ajuda a pedir", "como eu peço isso". Pra achar ou instalar skill de fora, é a
+  find-skills; pra ligar uma conta, o /conectar.
 ---
 
 # /pedir, a porta de entrada

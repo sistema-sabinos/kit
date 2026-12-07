@@ -1,6 +1,6 @@
 ---
 name: editar-video
-description: Edita o vídeo do aluno de ponta a ponta, a partir da fala gravada no celular. Escreve o roteiro com ele, corta as pausas e os erros, limpa a voz, faz a legenda palavra por palavra, põe zoom, palavra-chave, gráficos, música e efeitos sonoros e, se ele pedir, a câmera lenta numa palavra (a palavra volta mais devagar logo depois de falada), confere o resultado por medição e entrega o vídeo vertical pronto. Funciona com cenário próprio ou com fundo verde (pano verde trocado por um cenário). Para antes de gastar e espera o "pode ir". Use quando o usuário chamar /editar-video, disser "edita meu vídeo", "legenda esse vídeo", "gravei um vídeo", "fundo verde", "corta as pausas", "tira o silêncio do vídeo", "põe legenda e música", "faz um reels da minha fala", "câmera lenta", "põe câmera lenta nessa palavra".
+description: Edita o vídeo falado gravado no celular até o vertical pronto, com cortes, legenda, música, fundo verde e, se pedir, câmera lenta numa palavra. Para antes de gastar e espera o "pode ir". Use quando o usuário chamar /editar-video, disser "edita meu vídeo", "legenda esse vídeo", "corta as pausas", "fundo verde", "põe legenda e música", "põe câmera lenta nessa palavra".
 ---
 
 # /editar-video
@@ -93,9 +93,10 @@ Todos os comandos abaixo que começam assim servem para os dois sistemas
    - Se o assunto é saúde, suplemento, emagrecimento ou dinheiro, passe pelo
      "Promessa e regras" de `referencias/checklist-qc.md` antes de mostrar.
    - Escreva `roteiro.md` como tabela com as colunas **Fala**, **Na tela** e
-     **Som**. A coluna "Na tela" diz o gráfico ou o recurso de cada frase; as
-     ideias por tipo de vídeo (aula, opinião, vlog, receita, anúncio, review e outros)
-     estão em `referencias/nichos.md`.
+     **Som**. A coluna "Na tela" diz o gráfico ou o recurso de cada frase. As
+     ideias por tipo de vídeo (aula, opinião, vlog, receita, anúncio, review e outros):
+
+     Leia agora `.claude/skills/editar-video/referencias/nichos.md` e siga.
 5. **Roteiro que veio da `/pauta`.** Ele tem outras colunas:
    `Bloco | Fala (literal) | O que aparece na tela | Duracao`. Leia assim:
    "Fala (literal)" é a **Fala**, "O que aparece na tela" é o **Na tela**, e cada
@@ -122,54 +123,14 @@ sai com zoom, palavra grande e cartões. Qual dos dois?"
 - **Cenário próprio**: o vídeo é do tipo `videov2`.
 - **Fundo verde**: o vídeo é do tipo `camadas`.
 
-Mande o aluno para `referencias/receita-gravacao.md` (leia e resuma em poucas
-linhas as regras do jeito escolhido: luz de frente, celular em pé na altura dos
-olhos, e para o verde o pano esticado e a distância de 1,5 m).
+Mande o aluno para a receita de gravação: leia e resuma em poucas linhas as regras do jeito
+escolhido (luz de frente, celular em pé na altura dos olhos, e para o verde o pano esticado e a distância de 1,5 m).
+
+Leia agora `.claude/skills/editar-video/referencias/receita-gravacao.md` e siga.
 
 **No fundo verde, escolha o cenário agora** (a imagem que vai atrás da pessoa):
 
-"Quer usar uma foto sua de cenário (um escritório, uma loja, uma sala) ou
-prefere que eu gere três opções com inteligência artificial? Tem também uma
-cor lisa ou um degradê, que sai na hora e sem custo."
-
-- **Foto do aluno**: peça o arquivo e copie para `producao/<slug>/cenarios/`.
-- **Cor lisa ou degradê** (sem custo, feito pelo ffmpeg, já no tamanho do vídeo,
-  1080x1920). Pergunte a cor (ou duas, pro degradê) e troque os códigos `0x1b2a49`
-  (cor de cima) e `0x4a6fa5` (cor de baixo):
-
-```
-ffmpeg -y -f lavfi -i "gradients=s=1080x1920:c0=0x1b2a49:c1=0x4a6fa5:x0=540:y0=0:x1=540:y1=1920:d=1:n=2" -frames:v 1 producao/<slug>/public/cenario.png
-```
-
-  Cor lisa, uma só: `ffmpeg -y -f lavfi -i "color=c=0x1b2a49:s=1080x1920" -frames:v 1 producao/<slug>/public/cenario.png`.
-  Abra a imagem, mostre ao aluno e confirme. Nesse caso não há o que copiar depois.
-- **Imagem por IA**: use a `/gerar-imagens` no mesmo padrão dela. Rode
-  `node .claude/skills/gerar-imagens/scripts/motor.mjs` para ver o degrau
-  disponível. No degrau `zero-ia` não há como gerar: peça uma foto.
-  **Avise antes de gerar:** "A imagem sai em pé, no formato do vídeo, com o assunto
-  principal no centro; se vier um pouco mais larga, as beiradas dos lados são cortadas."
-  - Degrau `gemini` custa dinheiro por imagem: confira na web, hoje, o preço por
-    imagem na página oficial de preços do Google AI, conte 3 imagens, mostre a
-    conta ("3 imagens a US$ X cada, total US$ Y") e espere o "pode ir".
-  - Degrau `codex`: dentro da cota do plano do aluno ele roda sem pedir (regra 4).
-    Com `codex_credito_avulso: sim` no `_contexto/ferramentas.md`, passar da cota
-    gasta os créditos avulsos que ele comprou: diga isso e espere o "pode ir" antes
-    de gerar, como nos outros gastos. Sem a linha, pergunte uma vez se ele comprou
-    créditos avulsos do Codex e grave `sim` ou `não` lá.
-
-  Escreva `producao/<slug>/cenarios/cenas.json` com três cenas, cada uma com
-  `out` e uma `descricao` do lugar, fotorrealista, sem pessoa e sem texto, com o
-  assunto principal no centro. Depois do sim, rode:
-  - codex: `node .claude/skills/gerar-imagens/scripts/gerar-cenario.mjs --degrau codex --cenas producao/<slug>/cenarios/cenas.json --uso video`
-  - gemini, com o preço do dia já na primeira chamada e o `--autorizado` só
-    depois do sim: `node .claude/skills/gerar-imagens/scripts/gerar-cenario.mjs --degrau gemini --cenas producao/<slug>/cenarios/cenas.json --preco-usd <preço do dia> --contexto "cenario <slug>" --autorizado --uso video --video <slug>`
-    Saída 3 com `parou` é o limite de gasto (orçamento do mês ou teto por vez): repasse
-    a mensagem como veio, sem gerar. Se parou no teto por vez (regra `teto-do-lote`),
-    mostre o valor das imagens, peça o "pode ir" citando esse valor e, com o sim,
-    rode de novo com `--acima-do-teto <o valor citado>` junto do `--autorizado`.
-
-  Abra as três (leitura de imagem), mostre ao aluno e pergunte qual.
-- Copie a escolhida para `producao/<slug>/public/cenario.png`.
+Leia agora `.claude/skills/editar-video/referencias/cenario.md` e siga.
 
 Combine a entrega: crie e abra a pasta do bruto com
 `node .claude/skills/conectar/scripts/abrir-pasta.mjs producao/<slug>/bruto` e diga ao
@@ -182,21 +143,9 @@ ele fica numa pasta temporária do programa, fora do projeto."
 Use `<modelo>` igual ao campo `whisper` do `maquina.json`. Os caminhos são
 relativos à raiz do projeto.
 
-**3.1 Sincronia.** Celular que perde quadro deixa o áudio escorregar da boca. Meça:
+**3.1 Sincronia.** Celular que perde quadro deixa o áudio escorregar da boca.
 
-```
-ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0 producao/<slug>/bruto/<arquivo>.mp4
-ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 producao/<slug>/bruto/<arquivo>.mp4
-```
-
-Diferença maior que 0,1 s: rode
-
-```
-node .claude/skills/editar-video/scripts/py.mjs sincronizar-bruto.py producao/<slug>/bruto/<arquivo>.mp4 producao/<slug>/trab/bruto-sincronizado.mp4
-```
-
-Mova o original para `producao/<slug>/original/` e ponha o sincronizado em
-`producao/<slug>/bruto/`. O verificador usa o que estiver em `bruto/`.
+Leia agora `.claude/skills/editar-video/referencias/decupagem.md` e siga a seção "Sincronia do bruto (passo 3.1)".
 
 **3.2 Achar as frases.** O script acha os blocos de fala pelo volume e confirma o
 texto com o whisper:
@@ -223,13 +172,8 @@ tiras de `trab/cru/`, com o `trab/cru/bordas.md` do lado, e grave
 `producao/<slug>/trab/decupagem.md` (assunto, gancho, arco, takes repetidos e a
 tabela de cortes, com o corte final de cada trecho).
 
-Opcional e pago: o Gemini ouve o cru e diz que take foi mais bem dito (você vê
-as folhas, mas não ouve). Rode primeiro sem `--preco-usd`, que só estima:
-`node .claude/skills/editar-video/scripts/gemini-cru.mjs producao/<slug>/bruto/<arquivo>.mp4 producao/<slug>/trab/cru/bordas.md producao/<slug>/trab/cru/gemini.md`.
-Mostre a conta ao aluno; com o sim, rode de novo com `--preco-usd <valor> --autorizado --video <slug>`.
-Com a permissão de gasto escrita no `_contexto/autonomia.md`, rode com `--preco-usd <valor> --video <slug>`,
-sem o `--autorizado`: o script confere a permissão e a linha `[permissao]` diz quanto resta; conte ao aluno
-logo depois quanto gastou. Saída 3 é parada antes de gastar: repasse a mensagem como veio.
+Opcional e pago, o Gemini no cru (ele ouve o cru e diz que take foi mais bem dito):
+siga a seção "Gemini no cru (opcional e pago)" do `referencias/decupagem.md`.
 
 **3.2c Mapa do corte.** Mostre ao aluno, em até 5 linhas: o que fica, o que sai,
 se algo mexe no roteiro aprovado e por quê. Pergunte "Posso montar assim?" e só
@@ -281,17 +225,25 @@ Confira por amostra que as palavras estão certas.
    `producao/<slug>/public/pessoa.mp4`.
 2. Abra um quadro de cada bloco (com o ffmpeg) e meça onde fica o topo da cabeça.
    Isso decide onde cabe a palavra-chave.
-3. Leia `referencias/insercoes.md`, grave `producao/<slug>/trab/insercoes.md`
-   (onde entra print, foto ou clipe por cima da fala, e de onde vem) e mostre ao
-   aluno. Cada inserção aprovada vira um item de `segmentos`. Clipe que entra com
-   o som original no meio da fala vira um item de `buracos`, só depois das
-   perguntas de direito de `referencias/insercoes.md` respondidas pelo aluno.
-4. Escreva `producao/<slug>/edicao.json` seguindo `referencias/videov2.md`: os
-   `cortesSeg` do passo 3.3, `escalasSeg` (1,0 no bloco com frase atrás da
-   cabeça), `chaves`, `cartoes`, `flashes`, `ondas`, `sfx` e, se pedir, `cameraLenta` (a
-   palavra repetida devagar, no máximo uma ou duas por vídeo; no bloco com frase
-   atrás da cabeça, `"escala": 1.0` nela). O zoom segue
-   `referencias/movimento.md`. Todo tempo sai da palavra na fala alinhada.
+3. As inserções (print, foto ou clipe por cima da fala):
+
+   Leia agora `.claude/skills/editar-video/referencias/insercoes.md` e siga.
+
+   Grave `producao/<slug>/trab/insercoes.md` (onde entra cada uma e de onde vem) e mostre
+   ao aluno. Cada inserção aprovada vira um item de `segmentos`. Clipe que entra com o som
+   original no meio da fala vira um item de `buracos`, só depois das perguntas de direito
+   de `referencias/insercoes.md` respondidas pelo aluno.
+4. O `edicao.json`, campo por campo, o zoom e o acabamento:
+
+   Leia agora `.claude/skills/editar-video/referencias/videov2.md` e siga.
+   Leia agora `.claude/skills/editar-video/referencias/movimento.md` e siga.
+   Leia agora `.claude/skills/editar-video/referencias/acabamento.md` e siga.
+
+   Escreva `producao/<slug>/edicao.json`: os `cortesSeg` do passo 3.3, `escalasSeg`
+   (1,0 no bloco com frase atrás da cabeça), `chaves`, `cartoes`, `flashes`, `ondas`,
+   `sfx` e, se pedir, `cameraLenta` (a palavra repetida devagar, no máximo uma ou duas
+   por vídeo; no bloco com frase atrás da cabeça, `"escala": 1.0` nela). O zoom segue
+   o `referencias/movimento.md`. Todo tempo sai da palavra na fala alinhada.
 5. Gere as props:
 
 ```
@@ -303,56 +255,11 @@ node .claude/skills/editar-video/scripts/py.mjs preparar-props.py producao/<slug
 
 ## Passo 4B: montagem com fundo verde (`camadas`)
 
-O guia completo está em `referencias/camadas.md`. Os comandos:
+O guia completo está em `referencias/camadas.md`. Os itens 0 a 3 (câmera lenta opcional,
+recorte da pessoa, dados da peça e cenário em relevo 3D) têm os comandos lá:
 
-0. **Câmera lenta (opcional, no máximo uma ou duas palavras por vídeo).** Uma vez
-   só, copie `public/voz.wav` e `public/voz.alinhado.json` para
-   `trab/voz-original.wav` e `trab/voz-original.alinhado.json`, se ainda não
-   existirem. Depois rode, com o início e o fim da palavra na fala alinhada e o
-   fator (0,5 é o normal; veja `## cameraLenta` em `referencias/videov2.md`):
+Leia agora `.claude/skills/editar-video/referencias/camadas.md` e siga a seção "Os comandos do passo 4B".
 
-```
-node .claude/skills/editar-video/scripts/py.mjs camera_lenta.py producao/<slug>/trab/fala-montada.mp4 producao/<slug>/trab/voz-original.wav producao/<slug>/trab/voz-original.alinhado.json producao/<slug>/trab/fala-lenta.mp4 producao/<slug>/public/voz.wav producao/<slug>/public/voz.alinhado.json --trecho <ini>:<fim>:0.5
-```
-
-   A voz e a legenda lentas gravam por cima das de sempre, e o resto do passo 4B
-   segue igual. Se ele disser que a legenda já passou pela câmera lenta, a cópia
-   de `trab/voz-original.*` foi feita depois da lenta: refaça a voz e a legenda (passos 3.4 e 3.5).
-1. **Recorte da pessoa.** Primeiro uma prévia de um quadro (grava `recorte.jpg`):
-
-```
-node .claude/skills/editar-video/scripts/py.mjs recortar-verde.py --bruto producao/<slug>/trab/fala-montada.mp4 --saida-dir producao/<slug>/trab --preview <segundo>
-```
-
-   Abra `producao/<slug>/trab/recorte.jpg` e confira (franja verde, buraco no
-   corpo, aura no contorno). Ajuste `--lo` e `--hi` se precisar. Quando estiver
-   bom, rode sem `--preview`. Com câmera lenta (passo 0), nos dois comandos o
-   `--bruto` é `producao/<slug>/trab/fala-lenta.mp4`:
-
-```
-node .claude/skills/editar-video/scripts/py.mjs recortar-verde.py --bruto producao/<slug>/trab/fala-montada.mp4 --saida-dir producao/<slug>/trab
-```
-
-   Ele grava `pessoa.webm` e `bruto-pad.mp4` (o bruto a 30 quadros, que o
-   verificador usa). Copie o `pessoa.webm` para `producao/<slug>/public/`. A voz
-   que vale é a do passo 3.4. O filtro de cor `--filtro-pessoa` vem desligado: só
-   ligue se o aluno pedir ou o vídeo saiu apagado, mostrando antes e depois.
-2. **Dados da peça** (duração, palavras e páginas de legenda):
-
-```
-node .claude/skills/editar-video/scripts/py.mjs paginas-camadas.py --alinhado producao/<slug>/public/voz.alinhado.json --voz producao/<slug>/public/voz.wav --saida producao/<slug>/dados.json --alinhado-saida producao/<slug>/public/voz.alinhado.json
-```
-
-3. **Cenário em relevo (3D), só com `extras3d: true`:**
-
-```
-node .claude/skills/editar-video/scripts/py.mjs profundidade.py producao/<slug>/public/cenario.png producao/<slug>/public/cenario-prof.png
-```
-
-   Se ele disser que falta o modelo, ou o `extras3d` for `false`, siga sem 3D
-   (o cenário fica parado, como `referencias/camadas.md` explica) e diga ao
-   aluno: "Esta versão faz o cenário parado, que também fica bom. O relevo 3D
-   ainda não vem instalado". Se for 3D, avise: o render fica bem mais lento.
 4. **A composição.** Copie
    `.claude/skills/editar-video/motor/exemplos/camadas-exemplo.tsx` para
    `producao/<slug>/composicao.tsx` e troque o que os comentários `TROQUE`
@@ -380,16 +287,9 @@ node .claude/skills/editar-video/scripts/py.mjs profundidade.py producao/<slug>/
 Siga `referencias/som.md`. O kit não traz música (licença) e dos efeitos traz só
 dois, o `pop` e o `acende`, que ele mesmo gera. O resto da biblioteca é do aluno.
 
-- Sem nenhum som em `<_video>/midia/biblioteca/sfx/`: rode
-  `node .claude/skills/editar-video/scripts/gerar-sfx.mjs` (grátis, sem internet,
-  uns 2 s) e avise uma vez: "Criei 2 efeitos sonoros básicos do SabinOS na sua
-  biblioteca, o pop e o acende. Whoosh, impacto e os outros você baixa grátis
-  (eu mostro onde), e pode trocar os meus quando quiser". Depois siga o item 1.
-- Se o gerador sair 1 (o ffmpeg falhou): deixe a lista de efeitos vazia, avise
-  uma vez e siga. O fiscal, com `--midia`, transforma o gráfico sem efeito em aviso.
-- Sem música na biblioteca: pule só o item 2.
-- O aluno pediu vídeo sem efeito: deixe a lista vazia e, no fundo verde, anote o
-  pedido no `verificar-props.json` (Passo 4B, item 5).
+Biblioteca vazia, gerador que falhou ou pedido sem efeito, antes do item 1:
+
+Leia agora `.claude/skills/editar-video/referencias/som.md` e siga a seção "Antes de escolher: biblioteca vazia ou pedido sem efeito".
 
 1. Efeitos: escolha pela coluna "Uso" de `<_video>/midia/biblioteca/sfx/registro.md`.
    Cada gráfico que entra tem um. No cenário próprio vão no `sfx` do
@@ -444,9 +344,12 @@ O render só mixa se o vídeo for novo (nunca mixa o arquivo velho de outra roda
 node .claude/skills/editar-video/scripts/conferir-final.mjs --slug <slug> --tipo <videov2|camadas>
 ```
 
-Ele mede a zona segura da legenda (`referencias/zona-segura.md`), o volume geral
-(-14 LUFS) e, no `videov2`, a sincronia da boca com a voz, a duração e se a
-imagem travou. Reprovou: o próprio gate diz o conserto. Corrija, renderize de novo
+Ele mede a zona segura da legenda, o volume geral (-14 LUFS) e, no `videov2`, a sincronia
+da boca com a voz, a duração e se a imagem travou. A régua da zona segura:
+
+Leia agora `.claude/skills/editar-video/referencias/zona-segura.md` e siga.
+
+Reprovou: o próprio gate diz o conserto. Corrija, renderize de novo
 e confira de novo. **Até 3 voltas.** Na terceira reprovação, mostre a saída ao
 aluno e pergunte o que fazer.
 
@@ -472,8 +375,9 @@ que 0,1 s, sincronize e refaça dali. Bruto já dentro de 0,1 s: o deslocamento 
 na montagem; refaça do 3.3 (a fala e a voz saem do mesmo corte) e renderize.
 Olhar e perguntar não contam como volta; volta é renderizar de novo.
 
-Depois olhe quadros do vídeo com o
-`referencias/checklist-qc.md`.
+Depois olhe quadros do vídeo com a conferência de qualidade:
+
+Leia agora `.claude/skills/editar-video/referencias/checklist-qc.md` e siga.
 
 **No fundo verde, o fiscal** (confere quadro a quadro: respiro de 40 px entre as
 camadas, rosto coberto, fala sem legenda, gráfico sem som, quadro preto):
@@ -550,24 +454,7 @@ Cada pedido de mudança vira uma nova rodada: ajuste, render, conferir, fiscal,
 **O `post.md` do vídeo aprovado.** É dele que a `/publicar-social` tira a
 legenda, e sem ele o vídeo não agenda.
 
-- Pasta da `/pauta`: o `post.md` já existe. Releia contra o vídeo final e só
-  mude o que o vídeo mudou, mostrando ao aluno.
-- Pasta nova: preencha o `post.md` copiado no passo 1 (sem pacote de mídia
-  social, crie com as mesmas seções do molde: `# Post: <título>`, a linha `ia:`,
-  `## Legenda`, `## YouTube titulo` e `## YouTube descricao`). A legenda tem de 3 a
-  6 linhas e fecha com a chamada do vídeo; o título do Short é curto e diz o
-  assunto; a descrição do Short repete a promessa em duas ou três linhas. Nenhum
-  texto entre `<` e `>` pode sobrar na legenda nem nas seções do YouTube, senão o
-  agendador recusa.
-- A linha `ia:` fica `ia: sim` se o vídeo tiver imagem ou voz gerada por IA
-  (o cenário gerado pelo Gemini ou pelo Codex conta), senão `ia: nao`.
-- No `final/` fica só o vídeo pronto: o agendador pega o `.mp4` mais novo que
-  não tenha `-preview` no nome. Prévia de teste leva `-preview` no nome.
-
-Mostre a legenda ao aluno e feche dizendo: com o pacote de mídia social, "Pra
-agendar, chama a `/publicar-social` com a pasta `<slug>` e o horário"; sem ele,
-"O vídeo e a legenda estão prontos pra postar à mão, e a pasta já está no formato
-que a `/publicar-social` lê quando o pacote de mídia social for instalado".
+Leia agora `.claude/skills/editar-video/referencias/post.md` e siga.
 
 ## Passo 9: aprendizado da peça (obrigatório)
 
@@ -590,17 +477,21 @@ projeto e avise o aluno do que mudou.
 - **Pesquisa em qualquer idioma**, principalmente inglês, quando o assunto do
   vídeo pedir pesquisa. A entrega sai em português.
 - O aluno não edita código nem roda comando, e o motor fica fechado pra ele.
+- Trecho em `referencias/` se lê inteiro no ponto que o ponteiro manda, nunca de
+  memória.
 
 ## Referências
 
 - `referencias/receita-gravacao.md`: como gravar (cenário próprio e fundo verde).
-- `referencias/decupagem.md`: assistir o cru e escolher os cortes (só no passo 3.2b).
+- `referencias/cenario.md`: a escolha do cenário no fundo verde (passo 2).
+- `referencias/decupagem.md`: a sincronia do bruto, assistir o cru, escolher os cortes e o Gemini no cru (passos 3.1 e 3.2b).
 - `referencias/camadas.md`: o estilo do fundo verde, passo a passo.
 - `referencias/videov2.md`: o `edicao.json` do cenário próprio, campo por campo.
 - `referencias/insercoes.md`: imagem por cima da fala (só no passo 4A).
 - `referencias/movimento.md`: zoom, corte e abertura.
 - `referencias/som.md`: efeitos, música e volume.
 - `referencias/acabamento.md`: grão, vinheta e luz.
+- `referencias/post.md`: o `post.md` do vídeo aprovado (passo 8).
 - `referencias/zona-segura.md`: onde pode haver texto na tela.
 - `referencias/checklist-qc.md`: a conferência de qualidade.
 - `referencias/nichos.md`: ideias de tela por tipo de vídeo.

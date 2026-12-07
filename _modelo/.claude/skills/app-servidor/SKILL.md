@@ -1,15 +1,11 @@
 ---
 name: app-servidor
 description: >
-  Liga a parte de trás do app: login, banco de dados com regra de acesso, pagamento
-  em modo de teste (Stripe ou Mercado Pago, com o comparativo de taxa e a data),
-  e-mail automático, tarefas que rodam sozinhas e integrações por API oficial, com a
-  lista de segurança e a política de privacidade da LGPD. O aluno cria cada conta e
-  cola cada chave; a IA nunca digita senha, cartão nem chave. Etapa 6 de 11 do pacote
-  criar app. Use quando o usuário chamar /app-servidor, disser "põe login no app",
-  "liga o banco de dados", "quero cobrar assinatura", "liga o pagamento", "conecta o
-  Stripe", "conecta o Mercado Pago", "o app tem que mandar e-mail", "liga com o Google
-  Agenda", ou quando a /app-construir terminou com dado de mentira.
+  Liga a parte de trás do app: login, banco de dados, pagamento, e-mail automático e
+  integrações. Etapa 6 de 11 do pacote criar app. Use quando o usuário disser
+  "põe login no app", "liga o banco de dados", "quero cobrar assinatura",
+  "conecta o Stripe", "o app tem que mandar e-mail", ou quando a /app-construir terminou
+  com dado de mentira.
 ---
 
 # /app-servidor, login, banco, pagamento e e-mail de verdade

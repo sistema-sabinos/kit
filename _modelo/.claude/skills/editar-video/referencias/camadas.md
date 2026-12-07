@@ -1,5 +1,7 @@
 # Estilo camadas (fundo verde)
 
+**Sumário:** A ordem das camadas, de baixo para cima; Passo a passo de uma peça; Os comandos do passo 4B; O recorte do fundo verde; Clipe de outra pessoa.
+
 Neste estilo a pessoa é recortada do fundo verde e posta sobre um cenário. A
 cada frase aparece um gráfico que explica o que ela fala: um título, um número,
 uma lista, uma mensagem. O gráfico fica **atrás da cabeça** ou em um **cartão na
@@ -38,7 +40,8 @@ fiscal não enxerga, e o fiscal é quem confere o vídeo quadro a quadro.
 | `cenario.png` | foto do aluno, ou imagem feita pela `/gerar-imagens` |
 | `perfil.jpg` | foto do perfil do aluno, para a chamada "Seguir" (opcional) |
 
-O passo a passo completo do recorte e da voz está no `SKILL.md`.
+Os comandos do recorte estão na seção "Os comandos do passo 4B", abaixo; a voz
+sai no passo 3.4 do `SKILL.md`.
 
 ### 2. Os dados da peça, `producao/<slug>/dados.json`
 
@@ -116,6 +119,57 @@ ffmpeg -y -ss <segundo> -i producao/<slug>/final/<slug>.mp4 -frames:v 1 producao
 
 Procure texto que passa de x = 940, texto sobre o rosto, gráfico escondido atrás da
 cabeça, dois elementos colados. Corrija na composição e renderize de novo.
+
+## Os comandos do passo 4B
+
+0. **Câmera lenta (opcional, no máximo uma ou duas palavras por vídeo).** Uma vez
+   só, copie `public/voz.wav` e `public/voz.alinhado.json` para
+   `trab/voz-original.wav` e `trab/voz-original.alinhado.json`, se ainda não
+   existirem. Depois rode, com o início e o fim da palavra na fala alinhada e o
+   fator (0,5 é o normal; veja `## cameraLenta` em `referencias/videov2.md`):
+
+```
+node .claude/skills/editar-video/scripts/py.mjs camera_lenta.py producao/<slug>/trab/fala-montada.mp4 producao/<slug>/trab/voz-original.wav producao/<slug>/trab/voz-original.alinhado.json producao/<slug>/trab/fala-lenta.mp4 producao/<slug>/public/voz.wav producao/<slug>/public/voz.alinhado.json --trecho <ini>:<fim>:0.5
+```
+
+   A voz e a legenda lentas gravam por cima das de sempre, e o resto do passo 4B
+   segue igual. Se ele disser que a legenda já passou pela câmera lenta, a cópia
+   de `trab/voz-original.*` foi feita depois da lenta: refaça a voz e a legenda (passos 3.4 e 3.5).
+1. **Recorte da pessoa.** Primeiro uma prévia de um quadro (grava `recorte.jpg`):
+
+```
+node .claude/skills/editar-video/scripts/py.mjs recortar-verde.py --bruto producao/<slug>/trab/fala-montada.mp4 --saida-dir producao/<slug>/trab --preview <segundo>
+```
+
+   Abra `producao/<slug>/trab/recorte.jpg` e confira (franja verde, buraco no
+   corpo, aura no contorno). Ajuste `--lo` e `--hi` se precisar. Quando estiver
+   bom, rode sem `--preview`. Com câmera lenta (passo 0), nos dois comandos o
+   `--bruto` é `producao/<slug>/trab/fala-lenta.mp4`:
+
+```
+node .claude/skills/editar-video/scripts/py.mjs recortar-verde.py --bruto producao/<slug>/trab/fala-montada.mp4 --saida-dir producao/<slug>/trab
+```
+
+   Ele grava `pessoa.webm` e `bruto-pad.mp4` (o bruto a 30 quadros, que o
+   verificador usa). Copie o `pessoa.webm` para `producao/<slug>/public/`. A voz
+   que vale é a do passo 3.4. O filtro de cor `--filtro-pessoa` vem desligado: só
+   ligue se o aluno pedir ou o vídeo saiu apagado, mostrando antes e depois.
+2. **Dados da peça** (duração, palavras e páginas de legenda):
+
+```
+node .claude/skills/editar-video/scripts/py.mjs paginas-camadas.py --alinhado producao/<slug>/public/voz.alinhado.json --voz producao/<slug>/public/voz.wav --saida producao/<slug>/dados.json --alinhado-saida producao/<slug>/public/voz.alinhado.json
+```
+
+3. **Cenário em relevo (3D), só com `extras3d: true`:**
+
+```
+node .claude/skills/editar-video/scripts/py.mjs profundidade.py producao/<slug>/public/cenario.png producao/<slug>/public/cenario-prof.png
+```
+
+   Se ele disser que falta o modelo, ou o `extras3d` for `false`, siga sem 3D
+   (o cenário fica parado, como `referencias/camadas.md` explica) e diga ao
+   aluno: "Esta versão faz o cenário parado, que também fica bom. O relevo 3D
+   ainda não vem instalado". Se for 3D, avise: o render fica bem mais lento.
 
 ## O recorte do fundo verde
 

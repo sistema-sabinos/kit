@@ -5,8 +5,10 @@
 
 // Gemini assistindo video com imagem e som: tokens de entrada por segundo de video.
 // Medido em 2026-10-04: 43.946 tokens numa aula de 481 s, 153.780 numa de 1.688 s
-// (gemini-3.8-flash, rota YouTube). Recalibrar com o numero que o ver-video.mjs imprime.
-export const TOKENS_POR_SEGUNDO = 92
+// (gemini-3.8-flash, rota YouTube). 5.92: o --barato virou o gemini-4-hydrogen, que contou 3.658 tokens num video
+// de 34 s na sonda D-2 da 5.91 (3658 / 34 = 107,6), arredondado pra 108. Com --so-tela sai menos (so os quadros),
+// e a estimativa fica do lado seguro. Recalibrar com o numero que o ver-video.mjs imprime.
+export const TOKENS_POR_SEGUNDO = 108
 
 export const tokensGemini = segundos => Math.round(segundos * TOKENS_POR_SEGUNDO)
 

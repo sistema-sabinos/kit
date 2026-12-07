@@ -317,6 +317,23 @@ test('manifesto exige os arquivos da pasta-mae e do _modelo', () => {
   rmSync(dir, { recursive: true, force: true })
 })
 
+// 5.92: o setup e o novo-projeto partidos leem referencias/ no ponto do ponteiro; zip sem uma delas
+// deixa a IA sem o trecho. A lista sai do disco, entao referencia nova sem entrada no manifesto reprova.
+test('manifesto exige cada referencia do setup e do novo-projeto', () => {
+  const kit = fileURLToPath(new URL('..', import.meta.url))
+  const refs = ['setup', 'novo-projeto'].flatMap(s => {
+    const d = join(kit, '.claude', 'skills', s, 'referencias')
+    return readdirSync(d).filter(f => f.endsWith('.md')).map(f => `.claude/skills/${s}/referencias/${f}`)
+  })
+  assert.ok(refs.length >= 15, `canario: ${refs.length} referencias achadas`)
+  const dir = kitFalso()
+  try {
+    const { falhas } = rodarGates(dir)
+    const faltando = new Set(falhas.filter(f => f.gate === 3).map(f => f.detalhe))
+    assert.deepEqual(refs.filter(r => !faltando.has(`faltando: ${r}`)), [], 'referencia fora do manifesto')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test('gate 4 pega link interno quebrado', () => {
   const dir = kitFalso()
   writeFileSync(join(dir, 'README.md'), 'Veja [isso](docs/nao-existe.md).\n')
@@ -1148,8 +1165,9 @@ test('gate 9 acusa credito avulso do Codex sem o "pode ir", e os textos novos pa
   assert.deepEqual(codexAvulsoSemPodeIr('# Passos\n\n' + velho), [3], 'canario: o texto velho tem que casar')
   assert.deepEqual(codexAvulsoSemPodeIr('Passar da cota gasta o crédito avulso.\n\nDepois, o "pode ir".\n'), [1], 'o "pode ir" de outro paragrafo nao vale')
   assert.deepEqual(codexAvulsoSemPodeIr('- Codex: passar da cota gasta créditos avulsos; esperar o "pode ir".\n'), [])
-  for (const skill of ['mercado-livre', 'gerar-imagens', 'editar-video']) {
-    const real = readFileSync(fileURLToPath(new URL(`../_modelo/.claude/skills/${skill}/SKILL.md`, import.meta.url)), 'utf8')
+  // a escolha do cenario do editar-video mora na referencia desde a 5.70 (5.92, D5)
+  for (const [skill, rel] of [['mercado-livre', 'SKILL.md'], ['gerar-imagens', 'SKILL.md'], ['editar-video', 'referencias/cenario.md']]) {
+    const real = readFileSync(fileURLToPath(new URL(`../_modelo/.claude/skills/${skill}/${rel}`, import.meta.url)), 'utf8')
     assert.match(real, /cr[eé]ditos\s+avulsos/,`canario: a ${skill} fala do credito avulso`)
     assert.deepEqual(codexAvulsoSemPodeIr(real), [], skill)
   }

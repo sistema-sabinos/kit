@@ -1,12 +1,11 @@
 ---
 name: assistir-video
 description: >
-  Assiste um vídeo de verdade (YouTube, Instagram, TikTok, Kwai, Facebook, X,
-  Vimeo ou arquivo local), vendo IMAGEM e ouvindo ÁUDIO via Gemini (pago, centavos,
-  sempre avisado antes). Use quando o usuário chamar /assistir-video ou quiser o que
-  APARECE NA TELA: "assiste esse vídeo com imagem", "o que aparece na tela", "que site
-  ou painel ele mostra", "esse cara tá falando verdade?" num vídeo que mostra coisa na
-  tela. Pra saber só o que o vídeo fala, a rota padrão é a /transcribe, grátis.
+  Assiste um vídeo de verdade (link ou arquivo), vendo a imagem e ouvindo o áudio pelo
+  Gemini, pago e avisado antes. Use quando o usuário quiser o que APARECE NA TELA:
+  "assiste esse vídeo com imagem", "o que aparece na tela",
+  "que site ou painel ele mostra". Pra saber só o que o vídeo fala, a rota padrão é a
+  /transcribe, grátis.
 ---
 
 # Assistir vídeo (com visão, via Gemini)
@@ -34,9 +33,10 @@ O `--usd` é a estimativa da seção Custo: o script passa pela trava do gasto d
 
 Opções:
 - `--pergunta "..."` responde uma pergunta específica em vez da análise completa.
-- `--barato` usa o modelo marcado `barato` na tabela (hoje um flash) em vez do `padrao` (hoje um pro). Se a chave não enxerga o barato, o script para sem gastar (saída 3) em vez de usar o pro, que custa mais: refaça a estimativa com o preço do pro e peça o sim de novo antes de rodar sem o `--barato`. **É o que derruba o custo de verdade** (cai a qualidade da leitura de texto miúdo na tela).
-- `--model gemini-3.1-pro-preview` força um modelo específico (normalmente desnecessário, ver abaixo).
-- `--lowres` pede resolução de mídia baixa. Não muda o número de tokens nos modelos 3.x, então não conte com ele pra economizar; use `--barato`.
+- `--barato` usa o modelo marcado `barato` na tabela (hoje o `gemini-4-hydrogen`) em vez do `padrao` (hoje o `gemini-4-carbon`). Se a chave não enxerga o barato, o script para sem gastar (saída 3) em vez de usar o padrão, que custa mais: refaça a estimativa com o preço do padrão e peça o sim de novo antes de rodar sem o `--barato`. **É o que derruba o custo de verdade** (no teste do kit, o barato inventou um detalhe numa de duas vezes, e o padrão nenhuma).
+- `--de <segundos>` e `--ate <segundos>` assistem só um trecho, e o Google cobra só o trecho. `--so-tela` manda só a imagem, sem o áudio (serve quando o que é falado já veio da legenda ou da transcrição). `--fps <n>` escolhe quantos quadros por segundo (até 24; 1 é o normal, 0.5 em aula de slide). Com qualquer um deles a chamada vai pela rota nova do Gemini (Interactions): link do YouTube vai direto pela rota nova, sem baixar, e link de outra rede (Instagram, TikTok etc.) é baixado e sobe como arquivo. O Google marca o link do YouTube como preview, sem cobrança (conferido em 2026-12-06); a linha de custo anota pelo uso mesmo assim, do lado seguro. Sem eles, tudo segue como antes.
+- `--model gemini-4-carbon` força um modelo específico (normalmente desnecessário, ver abaixo).
+- `--lowres` pede resolução de mídia baixa, só na rota de sempre (sem os flags de trecho). Nos modelos 3.x não mudou o número de tokens, e na família 4 não foi medido: não conte com ele pra economizar; use `--barato`, `--de` e `--ate` ou `--so-tela`.
 - `--baixar` força baixar mesmo sendo YouTube. `--manter` não apaga o arquivo temporário. `--so-baixar` só baixa e imprime o caminho (grátis: não chama o Gemini nem precisa de chave). O `--reserva`, o `--sem-registro` e o `--raiz` são só dos scripts do `/editar-video` que chamam este (o fiscal e o Gemini no cru), e o ver-video confere a reserva deles antes de gastar: a IA nunca usa essas opções.
 
 O texto sai no stdout. O stderr mostra a rota usada, o modelo, os tokens e o custo em dólar. Cada chamada paga vira uma linha em `dados/custos.jsonl` sozinha.
@@ -62,7 +62,7 @@ O script pergunta pra API quais modelos a chave enxerga e escolhe, entre eles, o
 
 ## Custo (pay-per-use, na billing Gemini do usuário)
 
-Tem custo, e ele é baixo. Vídeo é cobrado por segundo de duração: medido em 2026-10-04, uns 91 tokens de entrada por segundo de vídeo (o número mora no `custo.mjs`, `TOKENS_POR_SEGUNDO`). Estimativa = segundos × 91 × preço por milhão de tokens de entrada do modelo, conferido no dia na página oficial (aistudio.google.com/docs/pricing), nunca de memória. Vídeo de mais de uns 36 minutos passa de 200.000 tokens (200.000 ÷ 91 por segundo; os números moram no `custo.mjs`, `LIMITE_FAIXA` e `MINUTOS_FAIXA`), e aí o modelo padrão cobra o preço da faixa de cima da tabela, na entrada e na saída: a estimativa usa esse preço. O `--barato` sai algumas vezes mais em conta que o pro.
+Tem custo, e ele é baixo. Vídeo é cobrado por segundo de duração: medido em 2026-12-04 no modelo padrão, uns 110 tokens de entrada por segundo de vídeo (o número mora no `custo.mjs`, `TOKENS_POR_SEGUNDO`). Estimativa = segundos × 110 × preço por milhão de tokens de entrada do modelo, conferido no dia na página oficial (aistudio.google.com/docs/pricing), nunca de memória. Com `--de` e `--ate`, conte só os segundos do trecho; com `--so-tela` sai menos ainda, e a conta cheia fica do lado seguro. O padrão e o barato não têm faixa por tamanho de vídeo; quem força com `--model` um modelo que tem (hoje o `gemini-3.1-pro-preview`, acima de 200.000 tokens) usa o preço da faixa de cima na estimativa. O `--barato` sai mais em conta que o padrão (o preço de cada um está na tabela do `custo.mjs`).
 
 Avisar o custo aproximado antes de toda chamada e esperar o "pode ir" (regra do gate humano).
 
@@ -76,5 +76,5 @@ Avisar o custo aproximado antes de toda chamada e esperar o "pode ir" (regra do 
 ## Limitações
 
 - Vídeo privado ou de conta fechada não entra (nem o YouTube não listado, nem post de perfil privado).
-- Vídeo muito longo pode estourar contexto; nesse caso usar `--barato` ou pedir foco num trecho via `--pergunta`.
+- Vídeo muito longo pode estourar contexto; nesse caso cortar o trecho com `--de` e `--ate` (o `--pergunta` sozinho não corta a cobrança) ou usar `--barato`.
 - Só lê o que está na tela: não clica e não mexe em nada.

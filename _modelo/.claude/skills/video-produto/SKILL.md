@@ -1,6 +1,6 @@
 ---
 name: video-produto
-description: Faz o vídeo vertical do produto (Mercado Clips) sem você filmar nada, a partir de um anúncio do Mercado Livre que já vende o mesmo produto. Lê as perguntas e opiniões reais dos compradores, escreve o roteiro, gera os clipes, a voz e a música com IA e monta o vídeo com legenda. Para antes de gastar e pede o seu "pode ir". Use quando o usuário chamar /video-produto, disser "faz um vídeo do produto", "vídeo pro Clips", "vídeo do anúncio sem filmar", "esse anúncio tá sem vídeo", "cria o clipe pro Mercado Livre".
+description: Faz o vídeo vertical do produto (Mercado Clips) sem você filmar nada, a partir de um anúncio do Mercado Livre que já vende o mesmo produto. Para antes de gastar e pede o seu "pode ir". Use quando o usuário disser "faz um vídeo do produto", "vídeo pro Clips", "vídeo do anúncio sem filmar", "esse anúncio tá sem vídeo".
 ---
 
 # /video-produto

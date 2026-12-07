@@ -1,13 +1,10 @@
 ---
 name: app-publicar
 description: >
-  Coloca o app no ar com o seu nome: checagem que barra (testes, funções obrigatórias,
-  marca da referência varrida, ficha de loja, páginas legais), banco e chaves de produção,
-  hospedagem (Cloudflare ou Vercel Pro), domínio, cobrança real e, se tiver, App Store e
-  Google Play. Etapa 11 de 11 do pacote criar app. Tudo que gasta ou publica espera o
-  "pode ir". Use quando o usuário chamar
-  /app-publicar, disser "publica o app", "coloca no ar", "sobe o app", "liga meu
-  domínio", "manda pra produção", "põe na App Store", ou depois da /app-lancar.
+  Coloca o app no ar com o seu nome, depois da checagem que barra o que não está pronto.
+  Etapa 11 de 11 do pacote criar app. Use quando o usuário disser "publica o app",
+  "coloca no ar", "liga meu domínio", "manda pra produção", "põe na App Store", ou depois
+  da /app-lancar.
 ---
 
 # /app-publicar, o app no ar com o seu nome

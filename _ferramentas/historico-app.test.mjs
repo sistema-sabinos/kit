@@ -2,7 +2,7 @@
 // Rodar: node --test --test-reporter=tap _ferramentas/historico-app.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -113,8 +113,11 @@ test('JSON quebrado nao imprime linha de idioma', () => {
 test('o /atualizar-kit chama o script e o /setup chama pelo aplicar --registro', () => {
   const cmd = 'node _ferramentas/historico-app.mjs'
   const kitTxt = readFileSync(join(KIT, '.claude/skills/atualizar-kit/SKILL.md'), 'utf8')
-  const setup = readFileSync(join(KIT, '.claude/skills/setup/SKILL.md'), 'utf8')
-  assert.ok(kitTxt.length > 1000 && setup.length > 1000, 'canario: as duas skills vieram')
+  // 5.92: o setup ganhou referencias/; a ausencia da chamada direta vale pro SKILL.md e pra cada uma
+  const refs = join(KIT, '.claude/skills/setup/referencias')
+  const setup = [join(KIT, '.claude/skills/setup/SKILL.md'), ...readdirSync(refs).filter(f => f.endsWith('.md')).map(f => join(refs, f))]
+    .map(p => readFileSync(p, 'utf8')).join('\n')
+  assert.ok(kitTxt.length > 1000 && setup.length > 1000 && readdirSync(refs).length > 5, 'canario: as duas skills e as referencias do setup vieram')
   assert.ok(kitTxt.includes(cmd), `o /atualizar-kit chama o ${cmd}`)
   assert.ok(setup.includes('aplicar <pasta-do-projeto> --registro') && !setup.includes(cmd), 'o /setup chama pelo aplicar, sem a chamada direta')
 })

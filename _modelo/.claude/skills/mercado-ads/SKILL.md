@@ -1,13 +1,10 @@
 ---
 name: mercado-ads
 description: >
-  Cuida do Mercado Ads (Product Ads do Mercado Livre): raio-X das campanhas com o que
-  escalar, reduzir ou pausar, montagem da primeira campanha, o freio de ACOS calculado
-  pela margem, campanhas de desconto abertas pra conta, e a ata do que foi decidido.
-  Só lê a conta: mexer em campanha é no painel, pela pessoa, uma ação por vez. Use
-  quando o usuário chamar /mercado-ads, disser "como estão meus anúncios pagos no Mercado
-  Livre", "roda o raio-x do ads", "monta minha primeira campanha", "meu ACOS está bom?",
-  "mexe no teto do ads", "tem promoção do Mercado Livre pra entrar?".
+  Cuida do Mercado Ads (anúncio pago do Mercado Livre): o que escalar, reduzir ou pausar e
+  a primeira campanha. Só lê a conta. Use quando o usuário disser
+  "como estão meus anúncios pagos no Mercado Livre", "monta minha primeira campanha",
+  "meu ACOS está bom?", "tem promoção do Mercado Livre pra entrar?".
 ---
 
 # /mercado-ads, anúncio pago com freio

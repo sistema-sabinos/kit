@@ -1,5 +1,7 @@
 # Zona segura do vídeo vertical
 
+**Sumário:** O que é oficial e o que é medição de terceiros; A régua do sistema; O que isso muda na montagem; Como conferir; Quando a legenda passa da zona; Fontes.
+
 Zona segura é a parte da tela que as redes não cobrem com a própria interface
 (nome do perfil, botões de curtir e comentar, legenda do post, barra de
 progresso). Texto fora dessa zona fica escondido atrás desses elementos. Este

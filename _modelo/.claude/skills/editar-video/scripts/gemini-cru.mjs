@@ -1,8 +1,9 @@
 // Gemini assistindo o cru (passo 3.2b do /editar-video, opcional e PAGO): ouve o video inteiro e diz, por trecho do
 // bordas.md, se a frase saiu com tropeco, sem energia ou com tom errado, e qual take de frase repetida foi mais bem
 // dito. O Claude ve as folhas mas nao ouve; o Gemini ouve, mas ve 1 quadro por segundo, entao nao serve pra borda.
-// Modelo fixo, o da tabela de preco da custo.mjs: com --model a API recusa nome que nao existe, sem cobrar e sem
-// trocar por outro (o --barato do ver-video troca). Resolucao baixa (cerca de 100 tokens por segundo de video).
+// Modelo: o marcado barato na tabela de preco da custo.mjs (5.92: o hydrogen), passado com --model: a API recusa
+// nome que nao existe, sem cobrar e sem trocar por outro (o --barato do ver-video troca). Resolucao baixa (cerca de
+// 100 tokens por segundo de video).
 //
 // uso: node gemini-cru.mjs <bruto> <trab/cru/bordas.md> <trab/cru/gemini.md> [--preco-usd N [--autorizado]] [--video slug]
 // Sem --preco-usd, ou sem --autorizado e sem permissao de gasto no _contexto/autonomia.md, so estima o custo e sai 3
@@ -22,7 +23,7 @@ import { permissaoDeGasto, avisoDaPermissao } from '../../conectar/scripts/lib/o
 import { RAIZ } from '../../conectar/scripts/lib/raiz.mjs'
 
 const SKILLS = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-export const MODELO = 'gemini-3.8-flash'
+export const MODELO = Object.keys(PRECOS).find((id) => PRECOS[id].marca === 'barato')
 const TOKENS_POR_SEG = 100, TOKENS_PERGUNTA = 3000, TOKENS_RESPOSTA = 4000
 
 export function estimarUsd(segundos, hoje = dataLocal(), p = PRECOS[MODELO]) {

@@ -1,11 +1,10 @@
 ---
 name: decupar-referencia
 description: >
-  Desmonta um video de referencia (Reel, TikTok ou Short de concorrente, loja ou criador) em ficha:
-  abertura nos primeiros 3 segundos, estrutura, cortes, texto na tela, som, o que segura a pessoa e o
-  que da pra adaptar sem copiar. Gratis por padrao. Use quando o usuario chamar /decupar-referencia,
-  mandar um video de referencia e disser "decupa isso", "analisa esse Reel", "por que esse video
-  funciona", "como esse video prende". Concorrente no Mercado Livre e com a /espionar-concorrente.
+  Desmonta um video de referencia (Reel, TikTok ou Short) em ficha: abertura, estrutura,
+  cortes, som e o que da pra adaptar sem copiar. Use quando o usuario mandar um video e
+  disser "decupa isso", "analisa esse Reel", "por que esse video funciona". Concorrente no
+  Mercado Livre e com a /espionar-concorrente.
 ---
 
 # /decupar-referencia, do video dos outros pro nosso padrao

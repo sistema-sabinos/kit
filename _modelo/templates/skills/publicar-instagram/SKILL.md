@@ -1,12 +1,10 @@
 ---
 name: publicar-instagram
 description: >
-  Publica carrosséis e posts no Instagram e TikTok direto do Claude Code.
-  Suporta dois métodos: Post for Me (mais simples, multi-plataforma) ou
-  Graph API do Instagram (direto, sem intermediário).
-  Inclui setup guiado na primeira vez pra configurar credenciais.
-  Use quando o usuário disser "publicar no Instagram", "publicar no TikTok", "postar o carrossel
-  no Instagram", ou pedir pra enviar imagens pro Instagram/TikTok.
+  Publica carrosséis e posts no Instagram e TikTok direto do Claude Code, pelo Post for Me
+  ou pela Graph API, com setup guiado na primeira vez. Use quando o usuário disser
+  "publicar no Instagram", "publicar no TikTok", "postar o carrossel no Instagram", ou
+  pedir pra enviar imagens pro Instagram/TikTok.
 ---
 
 # /publicar-instagram, Publicar no Instagram e TikTok

@@ -1,13 +1,10 @@
 ---
 name: pesquisar-tendencia
 description: >
-  Pesquisa de mercado no Mercado Livre pros produtos OK e CUIDADO de uma categoria do
-  catálogo do fornecedor: faixa de preço praticada, concorrência, catálogo unificado,
-  loja oficial disputando e nota de oportunidade de 0 a 100. Coleta pela API do Mercado
-  Livre e pela busca aberta no Chrome dedicado, custo zero. É a etapa 2 da esteira. Use
-  quando o usuário chamar /pesquisar-tendencia, disser "pesquisa o mercado de
-  [categoria]", "quanto está saindo [produto] no Mercado Livre", "vale a pena vender
-  isso?", ou quando a /mercado-livre despachar o agente ml-minerador.
+  Pesquisa de mercado no Mercado Livre pros produtos de uma categoria do fornecedor: faixa
+  de preço, concorrência e nota de oportunidade. Use quando o usuário disser
+  "pesquisa o mercado de [categoria]", "quanto está saindo [produto] no Mercado Livre",
+  "vale a pena vender isso?".
 ---
 
 # /pesquisar-tendencia, o mercado de uma categoria em números

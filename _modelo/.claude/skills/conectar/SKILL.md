@@ -1,16 +1,10 @@
 ---
 name: conectar
 description: >
-  Guia o usuário a ligar as contas e ferramentas do negócio no sistema (navegador,
-  plugins, email, Drive, IA de mídia, anúncios, WhatsApp, Mercado Livre e Bling, a
-  tarefa que roda sozinha e avisa no celular pelo /agendar, e qualquer site
-  ou painel, pela escada de caminhos), explicando pra
-  cada uma o que destrava, se é grátis ou paga, o que precisa pra ligar e se dá pra usar
-  hoje.
-  Use quando o usuário chamar /conectar, disser "liga o WhatsApp", "conecta meu email",
-  "liga o Mercado Livre", "conecta o Bling", "instala tal ferramenta", "o que dá pra
-  conectar aqui", "quero que isso rode sozinho", "quero receber isso no meu Telegram"
-  ou "dá pra me avisar no celular".
+  Liga as contas e ferramentas do negócio no sistema e diz o que cada uma destrava e se é
+  paga. Use quando o usuário disser "liga o WhatsApp", "conecta meu email",
+  "liga o Mercado Livre", "conecta o Bling", "o que dá pra conectar aqui",
+  "quero receber isso no meu Telegram".
 ---
 
 # /conectar, Ligando o negócio no sistema

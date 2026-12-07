@@ -1,15 +1,10 @@
 ---
 name: configurar-video
 description: >
-  Instala e testa tudo que o vídeo precisa neste computador (Node, Python, ffmpeg, o
-  motor de edição, o programa que escuta a voz e escreve a legenda e o limpador de
-  ruído), pergunta antes de baixar cada coisa, define o orçamento do mês do gasto com IA
-  paga e fecha com um
-  teste curtinho de uns 5 segundos. Use quando o usuário chamar /configurar-video, disser "configurar
-  video", "instalar o video", "preparar o computador pra editar video", "quanto já gastei",
-  "mudar o orçamento", ou quando outra
-  skill de vídeo (editar-video, video-produto) mandar rodar a configuração porque o motor
-  não está pronto ou foi atualizado.
+  Instala e testa tudo que o vídeo precisa neste computador e define o orçamento do mês
+  com IA paga. Use quando o usuário disser "configurar video",
+  "preparar o computador pra editar video", "quanto já gastei", "mudar o orçamento", ou
+  quando outra skill de vídeo mandar rodar a configuração.
 ---
 
 # /configurar-video: deixando o computador pronto pra fazer vídeo

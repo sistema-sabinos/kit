@@ -1,12 +1,10 @@
 ---
 name: decidir-anuncio
 description: >
-  Cruza a pesquisa de mercado e os briefings de concorrente de uma categoria e decide o
-  que anunciar: quais produtos vão individuais, quais viram kit, posicionamento (premium
-  ou popular), palavras-chave do título e plano de fotos. É a etapa 4 da esteira do
-  Mercado Livre e o gate principal: a decisão é da pessoa. Use quando o usuário chamar
-  /decidir-anuncio, disser "decide o que anunciar de [categoria]", "monta a estratégia
-  da [categoria]", "vale kit ou individual?", "quero o plano de anúncios".
+  Cruza a pesquisa de mercado e os concorrentes de uma categoria e decide o que anunciar,
+  com a decisão final sua. Use quando o usuário disser
+  "decide o que anunciar de [categoria]", "monta a estratégia da [categoria]",
+  "vale kit ou individual?", "quero o plano de anúncios".
 ---
 
 # /decidir-anuncio, o plano de anúncios de uma categoria

@@ -1,14 +1,11 @@
 ---
 name: atendimento
 description: >
-  Responde as mensagens de cliente do WhatsApp e do Instagram com preço e prazo tirados
-  da sua tabela, nunca de cabeça: separa o que é urgente, rascunha cada resposta no tom
-  da marca, confere os números antes de mostrar e deixa você mandar. Use quando o usuário
-  chamar /atendimento, colar conversas ou prints de cliente, disser "responde essas
-  mensagens", "me ajuda com o WhatsApp", "quanto eu cobro pra essa cliente", "triagem do
-  WhatsApp", ou quiser montar ou mudar a tabela de preços e prazos. Também responde as
-  perguntas do Mercado Livre só com o que a ficha do anúncio diz ("responde as perguntas
-  do Mercado Livre").
+  Responde as mensagens de cliente do WhatsApp e do Instagram com preço e prazo tirados da
+  sua tabela, nunca de cabeça. Use quando o usuário colar conversas ou prints de cliente,
+  disser "responde essas mensagens", "me ajuda com o WhatsApp",
+  "quanto eu cobro pra essa cliente", ou quiser mudar a tabela de preços. Também responde
+  as perguntas do Mercado Livre ("responde as perguntas do Mercado Livre").
 ---
 
 # /atendimento, WhatsApp e Instagram com a tabela na mão

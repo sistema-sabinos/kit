@@ -1,14 +1,10 @@
 ---
 name: app-visual
 description: >
-  Monta o visual do seu app a partir dos prints do app de referência: as cores pelo papel
-  de cada uma, o tamanho das letras, os espaços, os cantos, as sombras e cada componente
-  (botão, campo, cartão, menu) com todos os estados, com fonte e ícones de licença aberta
-  e o contraste conferido por script. Nada de logo, ícone, desenho ou texto da referência.
-  Etapa 4 de 11 do pacote criar app, sem gasto. Use quando o usuário chamar /app-visual,
-  disser "monta o visual do app", "quais cores e letras o app vai usar", "deixa com a
-  cara de um app profissional", "o texto está difícil de ler", "confere o contraste",
-  "que fonte eu uso", ou quando a /app-planejar terminar.
+  Monta o visual do seu app a partir dos prints da referência (cores, letras, espaços e
+  componentes), sem copiar logo nem desenho. Etapa 4 de 11 do pacote criar app. Use quando
+  o usuário disser "monta o visual do app", "quais cores e letras o app vai usar",
+  "confere o contraste", "que fonte eu uso", ou quando a /app-planejar terminar.
 ---
 
 # /app-visual, as cores, as letras e os componentes do app

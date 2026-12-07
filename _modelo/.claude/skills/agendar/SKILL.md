@@ -1,14 +1,10 @@
 ---
 name: agendar
 description: >
-  Monta um robô que roda sozinho no horário marcado, confere algo do negócio e
-  avisa só quando tem problema (no Telegram ou, sem ele, num recado no projeto),
-  e também gasta, publica ou responde cliente quando a tarefa pedir.
-  Use quando o usuário chamar /agendar,
-  disser "todo dia às 8h confere...", "roda isso sozinho", "me avisa no celular
-  quando...", "quais robôs eu tenho" ou "tira o robô X". Na hora de agendar,
-  mostra o que o robô executa e quanto gasta por rodada e por mês; o "pode ir"
-  dali vale pra toda execução.
+  Monta um robô que roda sozinho no horário marcado, confere algo do negócio e avisa
+  quando tem problema. Use quando o usuário disser "todo dia às 8h confere...",
+  "roda isso sozinho", "me avisa no celular quando...", "quais robôs eu tenho" ou
+  "tira o robô X".
 ---
 
 # /agendar, o robô que trabalha sozinho

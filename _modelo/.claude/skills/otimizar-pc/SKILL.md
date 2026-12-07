@@ -1,6 +1,6 @@
 ---
 name: otimizar-pc
-description: Raio-X e faxina do PC Windows pra recuperar espaço em disco e velocidade (Windows; no Mac orienta caminhos nativos). Use quando o usuário chamar /otimizar-pc, disser "o notebook tá lento", "limpa o PC", "meu disco tá cheio", "otimiza a máquina", "atualiza tudo que tá desatualizado", "o que dá pra apagar aqui", "tá faltando espaço no C", ou reclamar de lentidão/travamento sem causa aparente. Mede antes de mexer, mostra os números, e só executa o que o usuário aprovar por bloco.
+description: Raio-X e faxina do PC Windows pra recuperar espaço em disco e velocidade, só com o que você aprovar. Use quando o usuário disser "o notebook tá lento", "limpa o PC", "meu disco tá cheio", "o que dá pra apagar aqui", "tá faltando espaço no C", ou reclamar de lentidão sem causa aparente.
 ---
 
 # Otimizar PC (Windows)

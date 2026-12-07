@@ -1,12 +1,10 @@
 ---
 name: montar-anuncio
 description: >
-  Dado um anúncio aprovado no plano, gera o pacote completo de copy pronto pra cadastrar
-  no Mercado Livre: título de até 60 caracteres, descrição completa, ficha técnica, preço
-  por modalidade com margem provisória, FAQ e mapa de fotos. Traz o simulador oficial de
-  custos (simular.mjs) que crava o preço final. É a etapa 5 da esteira. Use quando o
-  usuário chamar /montar-anuncio, disser "monta o anúncio do [produto]", "gera o copy",
-  "preciso do título e da descrição", "roda o simulador", "quanto sobra a R$ X".
+  Gera o pacote de copy de um anúncio aprovado pro Mercado Livre (título, descrição,
+  ficha, preço e mapa de fotos) e roda o simulador de custos. Use quando o usuário disser
+  "monta o anúncio do [produto]", "gera o copy", "preciso do título e da descrição",
+  "roda o simulador", "quanto sobra a R$ X".
 ---
 
 # /montar-anuncio, o pacote de copy de um anúncio

@@ -1,12 +1,9 @@
 ---
 name: cadastrar-bling
 description: >
-  Cadastra no Bling (ERP) o produto de um anúncio já auditado: monta o payload a partir
-  do copy.json e do catálogo, mostra o resumo, e só depois do "pode ir" cria o produto,
-  aplica o NCM, lança o estoque e vincula o custo do fornecedor. É a etapa 6 da esteira
-  e só vale pra quem usa Bling (erp: bling na configuração). Use quando o usuário chamar
-  /cadastrar-bling, disser "cadastra o [produto] no Bling", "joga no Bling", "manda pro
-  ERP", ou quando o agente ml-publicador chegar na etapa de cadastro.
+  Cadastra no Bling o produto de um anúncio já auditado, só depois do "pode ir", pra quem
+  usa Bling. Use quando o usuário disser "cadastra o [produto] no Bling", "joga no Bling",
+  "manda pro ERP", ou quando a esteira do Mercado Livre chegar no cadastro.
 ---
 
 # /cadastrar-bling, do anúncio auditado ao produto no ERP

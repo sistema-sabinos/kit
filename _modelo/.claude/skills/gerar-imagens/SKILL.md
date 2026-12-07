@@ -1,6 +1,6 @@
 ---
 name: gerar-imagens
-description: Faz imagens pelo melhor motor que você tiver (Codex, Gemini ou nenhum), sem a IA desenhar o produto nem escrever texto. Serve pras imagens do anúncio (capa, fotos de clima e peças com texto, a partir das fotos reais do produto e do mapa de fotos, juntas numa prancha pra você só aprovar ou pedir pra refazer) e pro cenário de fundo do vídeo em pé. No anúncio é a etapa 5.5 da esteira do Mercado Livre, usada pelo agente ml-designer; no vídeo, a /editar-video chama ela. Use quando o usuário chamar /gerar-imagens, disser "faz as fotos do anúncio", "gera as imagens do [produto]", "refaz a foto 3", "gera um cenário pro vídeo", ou quando a /mercado-livre chegar nas imagens.
+description: Faz as imagens do anúncio a partir das fotos reais do produto e o cenário de fundo do vídeo em pé, sem a IA desenhar o produto. Use quando o usuário disser "faz as fotos do anúncio", "gera as imagens do [produto]", "refaz a foto 3", "gera um cenário pro vídeo", ou quando a /mercado-livre chegar nas imagens.
 ---
 
 # /gerar-imagens

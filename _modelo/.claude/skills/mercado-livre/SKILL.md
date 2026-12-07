@@ -1,12 +1,10 @@
 ---
 name: mercado-livre
 description: >
-  Chefe do pacote de venda no Mercado Livre. Conduz um produto do "pode vender isso?" até o
-  anúncio publicado e a conta auditada, chamando as skills especialistas na ordem certa,
-  guardando o estado em arquivo e parando nos pontos em que a decisão é sua. Use quando o
-  usuário chamar /mercado-livre, disser "quero vender no Mercado Livre", "roda a esteira na
-  categoria X", "leva o produto Y até publicar", "continua o produto de onde parou", "que
-  produto está em que etapa", "status da esteira", ou pedir qualquer coisa de marketplace
+  Chefe do pacote de venda no Mercado Livre: leva um produto do "pode vender isso?" até o
+  anúncio publicado, parando onde a decisão é sua. Use quando o usuário disser
+  "quero vender no Mercado Livre", "leva o produto Y até publicar",
+  "continua o produto de onde parou", "status da esteira", ou pedir algo de marketplace
   sem saber por onde começar.
 ---
 
@@ -92,7 +90,8 @@ gravavam esse 0 pra todo mundo, e sem isso ele seguiria nas contas de margem.
    vazio com pendência pro contador. Exemplos: "sou MEI" /
    "Simples, 6%, minha contadora". Sem resposta, o campo fica vazio e toda
    skill de preço para até ele existir. Sem linha `**Registro:**` no
-   `empresa.md`, gravá-la com os valores do bloco Loja do `/setup` (`MEI`;
+   `empresa.md`, gravá-la com os valores do bloco "Loja" de
+   `../.claude/skills/setup/referencias/pacote-loja.md` (`MEI`;
    `sem CNPJ, vende como pessoa física`; `Simples Nacional, com contador` ou
    `procurando contador`; `<regime>, com contador` ou `procurando contador`;
    `regime a conferir`).

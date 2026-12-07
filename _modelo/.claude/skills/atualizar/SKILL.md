@@ -1,12 +1,10 @@
 ---
 name: atualizar
 description: >
-  Fecha a sessão e mantém a memória do sistema em dia: passa o que aconteceu pela
-  tabela de destinos (decisão, diário, contexto, onde paramos) e audita a memória
-  do projeto. Use quando o usuário chamar /atualizar, disser "fecha a sessão", "encerra
-  por hoje", "registra o que fizemos" ou "arruma o contexto", ou quando aceitar a
-  oferta de fechar; nunca sem gente na frente (tarefa agendada). Versão nova do
-  SabinOS é com o /atualizar-sabinos.
+  Fecha a sessão e mantém a memória do sistema em dia. Use quando o usuário disser
+  "fecha a sessão", "encerra por hoje", "registra o que fizemos" ou "arruma o contexto",
+  ou aceitar a oferta de fechar; nunca sem gente na frente (tarefa agendada). Versão nova
+  do SabinOS é com o /atualizar-sabinos.
 ---
 
 # /atualizar, Manutenção de contexto

@@ -1,5 +1,7 @@
 # Estilo cenário próprio (VideoV2): o arquivo `edicao.json`
 
+**Sumário:** Os cinco truques do `preparar-props.py`; Campos obrigatórios; Campos comuns; `chaves`: a palavra-chave; `cartoes`: o cartão em tela cheia; `ondas`: a onda que mexe com a voz; `sfx`: os efeitos sonoros; `segmentos`: imagem ou vídeo em cima da fala (inserção); `cameraLenta`: a palavra repetida devagar; `buracos`: o clipe com o som original no meio da fala; Exemplo completo.
+
 Neste estilo a pessoa aparece em tela cheia, no cenário em que gravou. A edição
 põe por cima: zoom em degraus a cada frase, uma palavra-chave grande, cartões
 com números, a legenda, flashes na troca de assunto e os efeitos sonoros.
@@ -223,7 +225,8 @@ mais que isso cansa.
 - O que sai fica em `public/lenta/` (pessoa, voz e legenda) e as props levam
   `lentas`, pro `verificar-video.py` não confundir a repetição com boca fora da voz.
 - No fundo verde, a câmera lenta roda antes do recorte, pela linha de comando do
-  `camera_lenta.py` (passo 4B do `SKILL.md`), e não entra no `edicao.json`.
+  `camera_lenta.py` (seção "Os comandos do passo 4B" de `referencias/camadas.md`), e
+  não entra no `edicao.json`.
 
 ## `buracos`: o clipe com o som original no meio da fala
 

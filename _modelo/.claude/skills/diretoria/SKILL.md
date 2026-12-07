@@ -1,16 +1,11 @@
 ---
 name: diretoria
 description: >
-  Reúne a Diretoria do negócio: até quatro cadeiras (Dinheiro, Vendas, Operação,
-  Regras e, quando a dúvida pede, Pessoas ou Marca e Conteúdo) leem o projeto cada
-  uma pelo seu ângulo, o Pé no Chão procura o que todas deixaram passar, e a
-  resposta sai em quatro partes, com o risco à vista. Custa umas 6 conversas
-  normais, então só roda com o sim, depois do aviso. Oferecer
-  (nunca rodar sozinha) quando a pessoa vai gastar, contratar ou assinar algo do
-  negócio, no check-up do mês do negócio, quando ela diz que o negócio mudou de
-  fase e no "Como foi?" de uma decisão antiga da Diretoria. Rodar quando a pessoa
-  chamar /diretoria ou disser "chama a diretoria", "leva pra diretoria", "reunião
-  da diretoria". Dúvida do dia a dia fica na conversa normal.
+  Reúne a Diretoria do negócio, que lê o projeto por vários ângulos e mostra o risco.
+  Custa umas 6 conversas normais e só roda com o sim. Oferecer (nunca rodar sozinha)
+  quando a pessoa vai gastar, contratar ou assinar algo, no check-up do mês do negócio,
+  quando o negócio mudou de fase e no "Como foi?" de uma decisão antiga. Rodar quando a
+  pessoa disser "chama a diretoria". Dúvida do dia a dia fica na conversa normal.
 ---
 
 # /diretoria, a reunião antes da decisão cara

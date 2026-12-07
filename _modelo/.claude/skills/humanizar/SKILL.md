@@ -1,10 +1,9 @@
 ---
 name: humanizar
 description: >
-  Tira a cara de IA de um texto sem mexer no que ele afirma. Confere (aponta o que soa robô,
-  por categoria) ou arruma (reescreve no máximo 2 vezes, com número, preço, prazo, medida e
-  marca intocados e uma trava que reprova se algum sumiu ou apareceu). Use quando o usuário
-  chamar /humanizar, disser "tá com cara de IA", "deixa mais humano", "confere esse texto".
+  Tira a cara de IA de um texto sem mexer no que ele afirma (número, preço, prazo e marca
+  ficam intactos). Use quando o usuário disser "tá com cara de IA", "deixa mais humano",
+  "confere esse texto".
 ---
 
 # /humanizar, texto sem cara de IA

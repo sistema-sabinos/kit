@@ -1,14 +1,11 @@
 ---
 name: publicar-marketplace
 description: >
-  Publica um anúncio auditado no Mercado Livre. Sem ERP, cria o anúncio direto
-  pela API do Mercado Livre e pausa na hora, logo depois de mostrar o resumo
-  à pessoa, e ela confere no painel e ativa; com Bling, ou quando o produto tem variação ou é
-  de catálogo, monta o checklist com todos os valores prontos pra colar. É a
-  etapa 7 da esteira, e só roda com auditoria aprovada. Use quando o usuário
-  chamar /publicar-marketplace, disser "publica o [produto]", "manda pro
-  Mercado Livre", "cria o anúncio", "o que eu preencho no painel", "já ativei o
-  anúncio", ou voltar com o código do anúncio publicado.
+  Publica no Mercado Livre um anúncio auditado, pausado até você conferir no painel e
+  ativar, ou monta o checklist pra colar. Use quando o usuário disser
+  "publica o [produto]", "manda pro Mercado Livre", "cria o anúncio",
+  "o que eu preencho no painel", "já ativei o anúncio", ou voltar com o código do anúncio
+  publicado.
 ---
 
 # /publicar-marketplace, a etapa que publica

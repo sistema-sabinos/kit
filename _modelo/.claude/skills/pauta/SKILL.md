@@ -1,11 +1,10 @@
 ---
 name: pauta
 description: >
-  Monta a pauta da semana de posts (Reels e carrosseis) a partir do que deu certo em perfis que a pessoa
-  acompanha e, no perfil de loja, das perguntas reais dos compradores. Entrega a pasta de cada post com
-  brief, roteiro (o pedido pra quem faz o video) e texto de publicacao, com duas aprovacoes da pessoa no
-  caminho. Use quando o usuario chamar /pauta, disser "ideias pra semana", "o que eu posto", "o que a
-  gente grava", "garimpa a base", "pauta da semana", ou mandar um perfil do Instagram pra entrar na base.
+  Monta a pauta da semana de posts (Reels e carrosseis) a partir do que deu certo em
+  perfis que a pessoa acompanha. Use quando o usuario disser "ideias pra semana",
+  "o que eu posto", "o que a gente grava", "pauta da semana", ou mandar um perfil do
+  Instagram pra entrar na base.
 ---
 
 # /pauta, o que postar na semana

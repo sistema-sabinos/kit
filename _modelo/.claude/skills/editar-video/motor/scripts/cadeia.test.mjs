@@ -846,8 +846,9 @@ globalThis.fetch = async (url, op = {}) => {
   if (op.method === 'DELETE') return resposta({})
   if (u.includes('/upload/')) return resposta({}, { 'x-goog-upload-url': 'https://falso.invalido/subir' })
   if (u.startsWith('https://falso.invalido/subir')) return resposta({ file: { name: 'files/abc' } })
-  // 5.90: o ver-video escolhe pela tabela e recusa lista sem modelo marcado (antes caia no alias sem preco)
-  return resposta({ state: 'ACTIVE', uri: 'https://falso.invalido/files/abc', name: 'files/abc', mimeType: 'video/mp4', models: [{ name: 'models/gemini-3.1-pro-preview', supportedGenerationMethods: ['generateContent'] }] })
+  // 5.90: o ver-video escolhe pela tabela e recusa lista sem modelo marcado (antes caia no alias sem preco).
+  // 5.92 (D9): o olho final vai sem --model e usa o marcado padrao, hoje o carbon
+  return resposta({ state: 'ACTIVE', uri: 'https://falso.invalido/files/abc', name: 'files/abc', mimeType: 'video/mp4', models: [{ name: 'models/gemini-4-carbon', supportedGenerationMethods: ['generateContent'] }] })
 }
 https.request = (url, op, responder) => {
   const req = new EventEmitter()

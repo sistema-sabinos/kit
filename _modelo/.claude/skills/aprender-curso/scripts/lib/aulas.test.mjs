@@ -69,6 +69,11 @@ test('tokensGemini usa a taxa medida e soma a duracao do curso', () => {
   assert.equal(r.tokens_gemini, r.segundos * TOKENS_POR_SEGUNDO)
 })
 
+// 5.92 (D9): o --barato virou o hydrogen, que contou 3.658 tokens em 34 s na sonda D-2 da 5.91
+test('5.92 a taxa e a do hydrogen medida na sonda D-2', () => {
+  assert.equal(TOKENS_POR_SEGUNDO, 108)
+})
+
 test('lista vazia volta vazia com aviso', () => {
   const r = ordenarAulas([])
   assert.deepEqual(r.aulas, [])

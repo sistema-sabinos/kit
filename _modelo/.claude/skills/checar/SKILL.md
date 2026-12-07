@@ -1,12 +1,10 @@
 ---
 name: checar
 description: >
-  Confere se o sistema deste projeto está inteiro e ligado: backup no GitHub em dia,
-  chaves protegidas, memória configurada, comandos carregando, ponte do Codex e
-  ferramentas conectadas. Devolve um semáforo simples e o conserto de cada item
-  vermelho. Use quando o usuário chamar /checar, disser "está tudo certo aqui?",
-  "o backup está funcionando?", "por que o comando não aparece", "faz um check-up",
-  ou quando algo parecer quebrado sem motivo claro.
+  Confere se o sistema deste projeto está inteiro e ligado e devolve um semáforo com o
+  conserto de cada item vermelho. Use quando o usuário disser "está tudo certo aqui?",
+  "o backup está funcionando?", "por que o comando não aparece", "faz um check-up", ou
+  quando algo parecer quebrado sem motivo claro.
 ---
 
 # /checar, Check-up do sistema

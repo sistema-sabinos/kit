@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { estimarUsd, MODELO, pergunta } from './gemini-cru.mjs'
+import { PRECOS } from '../../assistir-video/custo.mjs'
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'gemini-cru.mjs')
 const BORDAS = '# Bordas do cru\n\n| n | trecho | corte sugerido | inicio | fim | whisper |\n|---|---|---|---|---|---|\n'
@@ -33,11 +34,18 @@ async function comTemp(fn) {
   try { await fn(d) } finally { rmSync(d, { recursive: true, force: true }) }
 }
 
-test('5.48: gemini-cru estima pelo preco da tabela e dobra no fim da promocao', () => {
-  // 300 s: (300*100 + 3000) tokens de entrada a 0,75 mais 4000 de saida a 3,75 por milhao
-  assert.equal(estimarUsd(300, '2026-11-03'), Math.ceil(((33000 * 0.75 + 4000 * 3.75) / 1e6) * 1000) / 1000)
-  assert.ok(estimarUsd(300, '2027-01-02') > estimarUsd(300, '2026-12-31'))
-  assert.equal(MODELO, 'gemini-3.8-flash')
+// 5.92 (D9): o modelo segue a marca barato da tabela do custo.mjs (hoje o hydrogen), nunca um nome fixo
+test('5.92: gemini-cru usa o marcado barato da tabela e estima pelo preco dele', () => {
+  assert.equal(MODELO, Object.keys(PRECOS).find((id) => PRECOS[id].marca === 'barato'))
+  assert.equal(MODELO, 'gemini-4-hydrogen')
+  // 300 s: (300*100 + 3000) tokens de entrada a 1,50 mais 4000 de saida a 7,50 por milhao
+  assert.equal(estimarUsd(300, '2026-12-06'), Math.ceil(((33000 * 1.5 + 4000 * 7.5) / 1e6) * 1000) / 1000)
+})
+
+test('5.48: a estimativa dobra no fim da promocao (linha com promocional_ate)', () => {
+  const p = PRECOS['gemini-3.8-flash']
+  assert.ok(p.promocional_ate, 'canario: a linha tem promocao')
+  assert.ok(estimarUsd(300, '2027-01-02', p) > estimarUsd(300, '2026-12-31', p))
 })
 
 test('5.48: a pergunta leva um trecho por linha do bordas.md, com o texto do whisper', () => {
@@ -57,7 +65,7 @@ test('5.52: sem --autorizado e sem permissao so estima, sai 3 e nao chama trava,
   for (const extra of [[], ['--preco-usd', '0.02']]) {
     const r = rodar([c.bruto, join(d, 'bordas.md'), join(d, 'gemini.md'), ...extra, '--raiz-custo', d, ...c.args])
     assert.equal(r.status, 3, r.stderr)
-    assert.match(r.stdout, /parou: .*US\$ 0[.]0\d+ \(gemini-3[.]8-flash, 2 s/)
+    assert.match(r.stdout, /parou: .*US\$ 0[.]0\d+ \(gemini-4-hydrogen, 2 s/)
     for (const f of ['trava.log', 'ver.log', 'custo.log', 'gemini.md']) assert.equal(existsSync(join(d, f)), false, f)
   }
 }))
@@ -154,7 +162,7 @@ test('5.48: liberado, chama o ver-video com o modelo fixo e baixa resolucao, gra
   assert.equal(r.status, 0, r.stderr)
   const ver = JSON.parse(readFileSync(join(d, 'ver.log'), 'utf8'))
   // 5.52 (conserto da interna): vai a reserva da trava, que o ver-video confere; nunca um pulo sem prova
-  assert.deepEqual(ver.slice(1, 6), ['--model', 'gemini-3.8-flash', '--lowres', '--reserva', 'r9'])
+  assert.deepEqual(ver.slice(1, 6), ['--model', 'gemini-4-hydrogen', '--lowres', '--reserva', 'r9'])
   assert.equal(ver.includes('--sem-registro'), false)
   assert.equal(ver.includes('--barato'), false)
   // vai a copia leve (480 de altura, o mesmo tempo), nunca o cru do celular, e ela some depois
@@ -170,7 +178,7 @@ test('5.48: liberado, chama o ver-video com o modelo fixo e baixa resolucao, gra
 }))
 
 test('5.48: anota o custo que o ver-video mediu pelos tokens, nao a estimativa', () => comTemp((d) => {
-  const c = cenario(d, { verCusto: '(modelo: gemini-3.8-flash | tokens entrada: 222 | saída com raciocínio: 181 | custo: US$ 0.031)' })
+  const c = cenario(d, { verCusto: '(modelo: gemini-4-hydrogen | tokens entrada: 222 | saída com raciocínio: 181 | custo: US$ 0.031)' })
   const r = rodar([c.bruto, join(d, 'bordas.md'), join(d, 'gemini.md'), '--preco-usd', '0.02', '--autorizado', ...c.args])
   assert.equal(r.status, 0, r.stderr)
   const custo = JSON.parse(readFileSync(join(d, 'custo.log'), 'utf8').trim())

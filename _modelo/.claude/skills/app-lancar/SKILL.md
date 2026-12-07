@@ -1,15 +1,11 @@
 ---
 name: app-lancar
 description: >
-  Prepara o lançamento do app: a página de venda montada em cima do conserto que
-  o cliente da referência pede, o preço comparado com o da referência e com as
-  reclamações de cobrança, os planos criados no pagamento em modo de teste, a ficha
-  da App Store e do Google Play revisada contra os limites e as regras de cópia, e o
-  plano dos primeiros clientes. Tudo que cria conta, manda e-mail ou publica espera
-  o "pode ir". Etapa 10 de 11 do pacote criar app. Use quando o usuário chamar
-  /app-lancar, disser "faz a página de venda do app", "quanto eu cobro pelo app",
-  "monta os planos", "escreve a ficha da App Store", "descrição pro Google Play",
-  "como eu lanço o app", "lista de espera", ou depois da /app-marca.
+  Prepara o lançamento do app: página de venda, preço, planos e ficha da loja de apps.
+  Etapa 10 de 11 do pacote criar app. Use quando o usuário disser
+  "faz a página de venda do app", "quanto eu cobro pelo app",
+  "escreve a ficha da App Store", "como eu lanço o app", "lista de espera", ou depois da
+  /app-marca.
 ---
 
 # /app-lancar, a página de venda, o preço e a ficha de loja

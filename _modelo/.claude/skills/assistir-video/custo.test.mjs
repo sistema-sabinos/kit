@@ -5,11 +5,23 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { tokensDaResposta, linhaDeCusto, registrarCusto, PRECOS, dataLocal, escolherModelo, TOKENS_POR_SEGUNDO, LIMITE_FAIXA, MINUTOS_FAIXA } from './custo.mjs'
+import { tokensDaResposta, linhaDeCusto, registrarCusto, PRECOS, dataLocal, escolherModelo, TOKENS_POR_SEGUNDO, LIMITE_FAIXA } from './custo.mjs'
 
 test('raciocinio do modelo entra como saida, porque o Google cobra como saida', () => {
   assert.deepEqual(tokensDaResposta({ promptTokenCount: 1000, candidatesTokenCount: 200, thoughtsTokenCount: 300 }), { entrada: 1000, saida: 500 })
   assert.deepEqual(tokensDaResposta(undefined), { entrada: 0, saida: 0 })
+})
+
+// 5.92 (D10): o uso que a Interactions devolveu de verdade na sonda D-3 da 5.91 (resultados.json, copiado literal)
+const USO_INTERACTIONS = { total_tokens: 2390, total_input_tokens: 1188, input_tokens_by_modality: [{ modality: 'text', tokens: 66 }, { modality: 'video', tokens: 1122 }], total_cached_tokens: 0, total_output_tokens: 575, total_tool_use_tokens: 0, total_thought_tokens: 627, initial_input_tokens: 1188 }
+
+test('5.92 uso: le o formato da Interactions (usage) igual ao da generateContent, sem zerar a linha', () => {
+  assert.deepEqual(tokensDaResposta(USO_INTERACTIONS), { entrada: 1188, saida: 575 + 627 })
+  const l = linhaDeCusto({ modelo: 'gemini-4-hydrogen', uso: USO_INTERACTIONS, contexto: 'c', hoje: '2026-12-06', agora: 'a' })
+  assert.equal(l.tokens_entrada, 1188)
+  assert.equal(l.tokens_saida, 1202)
+  assert.equal(l.usd, Math.round(((1188 * 1.5 + 1202 * 7.5) / 1e6) * 1e6) / 1e6)
+  assert.ok(l.usd > 0, 'canario: a linha nao saiu zerada')
 })
 
 test('linha no contrato do kit {em, servico, usd, contexto} com o preco da tabela', () => {
@@ -63,44 +75,52 @@ test('registrarCusto acrescenta uma linha por chamada em dados/custos.jsonl', ()
 const HOJE = ['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.6-flash',
   'gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-pro-latest', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-omni-1.2-flash']
 
-test('5.90 escolha: com a lista de hoje fica o marcado padrao, e a familia 4 com preco nao vira escolha', () => {
+// 5.92 (D9): padrao no carbon e barato no hydrogen (sonda D-2 da 5.91); as linhas antigas ficam, sem marca, pro --model
+test('5.92 escolha: com a lista de hoje fica o carbon (padrao); 3.1 Pro e 3.8 Flash ficam so com preco', () => {
   const r = escolherModelo(HOJE)
-  assert.equal(r.modelo, 'gemini-3.1-pro-preview')
+  assert.equal(r.modelo, 'gemini-4-carbon')
   assert.equal(r.recusa, null)
-  assert.equal(PRECOS['gemini-3.1-pro-preview'].marca, 'padrao')
-  assert.ok(['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen'].every((id) => PRECOS[id] && !PRECOS[id].marca), 'familia 4 so com preco')
-  assert.ok(Object.values(PRECOS).every((p) => p.conferido_em === '2026-12-04'))
+  assert.equal(PRECOS['gemini-4-carbon'].marca, 'padrao')
+  assert.equal(PRECOS['gemini-4-hydrogen'].marca, 'barato')
+  assert.deepEqual(Object.keys(PRECOS).filter((id) => PRECOS[id].marca).sort(), ['gemini-4-carbon', 'gemini-4-hydrogen'])
+  assert.ok(['gemini-3.1-pro-preview', 'gemini-3.8-flash', 'gemini-4-neon'].every((id) => PRECOS[id] && !PRECOS[id].marca), 'linhas antigas so com preco')
+  assert.ok(['gemini-4-carbon', 'gemini-4-hydrogen'].every((id) => PRECOS[id].conferido_em === '2026-12-06'))
+  assert.deepEqual([PRECOS['gemini-4-carbon'].entrada, PRECOS['gemini-4-carbon'].saida], [4, 20])
+  assert.deepEqual([PRECOS['gemini-4-hydrogen'].entrada, PRECOS['gemini-4-hydrogen'].saida], [1.5, 7.5])
+  // carbon e hydrogen nao tem faixa por tamanho de prompt (pagina de preco de 2026-12-06)
+  assert.equal(PRECOS['gemini-4-carbon'].acima_de_200k, undefined)
+  assert.equal(PRECOS['gemini-4-hydrogen'].acima_de_200k, undefined)
 })
 
-test('5.90 escolha: --barato fica com o marcado barato; sem ele na lista recusa em vez de cair no mais caro', () => {
-  assert.equal(escolherModelo(HOJE, { barato: true }).modelo, 'gemini-3.8-flash')
-  // lista do Codex: sem o 3.8, o --barato nao pode virar o Pro (a trava liberou pela estimativa do Flash)
-  const so = escolherModelo(['gemini-3.6-flash', 'gemini-3.1-pro-preview'], { barato: true })
+test('5.92 escolha: --barato fica com o hydrogen; sem ele na lista recusa em vez de cair no carbon', () => {
+  assert.equal(escolherModelo(HOJE, { barato: true }).modelo, 'gemini-4-hydrogen')
+  // sem o barato, o --barato nao pode virar o carbon (a trava liberou pela estimativa do barato)
+  const so = escolherModelo(['gemini-3.8-flash', 'gemini-4-carbon'], { barato: true })
   assert.equal(so.modelo, null)
-  assert.match(so.recusa, /o modelo barato da tabela \(gemini-3\.8-flash\) não está disponível na sua chave/)
+  assert.match(so.recusa, /o modelo barato da tabela \(gemini-4-hydrogen\) não está disponível na sua chave/)
   assert.match(so.recusa, /custa mais/)
   assert.match(so.recusa, /Nada foi gasto/)
 })
 
-test('5.90 escolha: sem o padrao na lista, cair pro barato (mais barato) segue com aviso', () => {
-  const r = escolherModelo(['gemini-3.8-flash', 'gemini-2.5-pro'])
-  assert.equal(r.modelo, 'gemini-3.8-flash')
+test('5.92 escolha: sem o padrao na lista, cair pro barato (mais barato) segue com aviso', () => {
+  const r = escolherModelo(['gemini-4-hydrogen', 'gemini-3.1-pro-preview', 'gemini-2.5-pro'])
+  assert.equal(r.modelo, 'gemini-4-hydrogen')
   assert.match(r.avisos.join(' '), /marcado como padrao não está na lista da sua chave; usando o barato/)
 })
 
-test('5.90 faixa: os minutos da faixa de 200k saem das constantes', () => {
+// 5.92 (D9): recalibrado pela D-2 (carbon 3.742 tokens em 34 s, uns 110 por segundo)
+test('5.92 estimativa: 110 tokens por segundo e o limite da faixa de 200k segue na constante', () => {
+  assert.equal(TOKENS_POR_SEGUNDO, 110)
   assert.equal(LIMITE_FAIXA, 200_000)
-  assert.equal(MINUTOS_FAIXA, Math.floor(200_000 / TOKENS_POR_SEGUNDO / 60))
-  assert.equal(MINUTOS_FAIXA, 36)
 })
 
 test('5.90 escolha: lista sem nenhum marcado recusa, nunca cai no alias sem preco', () => {
-  const r = escolherModelo(['gemini-2.5-pro', 'gemini-pro-latest', 'gemini-flash-latest', 'gemini-4-carbon'])
+  const r = escolherModelo(['gemini-2.5-pro', 'gemini-pro-latest', 'gemini-flash-latest', 'gemini-3.1-pro-preview', 'gemini-3.8-flash'])
   assert.equal(r.modelo, null)
   assert.match(r.recusa, /nenhum modelo da tabela de preço/)
   assert.match(r.recusa, /Nada foi gasto/)
   // canario: a mesma lista com um marcado escolhe
-  assert.equal(escolherModelo(['gemini-pro-latest', 'gemini-3.8-flash']).modelo, 'gemini-3.8-flash')
+  assert.equal(escolherModelo(['gemini-pro-latest', 'gemini-4-hydrogen']).modelo, 'gemini-4-hydrogen')
 })
 
 test('5.90 escolha: modelo novo listado e fora da tabela vira aviso; velho, alias e lixo nao', () => {
@@ -110,9 +130,12 @@ test('5.90 escolha: modelo novo listado e fora da tabela vira aviso; velho, alia
   assert.match(r.avisos[0], /gemini-5-xenon/)
   assert.match(r.avisos[0], /gemini-4-argon/, 'argon listado e fora da tabela aparece')
   assert.doesNotMatch(r.avisos[0], /2\.5|latest|image|lite|omni|3\.6/)
-  // a familia 4 fora da tabela teria sido pega (o defeito da 5.67)
-  const sem4 = Object.fromEntries(Object.entries(PRECOS).filter(([id]) => !id.startsWith('gemini-4')))
-  assert.match(escolherModelo(HOJE, { precos: sem4 }).avisos.join(' '), /gemini-4-carbon, gemini-4-neon, gemini-4-hydrogen, gemini-4-argon/)
+  // a familia 4 fora de uma tabela com as marcas antigas teria sido pega (o defeito da 5.67)
+  const antiga = {
+    'gemini-3.1-pro-preview': { ...PRECOS['gemini-3.1-pro-preview'], marca: 'padrao' },
+    'gemini-3.8-flash': { ...PRECOS['gemini-3.8-flash'], marca: 'barato' },
+  }
+  assert.match(escolherModelo(HOJE, { precos: antiga }).avisos.join(' '), /gemini-4-carbon, gemini-4-neon, gemini-4-hydrogen, gemini-4-argon/)
 })
 
 test('5.90 custo: acima de 200 mil tokens de prompt o 3.1 Pro cobra a faixa de cima, abaixo a normal', () => {
@@ -124,8 +147,16 @@ test('5.90 custo: acima de 200 mil tokens de prompt o 3.1 Pro cobra a faixa de c
   assert.notEqual(acima.usd, abaixo.usd)
 })
 
+// 5.92 (Codex comum do plano): a faixa sai da entrada ja normalizada, senao a resposta da Interactions (sem
+// promptTokenCount) cobraria a faixa de baixo com 250 mil tokens de prompt
+test('5.92 custo: 3.1 Pro com 250.001 tokens de entrada no formato da Interactions cobra a faixa de cima', () => {
+  const uso = { ...USO_INTERACTIONS, total_input_tokens: 250_001, total_output_tokens: 1e6, total_thought_tokens: 0 }
+  const l = linhaDeCusto({ modelo: 'gemini-3.1-pro-preview', uso, contexto: 'c', hoje: '2026-12-06', agora: 'a' })
+  assert.equal(l.tokens_entrada, 250_001, 'canario: a entrada foi lida')
+  assert.equal(l.usd, Math.round((0.250001 * 4 + 18) * 1e6) / 1e6)
+})
+
 test('5.90 a familia 4 com --model explicito sai com custo, sem usd null', () => {
   const l = linhaDeCusto({ modelo: 'gemini-4-carbon', uso: { promptTokenCount: 1e6, candidatesTokenCount: 1e6 }, contexto: 'c', hoje: '2026-12-04', agora: 'a' })
   assert.equal(l.usd, 24)
-  assert.equal(TOKENS_POR_SEGUNDO, 91)
 })

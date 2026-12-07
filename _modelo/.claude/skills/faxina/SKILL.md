@@ -1,13 +1,10 @@
 ---
 name: faxina
 description: >
-  Confere se a memória do projeto está apodrecendo: diário e decisão velhos pra
-  arquivar, chave ou CPF fora do .env, senha guardada em arquivo, arquivo que nenhuma regra cita, decisões
-  que brigam entre si, "onde paramos" que não bate com o diário, robô que parou
-  de dar sinal, fato do negócio guardado só na memória do assistente e arquivo
-  que não está no backup. Só relata; mexe com o sim. Use quando o usuário chamar
-  /faxina, disser "faz uma faxina", "o que está velho aqui", "confere se a
-  memória está em dia", "audita o projeto", ou uma vez por mês.
+  Confere se a memória do projeto está apodrecendo (coisa velha, chave fora do .env,
+  decisões que brigam) e só relata; mexe com o sim. Use quando o usuário disser
+  "faz uma faxina", "o que está velho aqui", "confere se a memória está em dia",
+  "audita o projeto", ou uma vez por mês.
 ---
 
 # /faxina, a memória em dia

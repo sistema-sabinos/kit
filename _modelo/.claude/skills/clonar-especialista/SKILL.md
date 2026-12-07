@@ -1,16 +1,11 @@
 ---
 name: clonar-especialista
 description: >
-  Monta um conselheiro a partir de uma pessoa pública (autor, professor, empresário conhecido
-  pela expertise): pesquisa o material da pessoa no mundo todo, em qualquer idioma, junta com o
-  livro, curso ou PDF que você já tem, e cria um agente que pensa e aconselha do jeito da pessoa,
-  aplicado ao seu negócio, com cada ideia citando de onde veio. Ele fica disponível em todos os
-  seus projetos, passa por um teste de fidelidade antes de ser liberado e nunca fala em nome
-  da pessoa com cliente. Use quando o usuário chamar /clonar-especialista, disser "quero o
-  <pessoa> como conselheiro", "monta um agente que pensa como <pessoa>", "clona o <pessoa>",
-  "quero um mentor no estilo de <pessoa>", "atualiza o conselheiro <apelido>" ou "continua o
-  <apelido>". Curso ou PDF que vira mentor só deste projeto, sem pessoa por trás, é a
-  /aprender-curso.
+  Monta um conselheiro que pensa como uma pessoa pública (autor, professor, empresário),
+  aplicado ao seu negócio e citando de onde veio cada ideia. Use quando o usuário disser
+  "quero o [pessoa] como conselheiro", "clona o [pessoa]",
+  "monta um agente que pensa como [pessoa]", "atualiza o conselheiro [apelido]". Curso ou
+  PDF que vira mentor só deste projeto, sem pessoa por trás, é a /aprender-curso.
 ---
 
 # /clonar-especialista, um conselheiro com o jeito de pensar de alguém

@@ -1,15 +1,11 @@
 ---
 name: atualizar-kit
 description: >
-  Traz pra esta pasta-mãe uma versão nova do SabinOS (o zip novo) sem tocar nas
-  pastas de projeto: atualiza o `_modelo/`, as skills da pasta-mãe, as ferramentas e
-  os guias, mostra o que mudou e substitui com um sim só o que ninguém mexeu, perguntando um por um o editado e o que some. Depois oferece
-  levar as skills novas pra cada projeto. Use quando o usuário chamar /atualizar-kit,
-  disser "chegou versão nova do kit", "atualiza o kit", "atualiza a pasta-mãe",
-  "baixei o zip novo, e agora", ou disser onde está o zip novo. Também quando
-  pedir "desfaz a atualização" do kit na pasta-mãe. Dentro de uma pasta
-  de projeto é a /atualizar-sabinos. Fechar a sessão de trabalho é o /atualizar,
-  aberto na pasta do projeto.
+  Traz pra esta pasta-mãe a versão nova do SabinOS (o zip novo) sem tocar nas pastas de
+  projeto. Use quando o usuário disser "chegou versão nova do kit", "atualiza o kit",
+  "atualiza a pasta-mãe", "baixei o zip novo, e agora", ou pedir "desfaz a atualização" do
+  kit na pasta-mãe. Dentro de uma pasta de projeto é a /atualizar-sabinos. Fechar a sessão
+  de trabalho é o /atualizar, aberto na pasta do projeto.
 ---
 
 # /atualizar-kit, Versão nova sem perder nada
@@ -109,7 +105,7 @@ Se a pessoa pedir detalhe, mostrar o diff daquele arquivo resumido em prosa (o q
    | Gate 1 com `.agents/skills/<nome>: skill so na ponte` | Uma skill que só existe na cópia da ponte do Codex (o Codex ou a pessoa criou ali) e por isso fica fora do backup. Mostrar o nome e, com o sim da pessoa, mover a pasta dela pra `.claude/skills` antes de qualquer recópia ou troca por link. A ponte em cópia (quando o link falhou no `/setup`) passa no verificador, só que não acompanha skill nova. |
    | Gate 1 com `tipo diferente` numa entrada da cópia | Com o sim, trocar aquela entrada pela de mesmo nome em `.claude/skills`. |
    | `.env` dentro de `.agents/skills` | A IA nunca mostra o valor dele no chat (regra 15); a pessoa abre ele pelo explorador, leva cada linha pro `.env` do projeto que usa, pelo editor, e apaga o arquivo da ponte; a IA confere depois por `node _modelo/.claude/skills/conectar/scripts/chave.mjs nomes --arquivo <projeto>/.env`. |
-   | A pessoa quer trocar a cópia da ponte por link | O comando da seção "Ponte pro Codex" do `/setup` só cria o link quando `.agents/skills` não existe: rodar o verificador de novo e conferir que nenhuma linha `skill so na ponte` sobrou; com o sim dela, apagar a pasta `.agents/skills` (aí ela é só a cópia de `.claude/skills`), rodar o comando e conferir que virou link; se o link falhar de novo, a cópia volta pela regra do `/setup`. |
+   | A pessoa quer trocar a cópia da ponte por link | O comando da seção "Ponte pro Codex" de `.claude/skills/setup/referencias/ponte-codex.md` só cria o link quando `.agents/skills` não existe: rodar o verificador de novo e conferir que nenhuma linha `skill so na ponte` sobrou; com o sim dela, apagar a pasta `.agents/skills` (aí ela é só a cópia de `.claude/skills`), rodar o comando e conferir que virou link; se o link falhar de novo, a cópia volta pela regra do `/setup`. |
    | Gate 15 vermelho | Algum texto do `_modelo`, quase sempre um que a pessoa editou, tem a frase que nega uma coisa pra afirmar outra logo depois; mostrar a linha que o gate aponta e propor a reescrita afirmando direto, e só gravar com o ok dela. |
 
 ## Arquivos misturados da pasta-mãe

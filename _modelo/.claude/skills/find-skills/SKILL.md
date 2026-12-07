@@ -1,15 +1,12 @@
 ---
 name: find-skills
 description: >
-  Descobre skills prontas no ecossistema aberto (npx skills, skills.sh) que já
-  resolvem parte de uma tarefa, em vez de criar tudo do zero. Use quando o
-  usuário disser "existe uma skill pra X", "tem algo pronto pra X", "instala uma
-  skill", quiser estender o sistema com skill de fora, ou quando outra skill do
-  SabinOS precisar descobrir skills prontas antes de criar uma nova (o `/setup`
-  e o `/novo-projeto` chamam esta aqui). Não use pra "dá pra", "a IA consegue"
-  ou "como eu faço X" no negócio da pessoa: isso é da `/pedir` (dentro da pasta do
-  projeto; na pasta-mãe, responder direto e sugerir abrir o projeto), que olha antes o
-  que já está ligado e as skills já instaladas.
+  Descobre skills prontas no ecossistema aberto que já resolvem parte de uma tarefa, em
+  vez de criar do zero. Use quando o usuário disser "existe uma skill pra X",
+  "tem algo pronto pra X", "instala uma skill", ou quando outra skill do SabinOS precisar
+  achar skill pronta antes de criar uma nova. Não use pra "dá pra", "a IA consegue" ou
+  "como eu faço X" no negócio da pessoa: isso é da `/pedir` (dentro da pasta do projeto;
+  na pasta-mãe, responder direto e sugerir abrir o projeto).
 ---
 
 # find-skills, descobrir skills prontas

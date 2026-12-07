@@ -1,13 +1,11 @@
 ---
 name: engenharia-reversa
 description: >
-  Estuda um nicho do Mercado Livre por dentro: compara os anúncios que mais faturam com
-  anúncios fracos do mesmo produto e mostra o que separa os dois, quanto custa entrar no
-  catálogo (escada de preço, Full, loja oficial) e as dúvidas de cliente que nenhum
-  concorrente responde. Custo zero; a leitura das fotos pelo Gemini é opcional e paga.
-  Use quando o usuário chamar /engenharia-reversa, disser "faz a engenharia reversa de
-  [produto]", "o que os campeões de [produto] fazem diferente", "vale entrar em
-  [nicho]?", "quanto custa brigar no catálogo de [produto]".
+  Estuda um nicho do Mercado Livre por dentro: o que separa os anúncios que mais faturam
+  dos fracos e quanto custa entrar. Use quando o usuário disser
+  "faz a engenharia reversa de [produto]",
+  "o que os campeões de [produto] fazem diferente", "vale entrar em [nicho]?",
+  "quanto custa brigar no catálogo de [produto]".
 ---
 
 # /engenharia-reversa, o que separa campeão de anúncio fraco

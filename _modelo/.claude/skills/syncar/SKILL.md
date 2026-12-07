@@ -1,10 +1,10 @@
 ---
 name: syncar
 description: >
-  Salva o estado atual do workspace no GitHub (commit + push). Configura o git e o
-  repositório na primeira vez, guiando quem nunca usou GitHub. Use quando o usuário
-  chamar /syncar, disser "salva no github", "faz backup", "synca", "salva tudo".
-  Também resolve, junto com a pessoa, quando o envio automático parou porque dois computadores mexeram no mesmo trecho de um arquivo ("o backup parou", recado auto-sync-parado), e liga o projeto num segundo computador.
+  Salva o projeto no GitHub e configura o git na primeira vez, guiando quem nunca usou.
+  Use quando o usuário disser "salva no github", "faz backup", "synca", "salva tudo",
+  "o backup parou" (recado auto-sync-parado), ou quiser ligar o projeto num segundo
+  computador.
 ---
 
 # /syncar, Backup no GitHub

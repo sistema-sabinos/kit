@@ -1,16 +1,11 @@
 ---
 name: espionar-concorrente
 description: >
-  Disseca os anúncios que dominam a busca de um produto no Mercado Livre: título exato,
-  preço, vendas, fotos, ficha técnica, descrição, avaliações reais lidas da página do
-  anúncio e as perguntas que os clientes fazem. Gera o briefing comparativo, o
-  vocabulário dos títulos e os atributos que todo mundo preenche. É a etapa 3 da esteira
-  e roda sobre a pesquisa da categoria. Também lê um anúncio só, pelo link ou pelo
-  código, sem fornecedor nem pesquisa (é o que a /video-produto usa); estudo avulso de
-  um produto, campeão contra fraco, vai pela `/engenharia-reversa`. Custo zero. Use quando o usuário
-  chamar /espionar-concorrente, disser "analisa os concorrentes do [produto]", "como
-  estão anunciando [produto]", "o que os clientes perguntam de [produto]", ou quando a
-  /mercado-livre despachar o agente ml-espiao.
+  Disseca os anúncios que dominam a busca de um produto no Mercado Livre, com as
+  avaliações reais lidas da página do anúncio, ou um anúncio só pelo link. Use quando o
+  usuário disser "analisa os concorrentes do [produto]",
+  "como estão anunciando [produto]", "o que os clientes perguntam de [produto]". Estudo de
+  campeão contra fraco vai pela `/engenharia-reversa`.
 ---
 
 # /espionar-concorrente, o que os campeões fazem e o que o cliente pergunta

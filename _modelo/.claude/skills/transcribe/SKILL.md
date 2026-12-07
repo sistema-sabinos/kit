@@ -1,7 +1,11 @@
 ---
 name: transcribe
 description: >
-  Transcreve o vídeo de qualquer link (YouTube, Instagram, X/Twitter, TikTok, Facebook, Vimeo etc.) ou arquivo do computador em texto, de graça e sem chave de API. É a rota padrão pra vídeo: use quando o usuário pedir pra transcrever, pedir o texto ou a legenda, perguntar o que o vídeo fala, ou colar um link de vídeo querendo saber do que se trata. Quando a pessoa quer o que aparece na tela, é com o /assistir-video; quando quer saber por que o vídeo funciona, com o /decupar-referencia. Também dispara com "transcribe install" ou "transcribe setup" pra rodar o assistente de instalação.
+  Transcreve o vídeo de qualquer link ou arquivo do computador em texto, de graça e sem
+  chave de API. É a rota padrão pra vídeo: use quando o usuário pedir pra transcrever,
+  pedir o texto ou a legenda, perguntar o que o vídeo fala, ou colar um link de vídeo
+  querendo saber do que se trata. O que aparece na tela é com o /assistir-video; por que o
+  vídeo funciona, com o /decupar-referencia. Também com "transcribe install".
 ---
 
 # Transcrever vídeo

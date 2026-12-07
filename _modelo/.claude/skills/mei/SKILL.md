@@ -1,11 +1,10 @@
 ---
 name: mei
 description: >
-  Cuida das obrigações do MEI com data: o DAS de todo dia 20 com o valor certo, a
-  declaração anual até 31 de maio e o faturamento do ano contra o teto, com aviso antes
-  de estourar. Use quando o usuário chamar /mei, perguntar "quando vence o DAS?",
-  "quanto é o DAS?", "já declarei o MEI?", "quanto falta pro teto do MEI?", "estou perto
-  do limite?", "preciso emitir nota?", ou quando o /iniciar avisar de data do MEI.
+  Cuida das obrigações do MEI com data: o DAS, a declaração anual e o faturamento contra o
+  teto. Use quando o usuário perguntar "quando vence o DAS?", "quanto é o DAS?",
+  "já declarei o MEI?", "quanto falta pro teto do MEI?", "preciso emitir nota?", ou quando
+  o /iniciar avisar de data do MEI.
 ---
 
 # /mei, DAS, declaração e teto

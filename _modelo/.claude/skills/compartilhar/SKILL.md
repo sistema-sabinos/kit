@@ -1,13 +1,10 @@
 ---
 name: compartilhar
 description: >
-  Prepara uma pasta de projeto (cliente, produto, campanha) pra outra pessoa
-  abrir fora deste projeto: traz pra dentro a marca resumida e as decisões dela,
-  confere que não vai senha junto, fecha o backup por padrão e transforma a
-  pasta num repositório próprio no GitHub, com o convite guiado. Use quando o
-  usuário chamar /compartilhar, disser "vou mandar a pasta do cliente", "o sócio
-  vai trabalhar nessa pasta", "dar acesso a essa pasta", "compartilhar o
-  projeto do X".
+  Prepara uma pasta de projeto pra outra pessoa abrir, sem senha junto, num repositório
+  próprio no GitHub. Use quando o usuário disser "vou mandar a pasta do cliente",
+  "o sócio vai trabalhar nessa pasta", "dar acesso a essa pasta",
+  "compartilhar o projeto do X".
 ---
 
 # /compartilhar, a pasta sai de casa
@@ -24,7 +21,8 @@ o histórico e vira duas versões que ninguém junta.
 
 Confirmar a pasta. Ela precisa ter `AGENTS.md`, `contexto.md` e `andamento.md`;
 se falta algum, rodar antes o modo link do `/novo-projeto` (a skill da
-pasta-mãe, `../.claude/skills/novo-projeto/SKILL.md`), que cria só o que falta.
+pasta-mãe; o modo mora em `../.claude/skills/novo-projeto/referencias/rota-leve.md`),
+que cria só o que falta.
 
 Perguntar, no formato de 4 partes:
 

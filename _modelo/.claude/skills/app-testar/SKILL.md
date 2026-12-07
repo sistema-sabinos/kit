@@ -1,14 +1,10 @@
 ---
 name: app-testar
 description: >
-  Testa o seu app de ponta a ponta antes de mostrar pra alguém: monta o plano de teste
-  a partir dos caminhos que a /app-estudar mapeou (o caminho normal, os casos esquisitos e
-  os casos de erro), escreve testes automáticos que clicam sozinhos no app, faz a passada
-  à mão no que não dá pra automatizar e registra cada defeito com gravidade, passos e
-  prova. Etapa 7 de 11 do pacote criar app, custo zero. Use quando o usuário chamar
-  /app-testar, disser "testa meu app", "acha os defeitos", "clica em tudo pra ver se
-  quebra", "tá funcionando?", "escreve os testes", ou depois da /app-construir e da
-  /app-servidor.
+  Testa o seu app de ponta a ponta antes de mostrar pra alguém e registra cada defeito com
+  prova. Etapa 7 de 11 do pacote criar app. Use quando o usuário disser "testa meu app",
+  "acha os defeitos", "clica em tudo pra ver se quebra", "escreve os testes", ou depois da
+  /app-construir e da /app-servidor.
 ---
 
 # /app-testar, achar o que quebra antes do cliente achar

@@ -1,14 +1,10 @@
 ---
 name: app-planejar
 description: >
-  Planeja como o seu app vai ser feito, a partir do mapa da /app-estudar: escolhe as
-  ferramentas, a hospedagem e o pagamento com o custo mensal de cada uma conferido e
-  datado, desenha o banco de dados e a lista de rotas e põe a construção em ordem,
-  começando por um caminho inteiro funcionando. Nada é cobrado aqui; a escolha de
-  hospedagem e pagamento fecha só com o "pode ir". Etapa 3 de 11 do pacote criar app. Use
-  quando o usuário chamar /app-planejar, disser "planeja o meu app", "que ferramenta eu
-  uso pro app", "quanto vai custar manter o app por mês", "Stripe ou Mercado Pago?",
-  "onde eu hospedo o app", "monta o banco de dados do app", ou quando a /ler-avaliacoes
+  Planeja como o app vai ser feito: ferramentas, hospedagem, pagamento com o custo do mês,
+  banco de dados e ordem de construção. Etapa 3 de 11 do pacote criar app. Use quando o
+  usuário disser "planeja o meu app", "quanto vai custar manter o app por mês",
+  "Stripe ou Mercado Pago?", "onde eu hospedo o app", ou quando a /ler-avaliacoes
   terminar.
 ---
 

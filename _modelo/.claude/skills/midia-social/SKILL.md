@@ -1,10 +1,9 @@
 ---
 name: midia-social
 description: >
-  Porta de entrada do pacote de midia social: configura na primeira vez (perfil da loja ou marca
-  pessoal), cria as pastas do aluno e mostra o que falta e o proximo passo. Use quando o usuario
-  chamar /midia-social, disser "quero comecar nas redes", "configura minhas redes", "como estao
-  minhas redes". Agendar um post pronto e com a /publicar-social.
+  Porta de entrada do pacote de midia social: configura na primeira vez e mostra o proximo
+  passo. Use quando o usuario disser "quero comecar nas redes", "configura minhas redes",
+  "como estao minhas redes". Agendar um post pronto e com a /publicar-social.
 ---
 
 # /midia-social, as redes da loja (ou suas) no lugar

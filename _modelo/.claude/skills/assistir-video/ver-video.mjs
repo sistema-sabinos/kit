@@ -13,7 +13,14 @@
  *
  * Uso:
  *   node ver-video.mjs "<url ou arquivo>" [--pergunta "..."] [--lowres] [--barato]
- *                                         [--model gemini-3.1-pro-preview] [--baixar] [--manter]
+ *                                         [--model gemini-4-carbon] [--baixar] [--manter]
+ *                                         [--de <s>] [--ate <s>] [--fps <n>] [--so-tela]
+ *
+ * Trecho e camada (5.92, aprender-2): --de e --ate (segundos), --fps (de 0 a 24, sem o zero) e --so-tela (só os
+ * quadros, sem o áudio) mandam pela Interactions (POST v1beta/interactions) com processing static, que cobra só o
+ * trecho e as camadas escolhidas (sonda D-3 da 5.91: 37,7% da chamada cheia). Link do YouTube com esses flags vai
+ * direto pela Interactions, sem baixar e sem mime_type (sonda D-4 da 5.92: 14,4% da chamada cheia); link de outra
+ * rede baixa e sobe pela Files API. Sem eles, a rota é a de sempre.
  *
  * Modelo (5.90): o script PERGUNTA pra API quais modelos existem e escolhe, entre os
  * listados, o que tem marca na tabela datada do custo.mjs ('padrao', ou 'barato' com
@@ -45,7 +52,7 @@ import path from 'path';
 import os from 'os';
 import https from 'https';
 import { baixarVideo, ehYoutube } from './baixar-video.mjs';
-import { linhaDeCusto, registrarCusto, tokensDaResposta, dataLocal, RAIZ, escolherModelo as escolherDaTabela, TOKENS_POR_SEGUNDO, LIMITE_FAIXA, MINUTOS_FAIXA } from './custo.mjs';
+import { linhaDeCusto, registrarCusto, tokensDaResposta, dataLocal, RAIZ, escolherModelo as escolherDaTabela, TOKENS_POR_SEGUNDO } from './custo.mjs';
 import { liberarGasto, fecharReserva, avisoDaPermissao, comTrava } from '../conectar/scripts/lib/orcamento.mjs';
 
 // ---------------- chave ----------------
@@ -84,8 +91,34 @@ const alvo = argv.find((a) => !a.startsWith('--'));
 const flag = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 ? argv[i + 1] : d; };
 const has = (n) => argv.includes('--' + n);
 if (!alvo) {
-  console.error('uso: node ver-video.mjs "<url ou arquivo>" [--pergunta "..."] [--lowres] [--barato] [--model m] [--baixar] [--manter]');
+  console.error('uso: node ver-video.mjs "<url ou arquivo>" [--pergunta "..."] [--lowres] [--barato] [--model m] [--baixar] [--manter] [--de s] [--ate s] [--fps n] [--so-tela]');
   process.exit(2);
+}
+
+// 5.92 (aprender-2): trecho e camada pela Interactions. Valor fora do aceito para aqui, antes de gastar e da rede
+// (start_offset depois do fim do video a API recusa com 400; esse so ela sabe)
+const segundosDe = (nome) => {
+  if (!has(nome)) return null;
+  const v = Number(String(flag(nome, '')).replace(',', '.'));
+  if (!Number.isFinite(v) || v < 0) { console.error(`parou: o --${nome} pede os segundos do vídeo (ex.: --${nome} 90). Nada foi gasto.`); process.exit(2); }
+  return v;
+};
+const trechoDe = segundosDe('de');
+const trechoAte = segundosDe('ate');
+if (trechoAte !== null && trechoAte <= (trechoDe ?? 0)) { console.error('parou: o --ate tem de vir depois do --de (em segundos). Nada foi gasto.'); process.exit(2); }
+let trechoFps = null;
+if (has('fps')) {
+  trechoFps = Number(String(flag('fps', '')).replace(',', '.'));
+  if (!Number.isFinite(trechoFps) || trechoFps <= 0 || trechoFps > 24) { console.error('parou: o --fps vai de 0 a 24 quadros por segundo, sem o zero (ex.: --fps 1, ou 0.5 em aula de slide). Nada foi gasto.'); process.exit(2); }
+}
+const usarInteractions = trechoDe !== null || trechoAte !== null || trechoFps !== null || has('so-tela');
+function processamento() {
+  const p = { type: 'static' };
+  if (trechoDe !== null) p.start_offset = `${trechoDe}s`;
+  if (trechoAte !== null) p.end_offset = `${trechoAte}s`;
+  if (trechoFps !== null) p.fps = trechoFps;
+  if (has('so-tela')) p.content_layers = ['frames'];
+  return p;
 }
 
 const pergunta = flag('pergunta', null);
@@ -96,9 +129,19 @@ const promptPadrao = `Você assistiu este vídeo (áudio E imagem). Análise COM
 4. PASSO A PASSO: se for tutorial, o workflow exato demonstrado.
 5. AFIRMAÇÕES VERIFICÁVEIS: bullets com toda alegação factual feita (ferramenta, preço, capacidade, resultado prometido).
 Use timestamps [m:ss] quando relevante.`;
+// --so-tela manda só os quadros: o texto não pode pedir a fala, que não chegou ao modelo (convida a inventar)
+const promptSoTela = `Você recebeu só a IMAGEM deste vídeo, sem o áudio: não ouviu nada do que foi falado. Análise em português brasileiro, só com o que dava pra ver, separando:
+1. RESUMO: do que é, pelo que aparece na tela.
+2. O QUE APARECEU NA TELA: ferramentas, sites, painéis, prints, demonstrações, textos e números escritos.
+3. PASSO A PASSO: se for tutorial, o workflow exato demonstrado na tela.
+4. AFIRMAÇÕES VERIFICÁVEIS: bullets com toda alegação escrita na tela (ferramenta, preço, capacidade, resultado prometido).
+Não relate fala nem narração: o que só daria pra saber ouvindo, diga que não dá pra saber sem o áudio.
+Use timestamps [m:ss] quando relevante.`;
 const prompt = pergunta
-  ? `Assista o vídeo (áudio e imagem) e responda em português brasileiro, citando o que aparece na tela e timestamps quando útil:\n${pergunta}`
-  : promptPadrao;
+  ? (has('so-tela')
+    ? `Você recebeu só a imagem do vídeo, sem o áudio. Responda em português brasileiro só pelo que aparece na tela, citando timestamps quando útil; o que dependeria da fala, diga que não dá pra saber sem o áudio:\n${pergunta}`
+    : `Assista o vídeo (áudio e imagem) e responda em português brasileiro, citando o que aparece na tela e timestamps quando útil:\n${pergunta}`)
+  : (has('so-tela') ? promptSoTela : promptPadrao);
 
 // --so-baixar nunca chama o Gemini: roda sem chave, e a rota gratis de quem usa esta skill depende disso
 const key = has('so-baixar') ? null : loadApiKey();
@@ -154,7 +197,7 @@ function passarPelaTrava() {
   }
   const usd = numeroDe(flag('usd', ''));
   if (!has('usd') || !Number.isFinite(usd) || usd <= 0) {
-    console.error(`parou: assistir com o Gemini é pago. Estime o custo (segundos do vídeo x ${TOKENS_POR_SEGUNDO} tokens x preço de entrada do dia, na página oficial; vídeo de mais de uns ${MINUTOS_FAIXA} minutos passa de ${LIMITE_FAIXA.toLocaleString('pt-BR')} tokens e, no modelo padrão, cobra o preço da faixa de cima na entrada e na saída), mostre à pessoa e rode de novo com --usd <estimativa> e, com o sim, --autorizado (com a permissão de gasto do _contexto/autonomia.md, sem o --autorizado).`);
+    console.error(`parou: assistir com o Gemini é pago. Estime o custo (segundos do vídeo x ${TOKENS_POR_SEGUNDO} tokens x preço de entrada do dia, na página oficial), mostre à pessoa e rode de novo com --usd <estimativa> e, com o sim, --autorizado (com a permissão de gasto do _contexto/autonomia.md, sem o --autorizado).`);
     process.exitCode = 3;
     return false;
   }
@@ -273,6 +316,7 @@ async function subirArquivo(arquivo) {
 
 // ---------------- roteiro principal ----------------
 const ehArquivoLocal = fs.existsSync(alvo);
+// 5.92 (sonda D-4): com trecho ou camada o link do YouTube tambem vai direto, agora pela Interactions
 const usarLinkDireto = !ehArquivoLocal && ehYoutube(alvo) && !has('baixar') && !has('so-baixar');
 
 let filePart;
@@ -318,8 +362,18 @@ async function main() {
   }
 
   // resolução de mídia é config da REQUISIÇÃO (já foi campo do file_data e mudou de lugar)
-  const corpo = { contents: [{ parts: [{ text: prompt }, filePart] }] };
+  let corpo = { contents: [{ parts: [{ text: prompt }, filePart] }] };
   if (has('lowres')) corpo.generationConfig = { mediaResolution: 'MEDIA_RESOLUTION_LOW' };
+  // 5.92 (aprender-2): trecho e camada vao pela Interactions, no formato da sonda D-3 da 5.91 (o --lowres fica na rota de sempre).
+  // Link do YouTube vai sem mime_type, no formato da sonda D-4; arquivo subido leva o mime_type da Files API
+  if (usarInteractions) {
+    const parteVideo = usarLinkDireto
+      ? { type: 'video', uri: alvo, processing: processamento() }
+      : { type: 'video', uri: filePart.file_data.file_uri, mime_type: filePart.file_data.mime_type, processing: processamento() };
+    corpo = { model: modelo, input: [parteVideo, { type: 'text', text: prompt }] };
+    console.error(`[rota] Interactions, trecho e camada: ${JSON.stringify(processamento())}`);
+  }
+  const urlAnalise = usarInteractions ? `${API}/interactions` : `${API}/models/${modelo}:generateContent`;
 
   // Aula longa (20 min ou mais) faz o Gemini pensar mais de 5 minutos antes de responder, e o fetch
   // do Node desiste nos 5 minutos (HeadersTimeoutError). Aqui vai https puro, com teto de 30 minutos.
@@ -342,9 +396,9 @@ async function main() {
 
   let status, j;
   try {
-    ({ status, json: j } = await postarJson(`${API}/models/${modelo}:generateContent`, corpo));
+    ({ status, json: j } = await postarJson(urlAnalise, corpo));
   } catch (e) {
-    console.error(`ERRO: [${modelo}] a chamada caiu antes da resposta (${e.message}). Pode ter sido cobrada: confira o uso em aistudio.google.com antes de tentar de novo. Vídeo muito longo: tente com --pergunta focada num trecho.${reservaAberta()}`);
+    console.error(`ERRO: [${modelo}] a chamada caiu antes da resposta (${e.message}). Pode ter sido cobrada: confira o uso em aistudio.google.com antes de tentar de novo. Vídeo muito longo: tente só um trecho, com --de e --ate.${reservaAberta()}`);
     await faxina(); // a chamada caiu
     process.exitCode = 1;
     return;
@@ -353,8 +407,10 @@ async function main() {
   // a cobranca ja aconteceu quando vem uso de tokens: anota antes de olhar se a resposta presta
   // com a reserva conferida (ou o --sem-registro no teto por lote), quem chamou anota o custo, pra nao contar em dobro
   let custo = null;
-  if (j.usageMetadata) {
-    custo = linhaDeCusto({ modelo, uso: j.usageMetadata, contexto: `assistir-video ${alvo}`, hoje: dataLocal(), agora: new Date().toISOString() });
+  // generateContent devolve usageMetadata; a Interactions, usage (5.92)
+  const uso = j.usageMetadata || j.usage;
+  if (uso) {
+    custo = linhaDeCusto({ modelo, uso, contexto: `assistir-video ${alvo}`, hoje: dataLocal(), agora: new Date().toISOString() });
     // Codex comum (5.52, chat 3): preco fora da tabela (usd null) saia da soma do mes com a cobranca feita; conta a
     // estimativa liberada, marcada com usd_estimado, e nunca solta a reserva de graca
     if (custo.usd == null && estimativaDoGasto !== null) { custo.usd = estimativaDoGasto; custo.usd_estimado = true; }
@@ -372,12 +428,14 @@ async function main() {
     console.error(`ERRO: [${modelo}] HTTP ${status}: ${(j.error && j.error.message) || JSON.stringify(j).slice(0, 300)}`);
     process.exitCode = 1; return;
   }
-  const txt = j.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('\n');
+  const txt = usarInteractions
+    ? (j.steps ?? []).flatMap((s) => s.content ?? []).map((c) => c.text).filter(Boolean).join('\n')
+    : j.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('\n');
   if (!txt) {
     console.error(`ERRO: [${modelo}] resposta vazia: ${JSON.stringify(j).slice(0, 400)}`);
     process.exitCode = 1; return;
   }
-  const t = tokensDaResposta(j.usageMetadata);
+  const t = tokensDaResposta(uso);
   console.error(`(modelo: ${modelo} | tokens entrada: ${t.entrada} | saída com raciocínio: ${t.saida} | custo: ${custo?.usd == null ? 'preço fora da tabela, conferir' : custo.usd_estimado ? `preço fora da tabela, contado pela estimativa de US$ ${custo.usd}` : `US$ ${custo.usd}`})`);
   console.log(txt);
 }

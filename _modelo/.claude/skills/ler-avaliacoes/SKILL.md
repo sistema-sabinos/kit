@@ -1,12 +1,10 @@
 ---
 name: ler-avaliacoes
 description: >
-  Lê as avaliações reais dos clientes de um concorrente (produto de marketplace ou app) e
-  ranqueia o que eles odeiam, o que pedem e o que ninguém resolve, com a frase literal e o
-  link de cada um. Vira diferencial de anúncio ou plano de conserto do seu app. Custo zero.
-  Use quando o usuário chamar /ler-avaliacoes, disser "do que os clientes do [concorrente]
-  reclamam", "lê as avaliações do [produto]", "o que falta no [app]", "como faço o meu
-  melhor que o dele", "qual diferencial eu uso".
+  Lê as avaliações reais dos clientes de um concorrente (produto ou app) e ranqueia o que
+  eles odeiam, pedem e ninguém resolve. Use quando o usuário disser
+  "do que os clientes do [concorrente] reclamam", "lê as avaliações do [produto]",
+  "o que falta no [app]", "qual diferencial eu uso".
 ---
 
 # /ler-avaliacoes, o que o cliente do concorrente odeia e pede

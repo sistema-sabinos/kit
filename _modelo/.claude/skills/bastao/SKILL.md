@@ -1,11 +1,11 @@
 ---
 name: bastao
 description: >
-  Use quando o usuário chamar /bastao ou pedir explicitamente pra salvar o ponto exato
-  de uma tarefa em andamento pra continuar num chat novo ("passa o bastão", "salva pra
-  continuar em outro chat", "vamos dividir em outro chat", contexto cheio). No chat novo,
-  retoma do ponto salvo quando o usuário disser "pega o bastão" ou aceitar a retomada que o
-  /iniciar oferece. Nunca rodar por conta própria sem o usuário pedir.
+  Salva o ponto exato de uma tarefa em andamento pra continuar num chat novo, e retoma de
+  lá. Use quando o usuário pedir explicitamente ("passa o bastão",
+  "salva pra continuar em outro chat", contexto cheio), e no chat novo quando disser
+  "pega o bastão" ou aceitar a retomada que o /iniciar oferece. Nunca rodar por conta
+  própria sem o usuário pedir.
 ---
 
 # Bastão

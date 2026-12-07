@@ -1,17 +1,11 @@
 ---
 name: aprender-curso
 description: >
-  Assiste um curso inteiro (playlist do YouTube, lista de links ou pasta de videos no computador)
-  ou estuda uma apostila, ebook ou livro em PDF, guarda o que ele ensina numa pasta de estudo e
-  depois vira mentor: responde e orienta o negocio pelo metodo do curso, citando aula e minuto (ou
-  pagina), e separando o que o curso disse do que vale hoje. Tambem cruza cursos de autores
-  diferentes sobre o mesmo assunto.
-  Use quando o usuario chamar /aprender-curso, disser "assiste esse curso", "aprende esse curso pra
-  mim", "estuda essa playlist", "estuda essa apostila", "aprende esse PDF pra mim", "le esse livro e
-  vira meu mentor", "quero que voce vire meu mentor nesse assunto", ou perguntar "o que o curso X
-  diria", "me orienta pelo curso X", "segundo o curso, o que eu faco", "cruza esses cursos", "o que
-  esses cursos tem em comum". Catalogo de produto em PDF e
-  com a /analisar-catalogo.
+  Estuda um curso (playlist, lista de links ou videos no computador) ou um PDF e vira
+  mentor do negocio pelo metodo dele, citando aula e minuto. Use quando o usuario disser
+  "assiste esse curso", "estuda essa apostila",
+  "quero que voce vire meu mentor nesse assunto", perguntar "o que o curso X diria" ou
+  pedir "cruza esses cursos". Catalogo de produto em PDF e com a /analisar-catalogo.
 ---
 
 # /aprender-curso, o curso vira mentor
@@ -179,10 +173,18 @@ dia, na internet, o preco por milhao de tokens de entrada desse modelo
 > dolar de hoje). Pergunto porque e pago, e sem isso eu aprendo so pelo que e falado, perdendo o que
 > so aparece na tela. Pode responder tipo: 'pode ir', 'so nas aulas 3 e 4', 'nao, so o falado'."
 
-So com o "pode ir". Uma aula por vez, no modo barato:
+So com o "pode ir". Uma aula por vez, no modo barato. Cada aula vai so com a imagem, um quadro por segundo
+(`--fps 0.5` em aula de slide, que muda pouco), porque o falado ja veio da legenda ou da transcricao e o
+Google cobra so o que vai. Aula que e arquivo (baixado ou do aluno):
 ```
-node .claude/skills/assistir-video/ver-video.mjs "<link da aula>" --barato --usd <estimativa da aula em dolar> --autorizado > "inteligencia/cursos/<nome>/fontes/<id>.gemini.md"
+node .claude/skills/assistir-video/ver-video.mjs "<arquivo da aula>" --barato --so-tela --fps 1 --usd <estimativa da aula em dolar> --autorizado > "inteligencia/cursos/<nome>/fontes/<id>.gemini.md"
 ```
+Aula que e link do YouTube vai direto pelo link, sem baixar:
+```
+node .claude/skills/assistir-video/ver-video.mjs "<link da aula>" --barato --so-tela --fps 1 --usd <estimativa da aula em dolar> --autorizado > "inteligencia/cursos/<nome>/fontes/<id>.gemini.md"
+```
+A estimativa do `listar-aulas` conta a aula inteira com som; so com a imagem sai menos, e ela fica do lado
+seguro.
 O `--usd` passa pela trava do gasto (orcamento do mes ou limite por vez) antes de chamar o Gemini. Com a
 permissao de gasto do `_contexto/autonomia.md`, sem o `--autorizado`: a linha `[permissao]` diz quanto
 resta, e a pessoa fica sabendo logo depois. Saida 3: parou antes de gastar, repassar o motivo.

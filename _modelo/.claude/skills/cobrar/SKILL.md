@@ -1,11 +1,10 @@
 ---
 name: cobrar
 description: >
-  Rascunha a mensagem de cobrança de quem ficou devendo, no tom da sua marca, com o valor
-  certo e a chave Pix, pra você colar no WhatsApp. Sobe o tom aos poucos (lembrete leve,
-  segundo aviso, conversa direta) e nunca ameaça nem expõe o cliente. Use quando o
-  usuário chamar /cobrar, disser "cobra a Fulana", "quem eu preciso cobrar?", "me ajuda a
-  cobrar sem ficar chato", "a cliente sumiu e não pagou".
+  Rascunha a mensagem de cobrança de quem ficou devendo, no tom da sua marca e com o valor
+  certo, pra você colar no WhatsApp. Use quando o usuário disser "cobra a Fulana",
+  "quem eu preciso cobrar?", "me ajuda a cobrar sem ficar chato",
+  "a cliente sumiu e não pagou".
 ---
 
 # /cobrar, cobrança sem constrangimento

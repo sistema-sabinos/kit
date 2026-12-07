@@ -1,10 +1,9 @@
 ---
 name: publicar-social
 description: >
-  Agenda um post pronto (video ou carrossel) no Instagram, TikTok e YouTube Shorts de uma vez, pelo
-  Buffer, com a legenda e o titulo da pasta do post, no dia e hora escolhidos. Mostra tudo antes e so
-  agenda depois do "pode ir". Use quando o usuario chamar /publicar-social, disser "agenda o video",
-  "posta nas redes", "agenda o carrossel", "programa o post pra sexta", "publica nas tres redes".
+  Agenda um post pronto (video ou carrossel) no Instagram, TikTok e YouTube Shorts de uma
+  vez, pelo Buffer, so depois do "pode ir". Use quando o usuario disser "agenda o video",
+  "posta nas redes", "agenda o carrossel", "programa o post pra sexta".
 ---
 
 # /publicar-social, agendar o post nas redes

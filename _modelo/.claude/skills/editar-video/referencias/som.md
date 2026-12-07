@@ -1,5 +1,7 @@
 # Som: efeitos e música
 
+**Sumário:** A biblioteca é do aluno; Antes de escolher: biblioteca vazia ou pedido sem efeito; Escolher efeito sonoro; Escolher música; Volume da música.
+
 O som tem duas partes. Os **efeitos** (um "pop" quando um cartão entra, um
 "whoosh" na troca de assunto) e a **música de fundo**. Os dois saem da biblioteca
 do próprio aluno, em `<_video>/midia/biblioteca/`. Nada de som novo vem da internet
@@ -27,6 +29,20 @@ cada aluno baixa os seus.
   registro, ninguém sabe depois se o som pode ir num post.
   - `sfx/registro.md`: Arquivo, Nome, Duração, Uso, Fonte.
   - `musica/registro.md`: Data, Faixa, Artista, Fonte (com o nome do arquivo), Licença.
+
+## Antes de escolher: biblioteca vazia ou pedido sem efeito
+
+- Sem nenhum som em `<_video>/midia/biblioteca/sfx/`: rode
+  `node .claude/skills/editar-video/scripts/gerar-sfx.mjs` (grátis, sem internet,
+  uns 2 s) e avise uma vez: "Criei 2 efeitos sonoros básicos do SabinOS na sua
+  biblioteca, o pop e o acende. Whoosh, impacto e os outros você baixa grátis
+  (eu mostro onde), e pode trocar os meus quando quiser". Depois siga o item 1
+  do passo 5.
+- Se o gerador sair 1 (o ffmpeg falhou): deixe a lista de efeitos vazia, avise
+  uma vez e siga. O fiscal, com `--midia`, transforma o gráfico sem efeito em aviso.
+- Sem música na biblioteca: pule só o item 2 do passo 5.
+- O aluno pediu vídeo sem efeito: deixe a lista vazia e, no fundo verde, anote o
+  pedido no `verificar-props.json` (Passo 4B, item 5).
 
 ## Escolher efeito sonoro
 

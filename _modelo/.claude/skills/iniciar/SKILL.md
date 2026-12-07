@@ -1,10 +1,10 @@
 ---
 name: iniciar
 description: >
-  Inicia a sessão de trabalho carregando o contexto do negócio e mostrando onde o
-  usuário parou; se existe um bastão salvo (.claude/bastao.md), oferece retomar por ele.
-  Use no começo de cada sessão nova, quando o usuário chamar /iniciar, disser "bom dia,
-  vamos trabalhar", "o que ficou pendente", "onde paramos" ou "continua de onde paramos".
+  Inicia a sessão carregando o contexto do negócio e mostrando onde o usuário parou; com
+  bastão salvo, oferece retomar por ele. Use no começo de cada sessão nova, quando o
+  usuário disser "bom dia, vamos trabalhar", "o que ficou pendente", "onde paramos" ou
+  "continua de onde paramos".
 ---
 
 # /iniciar, Começo de sessão

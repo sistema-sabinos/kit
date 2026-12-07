@@ -1,14 +1,10 @@
 ---
 name: app-comparar
 description: >
-  Mede o quanto o seu app já faz do que o app de referência faz: placar de paridade a partir
-  da lista de funções (peso maior pra obrigatória), lista do que falta na ordem de construir,
-  comparação dos prints de tela que olha a disposição e ignora a cor, comparação de
-  comportamento caminho a caminho e o veredito (ainda não dá pra lançar, dá pra lançar ou
-  melhor que a referência). Etapa 8 de 11 do pacote criar app, custo zero. Use quando o
-  usuário chamar /app-comparar, disser "quanto falta pro meu app", "compara com o original",
-  "o que ainda falta", "meu app já tá pronto?", "dá pra lançar?", "compara as telas", "qual a
-  nota do meu app", ou depois da /app-testar.
+  Mede o quanto o seu app já faz do que o app de referência faz e dá o veredito de
+  lançamento. Etapa 8 de 11 do pacote criar app. Use quando o usuário disser
+  "quanto falta pro meu app", "compara com o original", "meu app já tá pronto?",
+  "compara as telas", "qual a nota do meu app", ou depois da /app-testar.
 ---
 
 # /app-comparar, quanto do trabalho o seu app já faz

@@ -1,14 +1,10 @@
 ---
 name: app-marca
 description: >
-  Dá ao app um nome e uma cara que são do aluno: 20 nomes cortados pra 5, busca de cada um
-  no INPI, no registro.br, nas lojas de app e nas redes, paleta nova com contraste checado,
-  pedido de logo, voz da marca e a varredura que acha no código qualquer resto do app de
-  referência. Etapa 9 de 11 do pacote criar app; domínio, taxa do INPI e logo pago só com o
-  "pode ir". Use quando o usuário chamar /app-marca, disser "dá um nome pro meu app", "troca
-  a marca do app", "quero que o app fique com a minha cara", "escolhe nome e cores", "como
-  peço o logo", "qual a voz do app", "sobrou alguma coisa do outro app?", "registra a marca
-  no INPI", "compra o domínio do app", ou depois da /app-comparar.
+  Dá ao app um nome e uma cara que são seus, conferindo se o nome está livre.
+  Etapa 9 de 11 do pacote criar app. Use quando o usuário disser "dá um nome pro meu app",
+  "troca a marca do app", "escolhe nome e cores", "registra a marca no INPI",
+  "compra o domínio do app", ou depois da /app-comparar.
 ---
 
 # /app-marca, o app com o seu nome
