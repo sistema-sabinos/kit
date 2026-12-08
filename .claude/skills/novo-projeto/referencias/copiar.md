@@ -5,9 +5,12 @@
 - `.claude/settings.json`: copiar como está se o auto-sync ficou ligado; se a
   pessoa recusou, copiar sem o bloco `Stop`. Nesse caso de recusa, a regra 5 do
   `AGENTS.md` do projeto (que descreve o hook salvando sozinho com o GitHub ligado
-  e, sem GitHub, manda lembrar o `/syncar` uma vez) precisa ser reescrita: dizer que não existe backup
-  automático configurado e que o assistente deve sugerir `/syncar` ao fim das
-  sessões de trabalho. Caminho padrão (auto-sync aceito) mantém a regra 5 como
+  e, sem GitHub, manda lembrar o `/syncar` uma vez) precisa ser reescrita: trocar por este texto exato, numa linha só (o
+  título em negrito é como o `/checar` e o `/atualizar-sabinos` reconhecem a regra manual):
+
+  **5. Backup manual.** Este projeto não tem backup automático configurado (a pessoa escolheu assim no setup). No fim de cada sessão de trabalho, sugerir o `/syncar` em uma linha; sem GitHub ligado (sem `origin`), é ele que liga o backup.
+
+  Caminho padrão (auto-sync aceito) mantém a regra 5 como
   está no `_modelo/AGENTS.md`. O `settings.json` traz uma lista curta de comandos
   do kit que rodam sem pedir licença (o `permissions.allow`). Diga isso à pessoa
   numa linha: a lista só passa a valer depois que ela responde que sim quando o

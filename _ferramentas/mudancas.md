@@ -37,7 +37,10 @@
    tudo que a pessoa já tem. Fora disso, só sai o que o próprio kit tirou: o
    comando `settings` do motor tira sozinho as regras da lista `TIRADAS_DO_KIT`,
    letra por letra, e nenhuma entrada põe essas regras de volta. Conferir que
-   continua JSON válido depois.
+   continua JSON válido depois. Exceção: o bloco `Stop` do backup automático
+   nunca entra por junção. Projeto sem `Stop` segue sem `Stop`; quem liga é a
+   pessoa, e ligar troca a regra 5 do `AGENTS.md` pela do `_modelo/` no mesmo
+   passo (desligar troca pela manual, entrada `regra5-com-stop`).
 8. Cada entrada abre com **Desde** (a versão do kit em que ela chegou; `próxima` enquanto essa
    versão não saiu) e **Pra você** (a frase que se mostra à pessoa), antes do **O que é**.
 
@@ -109,7 +112,7 @@
 **Por quê:** hoje, quando o envio falha, ninguém fica sabendo.
 **Te afeta se:** o `settings.json` tem hook `Stop` que roda `git push` direto na linha de comando, em vez de chamar o `.claude/hooks/auto-sync.mjs`.
 **Como aplicar:** mostrar o `command` atual desse hook `Stop` e o do `_modelo/.claude/settings.json` do kit, lado a lado. Se o atual não tem nada além do padrão antigo do kit, trocar pelo do kit. Se tem algum pedaço que a pessoa acrescentou, perguntar antes e juntar os dois textos, mantendo o que é dela. Se a pessoa desligou o auto-sync (não tem `Stop`), não se aplica.
-**Como testar:** JSON válido, o `command` do `Stop` cita `.claude/hooks/auto-sync.mjs`, e esse arquivo existe no projeto. (O aviso `.backup-falhou` hoje mora dentro do script, nunca na linha do `command`.)
+**Como testar:** JSON válido e, se o projeto tem `Stop`, o `command` dele cita `.claude/hooks/auto-sync.mjs`, e esse arquivo existe no projeto. (O aviso `.backup-falhou` hoje mora dentro do script, nunca na linha do `command`.)
 
 ## regra-bastao
 
@@ -315,7 +318,7 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Por quê:** com dois computadores no mesmo projeto, o envio antigo simplesmente falhava no segundo push e deixava só a marca `.backup-falhou`; o novo puxa quando o envio é recusado e, se der conflito, para com um recado que o /syncar resolve junto com a pessoa.
 **Te afeta se:** o hook `Stop` do `.claude/settings.json` ainda usa `bash -c`, ou o projeto não tem `.origem`, ou não tem `.gitattributes`.
 **Como aplicar:** `_contexto/automacoes.md` e `_contexto/infra.md` nascem na `memoria-registro`; se ainda faltar algum, criar a partir do `_modelo/` do kit. O `.claude/hooks/auto-sync.mjs` chega pelo atualizador junto do núcleo. No `.claude/settings.json`, trocar o `command` do `Stop` pelo `node "${CLAUDE_PROJECT_DIR}/.claude/hooks/auto-sync.mjs"`, juntando ao que já está lá, nunca substituindo o arquivo (mostrar o antes e o depois do `Stop`). Perguntar se é só a pessoa ou se tem equipe e, em caso de equipe, qual o nome curto desta máquina; gravar em `.origem` (uma palavra, minúscula, letras sem acento, números ou hífen). Sozinha, a origem é `dono`. Se `git check-ignore .origem` falhar (projeto que manteve o `.gitignore` da 4.2), acrescentar ao `.gitignore` do projeto as linhas `.origem` e `.backup-falhou` antes de criar o `.origem`. Se `git check-ignore -q _memoria/recados/x-auto-sync-parado.md` falhar, acrescentar a linha `_memoria/recados/*-auto-sync-parado.md` (o recado de envio parado é desta máquina e não viaja). Auto-sync recusado continua recusado: nesse caso aplicar só o `.origem` (e a linha dele no `.gitignore`), sem acrescentar o hook `Stop`. Copiar o `.gitattributes` do `_modelo/` do kit (faz o diário e as decisões juntarem as duas versões sozinhos quando dois computadores escrevem ao mesmo tempo); se o `.gitignore` do projeto é o fechado e não tem `!.gitattributes`, acrescentar essa linha logo abaixo de `!.gitignore`. Em equipe, registrar em `_contexto/ferramentas.md` a linha `| Equipe e máquinas | dono (este computador), <nomes> | <AAAA-MM-DD> | cada computador tem o .origem com o próprio nome; o /syncar grava no computador novo |`.
-**Como testar:** `git check-ignore .origem` imprime `.origem`; `git check-attr merge _memoria/decisoes.md` responde `union`; `settings.json` é JSON válido e o `Stop` cita `auto-sync.mjs`; fazer uma edição, rodar o hook uma vez à mão e ver o commit `auto-sync <origem>: ...` chegar ao GitHub.
+**Como testar:** `git check-ignore .origem` imprime `.origem`; `git check-attr merge _memoria/decisoes.md` responde `union`; `settings.json` é JSON válido e, se o projeto tem `Stop`, ele cita `auto-sync.mjs`; fazer uma edição, rodar o hook uma vez à mão e ver o commit `auto-sync <origem>: ...` chegar ao GitHub.
 
 ## skills-faxina-compartilhar-segunda-opiniao
 
@@ -1386,3 +1389,13 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o `.claude/settings.json` do projeto não tem um hook com `heredoc-barra.mjs`.
 **Como aplicar:** rodar o `aplicar` antes, que traz o `.claude/hooks/heredoc-barra.mjs`. Depois rodar `node "<kit>/_ferramentas/atualizar-projeto.mjs" settings .`, mostrar a linha `Falta` e, com o sim, rodar de novo com `--gravar`. Contar que a trava vale a partir da próxima conversa.
 **Como testar:** o comando `settings` rodado de novo sem `--gravar` tem `"travaDoHeredoc":true` na linha `depois:`.
+
+## regra5-com-stop
+
+**Desde:** 5.71
+**Pra você:** A regra do backup no seu projeto e o backup de verdade passam a combinar: se um diz "manual" e o outro salva sozinho (ou o contrário), a IA te pergunta qual você quer e acerta o outro lado.
+**O que é:** o `conferir` do motor passa a avisar quando a regra 5 do `AGENTS.md` e o bloco `Stop` do `.claude/settings.json` dizem coisas diferentes: regra `**5. Backup manual.**` com o `Stop` que chama o `auto-sync.mjs`, ou regra `**5. Auto-sync.**` sem esse `Stop`. O aviso pergunta "quer o backup automático?" e traz o conserto dos dois lados. A atualização nunca liga o backup automático sozinha: projeto sem `Stop` segue sem `Stop`.
+**Por quê:** num projeto, o `Stop` do backup automático foi ligado a pedido da pessoa e a regra 5 continuou dizendo "Backup manual" por mais de um mês, sem nada perceber: a IA lia uma coisa e o backup fazia outra.
+**Te afeta se:** `node "<kit>/_ferramentas/atualizar-projeto.mjs" conferir .` imprime uma linha que começa com `Aviso do backup:`.
+**Como aplicar:** mostrar o aviso à pessoa e fazer a pergunta dele. Com a resposta, seguir o conserto daquele lado, mostrando o antes e o depois e gravando só com o sim: quer o automático e a regra é a manual, trocar essa regra, pelo número que o aviso diz, pela **Auto-sync** do `_modelo/AGENTS.md` do kit com o mesmo número; não quer e tem o `Stop`, tirar do `Stop` do `.claude/settings.json` só o comando do backup (o que cita `auto-sync.mjs` ou `auto-sync:`) e manter os outros, e o bloco `Stop` só sai inteiro se ficar vazio; quer e falta o `Stop`, acrescentar ao `Stop` do `.claude/settings.json` o comando do backup (o do `_modelo/.claude/settings.json`, que chama o `auto-sync.mjs`) e manter os outros, criando o bloco `Stop` só se ele não existir (e o `.claude/hooks/auto-sync.mjs`, se faltar); não quer e a regra é a do auto-sync, trocar essa regra, pelo número que o aviso diz, pelo texto manual que o aviso traz.
+**Como testar:** o `conferir` rodado de novo não imprime nenhuma linha `Aviso do backup:`, e o `settings.json` continua JSON válido.

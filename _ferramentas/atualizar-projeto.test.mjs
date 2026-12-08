@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { hashArquivo, montarPlano, aplicarPlano, desfazer, registrarMudanca, mesclarSettings, resumo, TIRADAS_DO_KIT, compararMae, PERMISSOES_DO_KIT, lerMudancas, listar } from './atualizar-projeto.mjs'
+import { hashArquivo, montarPlano, aplicarPlano, desfazer, registrarMudanca, mesclarSettings, resumo, TIRADAS_DO_KIT, compararMae, PERMISSOES_DO_KIT, lerMudancas, listar, avisosDoBackup } from './atualizar-projeto.mjs'
 import { spawnSync } from 'node:child_process'
 
 // fileURLToPath, e nao URL.pathname: no Windows o pathname vem com barra sobrando.
@@ -1364,4 +1364,202 @@ test('nada que o motor grava na pasta-mae fica fora de _kit-anterior-*, e o .git
   }
   assert.ok(novos.size >= 3, `canario: plano, copia e seguranca do desfazer (${[...novos].join(', ')})`)
   assert.deepEqual([...novos].filter(n => !n.startsWith('_kit-anterior-')), [])
+}))
+
+// 5.93 (B, D5 a D7): a regra 5 e o Stop do auto-sync andam juntos. O texto da regra manual vem do copiar.md do
+// /setup (D5) e tem de ser o mesmo no do /novo-projeto (gemeos); a do auto-sync vem do _modelo/AGENTS.md
+const linhaQueComeca = (rel, inicio) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
+  .split('\n').map(l => l.trim()).find(l => l.startsWith(inicio))
+const REGRA5_MANUAL = linhaQueComeca('../.claude/skills/setup/referencias/copiar.md', '**5. Backup manual.**')
+const REGRA5_SYNC = linhaQueComeca('../_modelo/AGENTS.md', '**5. Auto-sync.**')
+const STOP_DO_KIT = { Stop: SETTINGS_DO_KIT.hooks.Stop }
+function projetoDoBackup(raiz, regra5, hooks) {
+  const arquivos = {}
+  if (regra5 !== undefined) arquivos['AGENTS.md'] = `# Projeto\n\n## Regras de operação\n\n${regra5}\n\n**6. Outra.** texto\n`
+  if (hooks !== undefined) arquivos['.claude/settings.json'] = typeof hooks === 'string' ? hooks : JSON.stringify({ hooks })
+  return montarProjeto(raiz, arquivos)
+}
+
+test('regra 5: o texto manual existe e e o mesmo no copiar.md do /setup e do /novo-projeto', () => {
+  assert.ok(REGRA5_MANUAL && REGRA5_MANUAL.length > 40, 'copiar.md do /setup sem a regra 5 manual')
+  assert.ok(REGRA5_SYNC, '_modelo/AGENTS.md sem a regra 5 do auto-sync')
+  assert.equal(linhaQueComeca('../.claude/skills/novo-projeto/referencias/copiar.md', '**5. Backup manual.**'), REGRA5_MANUAL)
+})
+
+test('regra 5: manual com o Stop do auto-sync da aviso com o conserto dos dois lados', () => comPasta(raiz => {
+  const avisos = avisosDoBackup(projetoDoBackup(raiz, REGRA5_MANUAL, STOP_DO_KIT))
+  assert.equal(avisos.length, 1, JSON.stringify(avisos))
+  assert.match(avisos[0], /quer o backup automático\?/)
+  assert.match(avisos[0], /troque a regra 5 do AGENTS\.md pela "5\. Auto-sync" do _modelo\/AGENTS\.md/)
+  assert.match(avisos[0], /tire do Stop do \.claude\/settings\.json só o comando do backup/)
+  assert.doesNotMatch(avisos[0], /reaplique/)
+}))
+
+test('regra 5: a do auto-sync sem o Stop da aviso com o conserto dos dois lados', () => comPasta(raiz => {
+  const casos = { vazio: {}, outro: { Stop: [{ hooks: [{ type: 'command', command: 'node outro.mjs' }] }] }, semSettings: undefined }
+  for (const [nome, hooks] of Object.entries(casos)) {
+    const avisos = avisosDoBackup(projetoDoBackup(join(raiz, nome), REGRA5_SYNC, hooks))
+    assert.equal(avisos.length, 1, `${nome}: ${JSON.stringify(avisos)}`)
+    assert.match(avisos[0], /quer o backup automático\?/)
+    assert.match(avisos[0], /acrescente ao Stop do \.claude\/settings\.json o comando do backup/)
+    assert.match(avisos[0], /auto-sync\.mjs/)
+    assert.ok(avisos[0].endsWith(REGRA5_MANUAL), 'o conserto do outro lado traz o texto exato da regra manual')
+    assert.doesNotMatch(avisos[0], /tire do Stop/)
+  }
+}))
+
+test('regra 5: manual sem Stop e auto-sync com Stop ficam calados', () => comPasta(raiz => {
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'a'), REGRA5_MANUAL, {})), [])
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'b'), REGRA5_MANUAL, undefined)), [])
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'c'), REGRA5_SYNC, STOP_DO_KIT)), [])
+}))
+
+// o Stop do backup de antes da 4.3c (fcd8e1e2^:SabinOS-Sistema/_modelo/.claude/settings.json): bash que faz o commit
+// 'auto-sync:' e o push sozinho, sem o auto-sync.mjs. O /atualizar-kit reconhece pelo 'auto-sync:' no comando
+const STOP_BASH = { Stop: [{ hooks: [{ type: 'command', command: `bash -c 'git rev-parse --git-dir >/dev/null 2>&1 || exit 0; git remote get-url origin >/dev/null 2>&1 || exit 0; git add -A >/dev/null 2>&1; git diff --staged --quiet && exit 0; git commit -m "auto-sync: $(date +"%Y-%m-%d %H:%M")" >/dev/null 2>&1; git push --quiet; true'` }] }] }
+// a regra 5 do auto-sync como saiu no _modelo de 2026-09 (git log -S no _modelo/AGENTS.md: o titulo nunca mudou)
+const REGRA5_SYNC_ANTIGA = '**5. Auto-sync.** O hook em `.claude/settings.json` salva o trabalho sozinho (commit e push) ao fim de cada resposta, se o GitHub estiver configurado. Por isso, não oferecer `/syncar` espontaneamente nem tratar "salvar" como pendência. Só rodar `/syncar` se o usuário pedir.'
+
+test('regra 5: o Stop antigo em bash conta como o Stop do backup', () => comPasta(raiz => {
+  assert.ok(STOP_BASH.Stop[0].hooks[0].command.includes('auto-sync:') && !STOP_BASH.Stop[0].hooks[0].command.includes('auto-sync.mjs'), 'canario: o Stop bash nao cita o script')
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'a'), REGRA5_SYNC, STOP_BASH)), [])
+  const avisos = avisosDoBackup(projetoDoBackup(join(raiz, 'b'), REGRA5_MANUAL, STOP_BASH))
+  assert.equal(avisos.length, 1, JSON.stringify(avisos))
+  assert.match(avisos[0], /diz backup manual/)
+  assert.match(avisos[0], /tire do Stop do \.claude\/settings\.json só o comando do backup/)
+}))
+
+test('regra 5: titulo livre que nao e o do auto-sync, com o Stop do backup, da o aviso do manual', () => comPasta(raiz => {
+  const livre = '**5. Backup.** Sem backup automático: no fim da sessão, sugerir o `/syncar`.'
+  for (const [nome, hooks] of Object.entries({ kit: STOP_DO_KIT, bash: STOP_BASH })) {
+    const avisos = avisosDoBackup(projetoDoBackup(join(raiz, nome), livre, hooks))
+    assert.equal(avisos.length, 1, `${nome}: ${JSON.stringify(avisos)}`)
+    assert.match(avisos[0], /diz backup manual/)
+  }
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'sem'), livre, {})), [], 'titulo livre sem Stop fica calado')
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'semRegra5'), '**4. Outra.** texto', STOP_DO_KIT)), [], 'sem regra 5 fica calado')
+}))
+
+// Codex comum volta 2: regra 5 da pessoa sobre outro assunto era lida como backup manual e o aviso mandava sobrescreve-la
+test('regra 5: regra 5 da pessoa sobre outro assunto, com o Stop do backup, fica calada', () => comPasta(raiz => {
+  const testes = '**5. Testes.** Rodar a suíte antes de entregar.'
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'kit'), testes, STOP_DO_KIT)), [])
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'bash'), testes, STOP_BASH)), [])
+  assert.equal(avisosDoBackup(projetoDoBackup(join(raiz, 'canario'), REGRA5_MANUAL, STOP_DO_KIT)).length, 1, 'canario: a manual com Stop segue avisando')
+}))
+
+// Codex final: o proprio aviso gera '**6. Backup manual.**' no Auto-sync renumerado; a manual fora da 5 passava calada
+test('regra 5: a regra manual renumerada, com o Stop do backup, da o aviso pelo numero dela', () => comPasta(raiz => {
+  const renum = '**5. Fotos no Drive.** regra da pessoa\n\n' + REGRA5_MANUAL.replace('**5. Backup manual.**', '**6. Backup manual.**')
+  assert.ok(renum.includes('**6. Backup manual.**'), 'canario: a manual desceu pra 6')
+  const avisos = avisosDoBackup(projetoDoBackup(join(raiz, 'a'), renum, STOP_DO_KIT))
+  assert.equal(avisos.length, 1, JSON.stringify(avisos))
+  assert.match(avisos[0], /a regra 6 do AGENTS\.md diz backup manual/)
+  assert.match(avisos[0], /troque a regra 6 do AGENTS\.md/)
+  assert.doesNotMatch(avisos[0], /regra 5/)
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'b'), renum, {})), [], 'sem Stop fica calado')
+}))
+
+// Codex final volta 2: titulo que fala de backup automatico nao e a regra manual
+test('regra 5: titulo de backup automatico, com o Stop do backup, fica calado', () => comPasta(raiz => {
+  const auto = '**5. Backup automático.** O hook salva sozinho no fim de cada resposta.'
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'a'), auto, STOP_DO_KIT)), [])
+  const ambas = auto + '\n\n' + REGRA5_MANUAL.replace('**5. Backup manual.**', '**6. Backup manual.**')
+  const avisos = avisosDoBackup(projetoDoBackup(join(raiz, 'b'), ambas, STOP_DO_KIT))
+  assert.equal(avisos.length, 1, 'canario: a manual depois da automatica segue avisando')
+  assert.match(avisos[0], /a regra 6 do AGENTS\.md diz backup manual/)
+}))
+
+// Codex comum volta 2: bloco do Stop com hooks que nao e lista derrubava o conferir
+test('regra 5: bloco do Stop com hooks malformado nao derruba o aviso', () => comPasta(raiz => {
+  for (const [nome, bloco] of Object.entries({ objeto: { hooks: {} }, texto: { hooks: 'x' }, nulo: null })) {
+    assert.doesNotThrow(() => avisosDoBackup(projetoDoBackup(join(raiz, nome), REGRA5_MANUAL, { Stop: [bloco] })), nome)
+    assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, nome + '2'), REGRA5_MANUAL, { Stop: [bloco] })), [], nome)
+  }
+}))
+
+test('regra 5: a do auto-sync no texto antigo, com o Stop, fica calada', () => comPasta(raiz => {
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'a'), REGRA5_SYNC_ANTIGA, STOP_DO_KIT)), [])
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'b'), REGRA5_SYNC_ANTIGA, STOP_BASH)), [])
+  assert.equal(avisosDoBackup(projetoDoBackup(join(raiz, 'c'), REGRA5_SYNC_ANTIGA, {})).length, 1, 'sem Stop avisa')
+}))
+
+// interna 2: a pessoa pos uma regra propria como 5 e o Auto-sync desceu pra 6; o titulo do auto-sync vale em qualquer numero
+test('regra 5: o Auto-sync renumerado conta como a regra do auto-sync', () => comPasta(raiz => {
+  const renum = '**5. Fotos no Drive.** regra da pessoa\n\n' + REGRA5_SYNC.replace('**5. Auto-sync.**', '**6. Auto-sync.**')
+  assert.ok(renum.includes('**6. Auto-sync.**'), 'canario: a regra do auto-sync desceu pra 6')
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'a'), renum, STOP_DO_KIT)), [], 'com o Stop fica calado')
+  const avisos = avisosDoBackup(projetoDoBackup(join(raiz, 'b'), renum, {}))
+  assert.equal(avisos.length, 1, JSON.stringify(avisos))
+  assert.match(avisos[0], /acrescente ao Stop do \.claude\/settings\.json o comando do backup/)
+}))
+
+// o lado 'quer o automatico' mandava reaplicar o bloco Stop do _modelo: lido como substituir, apagava o hook da pessoa
+test('regra 5: o conserto do lado automatico acrescenta o backup ao Stop sem tirar os outros', () => comPasta(raiz => {
+  const outro = { Stop: [{ hooks: [{ type: 'command', command: 'node outro.mjs' }] }] }
+  const avisos = avisosDoBackup(projetoDoBackup(raiz, REGRA5_SYNC, outro))
+  assert.equal(avisos.length, 1, JSON.stringify(avisos))
+  assert.match(avisos[0], /acrescente ao Stop do \.claude\/settings\.json o comando do backup \(o que chama o \.claude\/hooks\/auto-sync\.mjs, igual ao do _modelo\/\.claude\/settings\.json do kit\) e mantenha os outros/)
+  assert.doesNotMatch(avisos[0], /reaplique/)
+  const ler = rel => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
+  const entrada = ler('./mudancas.md').split('## regra5-com-stop')[1]?.split('\n## ')[0] ?? ''
+  assert.ok(entrada.length > 0, 'canario: a entrada regra5-com-stop existe')
+  assert.match(entrada, /acrescentar ao `Stop` do `\.claude\/settings\.json` o comando do backup/)
+  assert.doesNotMatch(entrada, /reaplicar o bloco `Stop`/)
+  const checar = ler('../_modelo/.claude/skills/checar/SKILL.md')
+  assert.match(checar, /acrescentar ao `Stop` do `settings\.json` do projeto o comando do backup/)
+  assert.doesNotMatch(checar, /reaplicar o bloco `Stop`/)
+}))
+
+// Codex comum: com o Auto-sync na 6, o conserto do lado 'nao quer' trocava a regra 5 (a da pessoa) e deixava a 6
+test('regra 5: o aviso do Auto-sync renumerado nomeia a regra pelo numero dela', () => comPasta(raiz => {
+  const renum = '**5. Fotos no Drive.** regra da pessoa\n\n' + REGRA5_SYNC.replace('**5. Auto-sync.**', '**6. Auto-sync.**')
+  const avisos = avisosDoBackup(projetoDoBackup(raiz, renum, {}))
+  assert.equal(avisos.length, 1, JSON.stringify(avisos))
+  assert.match(avisos[0], /a regra 6 do AGENTS\.md diz que o backup é automático/)
+  assert.match(avisos[0], /troque a regra 6 do AGENTS\.md/)
+  assert.ok(avisos[0].endsWith(REGRA5_MANUAL.replace('**5. Backup manual.**', '**6. Backup manual.**')), 'a regra manual sai com o numero 6')
+  assert.doesNotMatch(avisos[0], /regra 5|\*\*5\. Backup manual/)
+}))
+
+// Codex comum: tirar o bloco Stop inteiro apagava o hook da pessoa que divide o Stop com o backup
+test('regra 5: o conserto do lado manual tira so o comando do backup do Stop', () => comPasta(raiz => {
+  const avisos = avisosDoBackup(projetoDoBackup(raiz, REGRA5_MANUAL, STOP_DO_KIT))
+  assert.equal(avisos.length, 1, JSON.stringify(avisos))
+  assert.match(avisos[0], /tire do Stop do \.claude\/settings\.json só o comando do backup \(o que cita auto-sync\.mjs ou auto-sync:\) e mantenha os outros/)
+  assert.match(avisos[0], /o bloco Stop só sai inteiro se ficar vazio/)
+  assert.doesNotMatch(avisos[0], /tire o bloco Stop/)
+  // o mesmo conserto na entrada regra5-com-stop do mudancas.md e no /checar
+  const ler = rel => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
+  const entrada = ler('./mudancas.md').split('## regra5-com-stop')[1]?.split('\n## ')[0] ?? ''
+  const checar = ler('../_modelo/.claude/skills/checar/SKILL.md')
+  for (const [nome, texto] of Object.entries({ mudancas: entrada, checar })) {
+    assert.ok(texto.length > 0, `${nome}: texto achado`)
+    assert.match(texto, /só o comando do backup \(o que cita `auto-sync\.mjs` ou `auto-sync:`\) e manter os outros/, nome)
+    assert.match(texto, /o bloco `Stop` só sai inteiro se ficar vazio/, nome)
+    assert.doesNotMatch(texto, /tirar só o bloco `Stop`/, nome)
+  }
+}))
+
+test('regra 5: settings.json quebrado ou sem AGENTS.md nao derruba o conferir', () => comPasta(raiz => {
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'a'), REGRA5_MANUAL, '{ quebrado')), [])
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'b'), REGRA5_MANUAL, '{"hooks":{"Stop":"x"}}')), [])
+  assert.deepEqual(avisosDoBackup(projetoDoBackup(join(raiz, 'c'), undefined, STOP_DO_KIT)), [])
+  const { kit, projeto } = cenario(join(raiz, 'd'))
+  rmSync(join(projeto, 'AGENTS.md'))
+  escrever(projeto, { '.claude/settings.json': '{ quebrado' })
+  const c = rodar(['conferir', projeto, '--kit', kit])
+  assert.ok(c.saida.length > 0, 'o conferir rodou e imprimiu')
+  assert.doesNotMatch(c.saida, /erro:|Aviso do backup/)
+}))
+
+test('linha de comando: o conferir mostra o aviso da regra 5 sem mudar o resultado', () => comPasta(raiz => {
+  const { kit, projeto } = cenario(raiz)
+  rodar(['plano', projeto, '--kit', kit])
+  rodar(['aplicar', projeto])
+  escrever(projeto, { 'AGENTS.md': `${REGRA5_MANUAL}\n`, '.claude/settings.json': JSON.stringify({ hooks: STOP_DO_KIT }) })
+  const c = rodar(['conferir', projeto, '--kit', kit])
+  assert.equal(c.codigo, 0, c.saida)
+  assert.match(c.saida, /em dia/)
+  assert.match(c.saida, /Aviso do backup: .*quer o backup automático\?/)
 }))

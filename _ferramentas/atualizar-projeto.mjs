@@ -116,6 +116,41 @@ const semHookHeredoc = lista => lista
   .map(b => (citaHeredoc(b) ? { ...b, hooks: b.hooks.filter(h => !ehHookHeredoc(h)) } : b))
   .filter(b => !Array.isArray(b.hooks) || b.hooks.length > 0)
 
+// 5.93 (B, D5 a D7): a regra 5 do AGENTS.md e o Stop do auto-sync andam juntos. A regra manual se acha pelo titulo
+// (D5), o Stop pelo nome do script, como o /checar. So aviso, nunca conserto: so a pessoa sabe qual ponta vale (D7).
+// Sem AGENTS.md ou com settings.json ilegivel, calado: o resto do conferir segue
+// 5.93 (B, revisao interna): a regra 5 se acha pelo titulo em negrito no comeco da linha. Auto-sync e so o titulo
+// '**5. Auto-sync.**', o unico que o _modelo ja teve (git log -S no _modelo/AGENTS.md e nos CLAUDE.md de antes);
+// a manual e o titulo que fala de backup, em qualquer numero (Codex comum volta 2 e Codex final); o auto-sync tambem
+// vale em qualquer numero (a pessoa pos uma regra propria como 5). O Stop do backup se reconhece como no /atualizar-kit: o
+// auto-sync.mjs ou o 'auto-sync:' do bash de antes da 4.3c. O backup-pasta-mae.mjs fica fora: so a pasta-mae o
+// chama, pelo _ferramentas/ dela, e o AGENTS.md dela nao tem regra 5
+// Codex final: a manual vale em qualquer numero (o proprio aviso a gera como N no Auto-sync renumerado), pelo titulo que fala de backup
+const RE_MANUAL_QUALQUER = /^\s*\*\*(\d+)\.([^*]*backup[^*]*)\*\*/gim
+const RE_SYNC_QUALQUER = /^\s*\*\*(\d+)\. Auto-sync\.\*\*/m
+const ehStopDoBackup = h => typeof h?.command === 'string' && (h.command.includes('auto-sync.mjs') || h.command.includes('auto-sync:'))
+const REGRA5_MANUAL = `**5. Backup manual.** Este projeto não tem backup automático configurado (a pessoa escolheu assim no setup). No fim de cada sessão de trabalho, sugerir o \`/syncar\` em uma linha; sem GitHub ligado (sem \`origin\`), é ele que liga o backup.`
+export function avisosDoBackup(projeto) {
+  let agents, settings
+  try { agents = readFileSync(join(projeto, 'AGENTS.md'), 'utf8') } catch { return [] }
+  try { settings = lerJson(join(projeto, '.claude', 'settings.json'), {}) } catch { return [] }
+  const stop = settings?.hooks?.Stop
+  if (stop !== undefined && !Array.isArray(stop)) return []
+  // Codex comum volta 2: hooks que nao e lista (settings malformado) conta como sem backup, nunca derruba o conferir
+  const temSync = (stop ?? []).some(b => Array.isArray(b?.hooks) && b.hooks.some(ehStopDoBackup))
+  // interna 2: a regra do auto-sync renumerada (a pessoa pos uma propria como 5) segue sendo a do auto-sync
+  const temRegraSync = RE_SYNC_QUALQUER.test(agents)
+  // Codex final volta 2: o titulo de backup que fala de automatico nao e a manual
+  const m = [...agents.matchAll(RE_MANUAL_QUALQUER)].find(x => !/autom/i.test(x[2]))?.[1]
+  // Codex comum: o conserto tira do Stop so o comando do backup (o Stop pode ter hook da pessoa junto) e, com o
+  // Auto-sync renumerado, nomeia e troca a regra pelo numero dela (N), nunca a 5 da pessoa
+  // Codex comum volta 2: so a regra 5 que fala de backup e a manual; regra 5 da pessoa sobre outro assunto fica calada
+  if (m && !temRegraSync && temSync) return [`Aviso do backup: a regra ${m} do AGENTS.md diz backup manual, mas o .claude/settings.json tem o Stop que salva sozinho no GitHub (o auto-sync) no fim de cada resposta. Pergunte à pessoa: quer o backup automático? Se quer, troque a regra ${m} do AGENTS.md pela "5. Auto-sync" do _modelo/AGENTS.md do kit, com o número ${m}. Se não quer, tire do Stop do .claude/settings.json só o comando do backup (o que cita auto-sync.mjs ou auto-sync:) e mantenha os outros; o bloco Stop só sai inteiro se ficar vazio.`]
+  const n = agents.match(RE_SYNC_QUALQUER)?.[1]
+  if (temRegraSync && !temSync) return [`Aviso do backup: a regra ${n} do AGENTS.md diz que o backup é automático, mas o .claude/settings.json não tem o Stop que chama o auto-sync.mjs, então nada salva sozinho. Pergunte à pessoa: quer o backup automático? Se quer, acrescente ao Stop do .claude/settings.json o comando do backup (o que chama o .claude/hooks/auto-sync.mjs, igual ao do _modelo/.claude/settings.json do kit) e mantenha os outros; sem Stop, crie o bloco com esse comando só (e copie o .claude/hooks/auto-sync.mjs do _modelo, se faltar). Se não quer, troque a regra ${n} do AGENTS.md por esta, numa linha só: ${REGRA5_MANUAL.replace('**5. Backup manual.**', `**${n}. Backup manual.**`)}`]
+  return []
+}
+
 // 5.49 (bloco B, 2026-11-03, blocos 1, 2 e 11): o que o kit ja pos no settings e tirou. O deny de
 // leitura do .env, das pastas de chave e de sessao e do perfil do Chrome (as formas ./ do _modelo, as **/
 // da pasta-mae e o Read(./.env.*) de antes da 5.28), o deny do run_code_unsafe, o ask velho do .env e o
@@ -807,6 +842,7 @@ function principal(argv) {
       console.log(`Ainda falta: ${pend.map(i => i.caminho).join(', ')}`)
       process.exitCode = 1
     } else console.log('Tudo em dia com o kit.')
+    for (const aviso of avisosDoBackup(projeto)) console.log(aviso)
   } else if (cmd === 'registrar') {
     registrarMudanca({ projeto, id: a._[2], estado: a._[3] })
     console.log(`Registrado: ${a._[2]} ${a._[3]}`)
