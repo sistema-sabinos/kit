@@ -1539,7 +1539,7 @@ test('o .gitignore do _modelo libera o que o aluno produz e bloqueia o de propos
       '.claude/skills/video-produto/scripts/fontes/Montserrat-Bold.ttf',
       '.claude/skills/gerar-imagens/scripts/fontes/Manrope.ttf', 'x.json']
     const fica = ['.env', '.env.local', '.origem', '.backup-falhou', '.claude/settings.local.json', 'video.mp4',
-      'audio.wav', 'arte.psd', 'pacote.zip', 'node_modules/x/a.js', 'dados/chrome-perfil/Default/Preferences.json',
+      'audio.wav', 'arte.psd', 'pacote.zip', 'node_modules/x/a.js', 'dados/chrome-perfil/Default/Preferences.json', 'dados/chrome-leitura/Default/Preferences.json',
       'dist/a.js', '.agents/skills/x.md', 'robos/vigia.log', '.secrets/x.json', 'secrets/x.json']
     assert.deepEqual(foraDoBackup(dir, [...entra, ...fica]), [...fica].sort())
   } finally { rmSync(dir, { recursive: true, force: true }) }

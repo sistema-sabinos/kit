@@ -217,7 +217,8 @@ de forma, nesta ordem de importância:
   pesquisa mundial (buscar em qualquer idioma, principalmente inglês, entregar em
   português); economia de conversa (processo fechado, conversa nova); chave de
   API só no `.env`, nunca no chat nem em outro arquivo, e senha de site também vai
-  no `.env`, que a IA lê pra fazer o login e nunca mostra no chat; e gate humano
+  no `.env`, que a IA lê pra fazer o login e nunca mostra no chat, menos no Mercado
+  Livre, onde o login é sempre da pessoa; e gate humano
   (nada que gasta dinheiro roda sem o "pode ir" da pessoa naquele momento, fora da
   permissão escrita de cada projeto). No rodapé, a mesma regra do gate já na forma curta, "naquele momento,
   fora da permissão escrita" (sem o "de cada projeto"), pra o `/atualizar-kit` achar "permissão

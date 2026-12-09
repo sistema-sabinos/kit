@@ -110,7 +110,7 @@ Rotina (robô do `/agendar` ou agente agendado) escreve só no próprio diário,
 
 **14. Terminal é da IA.** A pessoa nunca digita no terminal: só clica (login, senha) e escreve no chat.
 
-**15. Chave no `.env`.** Chave de API só no `.env`, nunca no chat; senha de site também: a IA lê pra usar, nunca mostra (`/conectar`).
+**15. Chave no `.env`.** Chave de API só no `.env`, nunca no chat; senha de site também: a IA lê pra usar, nunca mostra; no Mercado Livre o login é sempre da pessoa (`/conectar`).
 
 ## Estrutura de pastas
 

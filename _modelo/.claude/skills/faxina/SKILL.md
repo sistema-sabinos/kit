@@ -49,7 +49,7 @@ passado; palavra desconhecida sai com erro 3 e não roda nada.) O que cada parte
   só é pego no formato com pontos e traço (`000.000.000-00`). O valor nunca
   aparece no relatório, e não deve aparecer no chat. Ficam fora da varredura, de
   propósito: `.env`, arquivo de teste (`.test.mjs`) e as pastas `node_modules`,
-  `.venv`, `.agents`, `chrome-perfil`, `sessao` e `navegador-saida`.
+  `.venv`, `.agents`, `chrome-perfil`, `chrome-leitura`, `sessao` e `navegador-saida`.
 - `naoVarridos`: arquivo que a varredura de segredo não leu (acima de 2 MB ou
   binário, como planilha e PDF). Se é de texto e sobe pro backup (export em `.csv`
   ou `.txt`), pedir que a pessoa confirme que não tem senha nem CPF dentro.

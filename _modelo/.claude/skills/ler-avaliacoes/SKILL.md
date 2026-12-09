@@ -45,8 +45,8 @@ e em inglês) e atualizar a linha antes de falar.
   pra outros sistemas lerem os dados dela) vale dentro das regras dela. Única leitura
   por script que o kit faz numa dessas lojas: a da `/espionar-concorrente` no Mercado
   Livre, presa ao limite escrito lá (só os anúncios do topo, avaliação completa só nos
-  3 que mais vendem, uma página por vez com pausa, na sessão da pessoa no Chrome
-  dedicado). Mesmo assim ela bate na cláusula 12 (`aval-ml-termos`): a pessoa decide
+  3 que mais vendem, uma página por vez com pausa, no Chrome de leitura, sem login e
+  separado da conta da pessoa; se o site barrar, o modo assistido com Ctrl+S). Mesmo assim ela bate na cláusula 12 (`aval-ml-termos`): a pessoa decide
   se usa, e quem preferir copia à mão.
 - **Avaliação falsa, nunca.** Nem elogio inventado pro seu produto, nem ataque ao do
   concorrente.

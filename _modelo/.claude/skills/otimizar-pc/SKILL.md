@@ -143,7 +143,7 @@ Tabela de antes e depois do disco, o que foi atualizado, e as pontas soltas (o E
 ## O que NUNCA tocar
 
 - Perfil de navegador (só o cache de dentro dele). Apagar perfil desloga de tudo.
-- `.env`, `dados/chrome-perfil` (o Chrome dedicado com o login dos robôs), `node_modules` das skills.
+- `.env`, `dados/chrome-perfil` (o Chrome dedicado com o login dos robôs), `dados/chrome-leitura` (o Chrome de leitura dos robôs, sem login), `node_modules` das skills.
 - Navegador do Playwright (pasta `ms-playwright`) que algum app seu usa, como o que o `/app-testar` baixa. Os robôs do kit usam o Chrome instalado, não esses.
 - `pagefile.sys` para outro disco. Libera pouco e joga a paginação num disco mecânico, deixando tudo mais lento.
 - Pasta de trabalho, documento, foto, nada do usuário.

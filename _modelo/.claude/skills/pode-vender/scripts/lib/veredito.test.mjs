@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SELO, CATEGORIAS, gatesDaCategoria, tiposDaCategoria, decidir } from './veredito.mjs'
+import { AVISO } from '../../../conectar/scripts/lib/navegador.mjs'
 
 const ml = (veredito, totalBusca = 5000, anunciosComAMarca = 20) => ({ veredito, totalBusca, anunciosComAMarca })
 const dossie = (lista = []) => ({
@@ -41,6 +42,20 @@ test('regra 1: gate que devia rodar e deu erro (ou nao veio) deixa a marca INCON
   assert.match(comErro.motivos.join(' '), /a ANVISA nao liberou/)
   const semNotif = decidir({ marca: 'Acme', gates: { ml: ml('PRESENTE'), dossie: dossie() } }, { categoria: 'suplemento', ...ok })
   assert.equal(semNotif.selo, SELO.INCONCLUSIVO)
+})
+
+test('regra 1: ML barrado ou logado no Chrome de leitura manda pro modo assistido, sem rodar de novo mais tarde', () => {
+  for (const chave of ['barrado', 'logado']) {
+    const r = decidir({ marca: 'Acme', gates: { ml: { erro: `Acme: ${AVISO[chave]}` }, dossie: dossie(), notificacao: notif(3) } }, { categoria: 'suplemento', ...ok })
+    assert.equal(r.selo, SELO.INCONCLUSIVO, chave)
+    assert.match(r.rota, /modo assistido/, chave)
+    assert.match(r.rota, /--de-salvos dados\/ml-salvo/, chave)
+    assert.doesNotMatch(r.rota, /mais tarde/, chave)
+  }
+  // canario: erro comum do ML segue com rodar de novo mais tarde
+  const comum = decidir({ marca: 'Acme', gates: { ml: { erro: 'nenhum anuncio lido na busca do Mercado Livre' }, dossie: dossie(), notificacao: notif(3) } }, { categoria: 'suplemento', ...ok })
+  assert.match(comum.rota, /rodar de novo mais tarde/)
+  assert.doesNotMatch(comum.rota, /modo assistido/)
 })
 
 test('regra 2: dossie guarda-chuva com a marca rara ou ausente no ML e NAO PODE', () => {

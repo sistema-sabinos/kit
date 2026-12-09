@@ -3,10 +3,11 @@
 // Rodar: node --test rx.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { argumentos, caminhos, rodadaGratis, gerarSaidas, passoVer } from './rx.mjs'
+import { argumentos, caminhos, rodadaGratis, gerarSaidas, passoVer, abrirNoChrome, leitoresDoRx } from './rx.mjs'
+import { SINAL_LOGIN, MARCA_VISITANTE, AVISO, PAUSA_LEITURA, SENTINELA, irNaLeitura, conectar, perfilLeitura, portaDoProjeto } from '../../conectar/scripts/lib/navegador.mjs'
 
 const L = 'MLB'
 const id = n => L + n
@@ -14,6 +15,10 @@ const id = n => L + n
 test('argumentos: termo obrigatorio, slug e as chaves', () => {
   assert.deepEqual(argumentos(['--termo', ' Caneca Térmica ']), { termo: 'Caneca Térmica', slug: 'caneca-termica', soTradicional: false, ver: false, sim: false })
   assert.equal(argumentos(['--termo', 'x', '--so-tradicional']).soTradicional, true)
+  // 5.96 (D6): modo assistido, com a pasta padrao ou a dada; o --ver nao abre pagina
+  assert.equal(argumentos(['--termo', 'x', '--de-salvos']).deSalvos, 'dados/ml-salvo')
+  assert.equal(argumentos(['--termo', 'x', '--de-salvos', 'minha/pasta']).deSalvos, 'minha/pasta')
+  assert.throws(() => argumentos(['--termo', 'x', '--ver', '--de-salvos']), /--de-salvos vale so na rodada gratis/)
   // regressao do ensaio de 2026-10-04: a rodada tradicional nao pode sobrescrever a outra do mesmo dia
   assert.equal(argumentos(['--termo', 'Caneca Termica', '--so-tradicional']).slug, 'caneca-termica-tradicional')
   assert.deepEqual([argumentos(['--termo', 'x', '--ver', '--sim']).ver, argumentos(['--termo', 'x', '--ver', '--sim']).sim], [true, true])
@@ -50,7 +55,7 @@ function falsos(dir, { falhaEm = null, loginEm = null, pagoVaiPara = `https://ww
     get: async caminho => (caminho.includes('5000002') ? { paging: { total: 1 }, results: [{ item_id: id('4000002'), price: 50 }] } : caminho.includes('3000001') ? { paging: { total: 2 }, results: [{ item_id: id('4000001'), price: 55 }, { item_id: 'MLB9', price: 60 }] } : {}),
     lerAnuncio: async url => {
       abertos.push(url)
-      if (loginEm && url.includes(loginEm)) throw Object.assign(new Error('x'), { sessao: 'sessao-caida' })
+      if (loginEm && url.includes(loginEm)) throw Object.assign(new Error('x'), { sessao: 'barrado' })
       if (falhaEm && url.includes(falhaEm)) throw new Error('timeout')
       const url_final = url.includes('-4000002') ? pagoVaiPara : url
       return { url_final, fotos: [`https://http2.mlstatic.com/D_NQ_1-MLA1-F.jpg`, `https://http2.mlstatic.com/D_NQ_2-MLA2-F.webp`], video: url.includes('10000'), descricao: 'Caneca de inox', link_perguntas: url.includes('100001') ? 'https://perguntas' : null }
@@ -86,6 +91,20 @@ test('rodada gratis: grupos, catalogo, duplicata, paginas, fotos e capa', async 
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+test('5.96 B: o faltando da pagina salva vai pro lido; sem ele, a chave nem aparece', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rx-'))
+  try {
+    const f = falsos(dir)
+    const lerAnuncio = async url => {
+      const p = await f.lerAnuncio(url)
+      return url.includes('100001') ? { ...p, descricao: null, faltando: ['descricao'] } : p
+    }
+    const c = await rodadaGratis({ termo: 'caneca inox', ...f, lerAnuncio })
+    assert.deepEqual(c.lidos.filter(a => a.faltando).map(a => [a.id, a.faltando]), [[id('100001'), ['descricao']]])
+    assert.ok(c.lidos.length > 1, 'canario: leu outros alem do que faltou')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test('--so-tradicional tira o catalogo da piscina', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'rx-'))
   try {
@@ -98,14 +117,89 @@ test('--so-tradicional tira o catalogo da piscina', async () => {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
-test('pagina pedindo login para a rodada com a mensagem de entrar de novo', async () => {
+// 5.96 (D5): no Chrome de leitura muro e captcha sao barrado (modo assistido) e a pagina sem a marca
+// de visitante e logado (sair da conta); os dois param a rodada com o AVISO da lib, nunca "entre de
+// novo na conta". A pagina de perguntas barrada tambem para (antes virava lista vazia calada).
+test('pagina barrada ou logada no Chrome de leitura para a rodada com o AVISO da lib', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'rx-'))
   try {
-    await assert.rejects(rodadaGratis({ termo: 'x', ...falsos(dir, { loginEm: '100003' }) }), /Entre de novo na conta/)
-    const captcha = async () => { throw Object.assign(new Error('x'), { sessao: 'captcha' }) }
-    await assert.rejects(rodadaGratis({ termo: 'x', ...falsos(dir), lerAnuncio: captcha }), /resolva na janela do Chrome dedicado/)
-    await assert.rejects(rodadaGratis({ termo: 'x', ...falsos(dir), buscar: async () => ({ itens: [], erro: 'a busca pediu login: entre de novo' }) }), /a busca pediu login/)
+    await assert.rejects(rodadaGratis({ termo: 'x', ...falsos(dir, { loginEm: '100003' }) }), e => e.message === AVISO.barrado && /modo assistido/.test(e.message))
+    const logado = async () => { throw Object.assign(new Error('x'), { sessao: 'logado' }) }
+    await assert.rejects(rodadaGratis({ termo: 'x', ...falsos(dir), lerAnuncio: logado }), e => e.message === AVISO.logado && /saia da conta/.test(e.message))
+    const perguntasBarradas = async () => { throw Object.assign(new Error('x'), { sessao: 'barrado' }) }
+    await assert.rejects(rodadaGratis({ termo: 'x', ...falsos(dir), lerPerguntas: perguntasBarradas }), e => e.message === AVISO.barrado)
+    await assert.rejects(rodadaGratis({ termo: 'x', ...falsos(dir), buscar: async () => ({ itens: [], erro: AVISO.barrado }) }), e => e.message === AVISO.barrado)
+    for (const m of [AVISO.barrado, AVISO.logado]) assert.doesNotMatch(m, /entre de novo na conta/i)
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('perguntas que falham por outro motivo ficam anotadas em perguntas_erro, sem parar a rodada', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rx-'))
+  try {
+    const recebidos = []
+    const c = await rodadaGratis({ termo: 'x', ...falsos(dir), lerPerguntas: async (url, a) => { recebidos.push(a?.id); throw new Error('falta a pagina salva') } })
+    const campeao = c.lidos.find(a => a.id === id('100001'))
+    assert.deepEqual(campeao.perguntas, [])
+    assert.match(campeao.perguntas_erro, /falta a pagina salva/)
+    assert.deepEqual(recebidos, [id('100001')], 'o anuncio dono vai junto (o modo assistido casa por ele)')
+    assert.equal(c.lidos.filter(a => 'perguntas_erro' in a).length, 1, 'so quem tinha link de perguntas')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+// Contexto do Chrome de leitura de mentira (5.96): a lib so trata como de leitura o contexto que o
+// conectar ligou no perfil dados/chrome-leitura, entao o teste liga por ela, com Chrome e Playwright
+// falsos. O irNaLeitura e o de verdade, com a pausa anotada (pausas) em vez de dormida.
+async function leitura() {
+  const raiz = mkdtempSync(join(tmpdir(), 'leitura-'))
+  try {
+    const perfil = perfilLeitura(raiz)
+    const porta = portaDoProjeto(raiz, { perfil })
+    mkdirSync(perfil, { recursive: true })
+    writeFileSync(join(perfil, SENTINELA), JSON.stringify({ porta, guid: 'g-l', perfil }))
+    const ctx = { pages: () => [], on: () => {}, newCDPSession: async () => ({ send: async () => {} }) }
+    const fetchFn = async () => ({ ok: true, json: async () => ({ webSocketDebuggerUrl: `ws://127.0.0.1:${porta}/devtools/browser/g-l` }) })
+    await conectar({ perfil, porta, fetchFn, carregar: async () => ({ chromium: { connectOverCDP: async () => ({ contexts: () => [ctx] }) } }) })
+    const pausas = []
+    const ir = (page, url, opcoes) => irNaLeitura(page, url, { ...opcoes, dormir: async ms => { pausas.push(ms) } })
+    return { ctx, pausas, ir }
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+}
+
+// pagina de mentira do Chrome de leitura: visitante diz se o topo mostra a marca de visitante
+function paginaDe(ctx, { visitante = true, pedeLogin = false } = {}) {
+  let url = 'about:blank'
+  const idas = []
+  return {
+    idas,
+    context: () => ctx,
+    goto: async u => { idas.push(u); url = u },
+    url: () => url,
+    waitForTimeout: async () => {},
+    evaluate: async (f, arg) => (arg === SINAL_LOGIN ? pedeLogin : arg === MARCA_VISITANTE ? visitante : f.name === 'extrairPerguntas' ? [{ pergunta: 'p?', resposta: null }] : f.name === 'lerPagina' ? { titulo: 't', link_perguntas: 'https://www.mercadolivre.com.br/perguntas/x' } : undefined),
+  }
+}
+
+// 5.96 (D4): o anuncio e a pagina de perguntas abrem pelo irNaLeitura, cada uma com a pausa de gente
+// (a de perguntas abria logo depois do anuncio, sem pausa)
+test('leitoresDoRx no Chrome de leitura: anuncio e perguntas com pausa de gente cada um', async () => {
+  const l = await leitura()
+  const page = paginaDe(l.ctx)
+  const r = leitoresDoRx(page, abrirNoChrome(page, { ir: l.ir }))
+  const p = await r.lerAnuncio('https://produto.mercadolivre.com.br/MLB-1-x')
+  assert.equal(p.url_final, 'https://produto.mercadolivre.com.br/MLB-1-x')
+  assert.deepEqual(await r.lerPerguntas(p.link_perguntas, { id: 'x' }), [{ pergunta: 'p?', resposta: null }])
+  assert.deepEqual(page.idas, ['https://produto.mercadolivre.com.br/MLB-1-x', 'https://www.mercadolivre.com.br/perguntas/x'])
+  assert.equal(l.pausas.length, 2, 'uma pausa por pagina')
+  assert.ok(l.pausas.every(ms => ms >= PAUSA_LEITURA.minMs && ms <= PAUSA_LEITURA.maxMs), String(l.pausas))
+  // sem a marca de visitante, logado com o AVISO e a sessao no erro (a rodada para por ela)
+  const sem = paginaDe(l.ctx, { visitante: false })
+  await assert.rejects(abrirNoChrome(sem, { ir: l.ir })('https://produto.mercadolivre.com.br/MLB-2-x'), e => e.sessao === 'logado' && e.message === AVISO.logado)
+  const muro = paginaDe(l.ctx, { pedeLogin: true })
+  await assert.rejects(abrirNoChrome(muro, { ir: l.ir })('https://produto.mercadolivre.com.br/MLB-3-x'), e => e.sessao === 'barrado' && e.message === AVISO.barrado)
+  // sem o ir do teste, pagina de outro Chrome nao abre
+  const outra = paginaDe({})
+  await assert.rejects(abrirNoChrome(outra)('https://produto.mercadolivre.com.br/MLB-4-x'), /so abre pagina do Chrome de leitura/)
+  assert.deepEqual(outra.idas, [])
 })
 
 test('gerarSaidas: sem fichas sao 5 testes; com fichas sao 10 e a anatomia sai', async () => {

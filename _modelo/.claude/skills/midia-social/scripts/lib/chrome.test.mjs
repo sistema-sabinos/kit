@@ -3,7 +3,7 @@
 // Rodar: node --test chrome.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import * as casca from './chrome.mjs'
@@ -11,7 +11,20 @@ import * as lib from '../../../conectar/scripts/lib/navegador.mjs'
 
 test('casca reexporta a lib do nucleo sem copiar codigo', () => {
   assert.deepEqual(Object.keys(casca).sort(), Object.keys(lib).sort())
-  for (const k of Object.keys(lib)) if (k !== 'conectar') assert.equal(casca[k], lib[k], `${k} nao e o da lib`)
+  for (const k of Object.keys(lib)) if (k !== 'conectar' && k !== 'conectarLeitura') assert.equal(casca[k], lib[k], `${k} nao e o da lib`)
+})
+
+// 5.96: o conectarLeitura da casca tambem poe o Playwright e o nome desta skill
+test('conectarLeitura sem Playwright instalado manda rodar o npm install da skill', async () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'casca-leitura-'))
+  try {
+    const perfil = lib.perfilLeitura(raiz)
+    const porta = lib.portaDoProjeto(raiz, { perfil })
+    const fetchFn = async () => ({ ok: true, json: async () => ({ webSocketDebuggerUrl: `ws://127.0.0.1:${porta}/devtools/browser/g-l` }) })
+    mkdirSync(perfil, { recursive: true })
+    writeFileSync(join(perfil, lib.SENTINELA), JSON.stringify({ porta, guid: 'g-l', perfil }))
+    await assert.rejects(casca.conectarLeitura({ raiz, fetchFn, log: () => {}, carregar: async () => { throw new Error('Cannot find package') } }), /npm install --prefix \.claude\/skills\/midia-social/)
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
 
 test('conectar sem Playwright instalado manda rodar o npm install da skill', async () => {

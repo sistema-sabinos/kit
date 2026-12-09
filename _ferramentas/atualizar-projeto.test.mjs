@@ -426,6 +426,44 @@ test('pendentes: corta pela versaoBase, pula o id do recibo, e proxima ou sem ba
   assert.deepEqual(idsDe(rodar(['pendentes', projeto, '--kit', kit]).saida), ['sem-carimbo'], 'a prosa "Desde a 9.9" nao vira campo')
 }))
 
+// 5.96 (bloco C): entrada com o campo Saiu e historico de recurso que saiu do kit; o pendentes nunca a lista,
+// mas o --id ainda imprime. No kit de verdade, o projeto anterior a 5.26 sem o relogar.mjs deixa de receber a
+// oferta do relogin automatico e recebe a do Chrome de leitura
+test('pendentes: entrada com Saiu nunca entra, e o relogin automatico do kit saiu da oferta', () => comPasta(raiz => {
+  const kit = kitComMudancas(raiz)
+  const saiu = ['', '## retirada', '', '**Desde:** 3.6', '**Pra você:** pv r.', '**O que é:** a.', '**Te afeta se:** t r.', '**Como testar:** x.', '**Saiu:** 3.7. Fica so como historico.', ''].join(CRLF)
+  writeFileSync(join(kit, '_ferramentas', 'mudancas.md'), MUDANCAS_FALSO + saiu)
+  const projeto = montarProjeto(raiz, { [INICIAR]: 'novo\n' })
+  const r = rodar(['pendentes', projeto, '--kit', kit])
+  assert.deepEqual(idsDe(r.saida), ['velha', 'meio', 'nova', 'sem-carimbo'], 'canario: as outras seguem; a retirada nao entra')
+  const id = rodar(['pendentes', projeto, '--kit', kit, '--id', 'retirada'])
+  assert.equal(id.codigo, 0, id.saida)
+  assert.ok(id.saida.includes('**Saiu:** 3.7'), 'o --id ainda imprime a historica')
+  const real = fileURLToPath(new URL('..', import.meta.url))
+  const { entradas } = lerMudancas(readFileSync(join(real, '_ferramentas', 'mudancas.md'), 'utf8'))
+  assert.ok(entradas.find(e => e.id === 'relogin-automatico')?.saiu, 'a entrada do relogin carrega o Saiu')
+  escrever(projeto, { '.sabinos/instalado.json': JSON.stringify({ versao: '5.20', arquivos: {}, mudancas: {}, versaoBase: '5.20' }) })
+  const ids = idsDe(rodar(['pendentes', projeto, '--kit', real]).saida)
+  assert.ok(ids.includes('ml-chrome-de-leitura') && ids.includes('regra-senha-no-env'), 'canario: o projeto 5.20 recebe as entradas de depois')
+  assert.equal(ids.includes('relogin-automatico'), false, 'o projeto 5.20 recebe a oferta do relogin que saiu')
+}))
+
+// verificacao interna da 5.96: a regra-senha-de-site (5.26) segue na oferta, porque a troca da regra 15 em
+// projeto anterior a 5.26 depende dela, mas o texto dela nao pode mandar ligar o login automatico que saiu
+test('mudancas.md: entrada que o pendentes oferece nao manda ligar o login automatico que saiu', () => {
+  const LIGAR = /ligar\p{L}* (?:o |isso )?(?:re)?login autom/iu
+  assert.ok(LIGAR.test('a senha de site só fica guardada se você ligar o login automático daquela conta'), 'canario: a frase velha casa')
+  assert.ok(LIGAR.test('salvo na conta em que você ligar o relogin automático'), 'canario: a do relogin casa')
+  const real = fileURLToPath(new URL('..', import.meta.url))
+  const { entradas } = lerMudancas(readFileSync(join(real, '_ferramentas', 'mudancas.md'), 'utf8'))
+  const oferecidas = entradas.filter(e => !e.saiu)
+  assert.ok(oferecidas.some(e => e.id === 'regra-senha-de-site'), 'canario: a regra-senha-de-site segue na oferta')
+  // so o que a entrada conta pra pessoa: o Como aplicar da infra-senha-no-env cita a frase velha pra acha-la
+  const conta = e => e.bloco.split('\n').filter(l => l.startsWith('**Pra você:**') || l.startsWith('**O que é:**')).join('\n')
+  assert.ok(conta(oferecidas.find(e => e.id === 'regra-senha-de-site')).includes('**O que é:**'), 'canario: o recorte le o O que e')
+  assert.deepEqual(oferecidas.filter(e => LIGAR.test(conta(e))).map(e => e.id), [])
+})
+
 test('pendentes --id imprime o bloco inteiro; id desconhecido ou kit sem mudancas.md sai 1', () => comPasta(raiz => {
   const kit = kitComMudancas(raiz)
   const projeto = montarProjeto(raiz, { [INICIAR]: 'novo\n' })

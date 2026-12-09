@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { argumentos, idDoAnuncio, escolherTopo, urlParaAbrir, vendidosDe, vendedorDe, perguntasDoTexto, palavrasDoTitulo, vocabulario, textoDoVocabulario, atributosConsensuais, fotosUnicas, avaliacoesDaPagina, dataDaPagina, dataRelativa, espionar, recalcularArquivos, acharProduto, mesclarAnuncios, oQueFaltaEspionar, pontoDePartida, limparFundo, somaAlertas, itemAvulso, arquivoAvulso, espionarAvulso, resumoAvulso } from './espionar.mjs'
+import { argumentos, idDoAnuncio, escolherTopo, urlParaAbrir, vendidosDe, vendedorDe, perguntasDoTexto, palavrasDoTitulo, vocabulario, textoDoVocabulario, atributosConsensuais, fotosUnicas, avaliacoesDaPagina, dataDaPagina, dataRelativa, espionar, recalcularArquivos, acharProduto, mesclarAnuncios, oQueFaltaEspionar, pontoDePartida, limparFundo, somaAlertas, itemAvulso, arquivoAvulso, espionarAvulso, resumoAvulso, abrirNoChrome, leitoresDoChrome } from './espionar.mjs'
+import { SINAL_LOGIN, MARCA_VISITANTE, AVISO, PAUSA_LEITURA, SENTINELA, irNaLeitura, conectar, perfilLeitura, portaDoProjeto } from '../../conectar/scripts/lib/navegador.mjs'
 
 const L = 'MLB'
 const id = n => L + n
@@ -72,6 +73,11 @@ test('vendedorDe tira o rotulo do texto bruto do innerText e diz se e loja ofici
   assert.deepEqual(vendedorDe('Vendido por\nLOJA EXEMPLO'), { nome: 'LOJA EXEMPLO', loja_oficial: false })
   assert.deepEqual(vendedorDe('Loja oficial\nMARCA EXEMPLO'), { nome: 'MARCA EXEMPLO', loja_oficial: true })
   assert.deepEqual(vendedorDe(null), { nome: null, loja_oficial: false })
+  // pagina salva sem o estilo cola o rotulo no nome (prova com pagina real, 2026-12-08)
+  assert.deepEqual(vendedorDe('Loja oficialMARCA EXEMPLO'), { nome: 'MARCA EXEMPLO', loja_oficial: true })
+  assert.deepEqual(vendedorDe('Vendido porLOJA EXEMPLO'), { nome: 'LOJA EXEMPLO', loja_oficial: false })
+  assert.deepEqual(vendedorDe('LOJA OFICIAL DO BAIRRO'), { nome: 'LOJA OFICIAL DO BAIRRO', loja_oficial: false }, 'nome que so parece o rotulo fica')
+  assert.deepEqual(vendedorDe('Vendido por\nLoja oficial do Bairro'), { nome: 'Loja oficial do Bairro', loja_oficial: false }, 'nome que comeca com o rotulo e espaco fica inteiro')
 })
 
 // Formato REAL do innerText da aba de perguntas (estrutura copiada de uma pagina lida, textos
@@ -634,4 +640,260 @@ test('espionarAvulso sem titulo lido (so o codigo de produto de catalogo, caso d
       rmSync(raiz, { recursive: true, force: true })
     }
   }
+})
+
+// 5.96 (D6): o modo assistido nos dois modos; sem a flag, a chave nem aparece
+test('argumentos: --de-salvos com a pasta padrao ou a dada, na esteira e no avulso', () => {
+  const base = ['--fornecedor', 'f', '--categoria', 'c', '--produto', 'x']
+  assert.equal('deSalvos' in argumentos(base), false)
+  assert.equal(argumentos([...base, '--de-salvos']).deSalvos, 'dados/ml-salvo')
+  assert.equal(argumentos([...base, '--de-salvos', 'minha/pasta', '--n', '3']).deSalvos, 'minha/pasta')
+  assert.equal(argumentos(['--mlb', id('7770001'), '--de-salvos']).deSalvos, 'dados/ml-salvo')
+  assert.equal(argumentos(['--de-salvos', '--mlb', id('7770001')]).item.id, id('7770001'))
+})
+
+// Contexto do Chrome de leitura de mentira (5.96): a lib so trata como de leitura o contexto que o
+// conectar ligou no perfil dados/chrome-leitura, entao o teste liga por ela, com Chrome e Playwright
+// falsos. O irNaLeitura e o de verdade, com a pausa anotada (pausas) em vez de dormida.
+async function leitura() {
+  const raiz = mkdtempSync(join(tmpdir(), 'leitura-'))
+  try {
+    const perfil = perfilLeitura(raiz)
+    const porta = portaDoProjeto(raiz, { perfil })
+    mkdirSync(perfil, { recursive: true })
+    writeFileSync(join(perfil, SENTINELA), JSON.stringify({ porta, guid: 'g-l', perfil }))
+    const ctx = { pages: () => [], on: () => {}, newCDPSession: async () => ({ send: async () => {} }) }
+    const fetchFn = async () => ({ ok: true, json: async () => ({ webSocketDebuggerUrl: `ws://127.0.0.1:${porta}/devtools/browser/g-l` }) })
+    await conectar({ perfil, porta, fetchFn, carregar: async () => ({ chromium: { connectOverCDP: async () => ({ contexts: () => [ctx] }) } }) })
+    const pausas = []
+    const ir = (page, url, opcoes) => irNaLeitura(page, url, { ...opcoes, dormir: async ms => { pausas.push(ms) } })
+    return { ctx, pausas, ir }
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+}
+
+// Pagina de mentira do Chrome de leitura com o topo medido em 2026-12-08: busca, anuncio e perguntas
+// mostram a marca de visitante; a de todas as opinioes (/noindex/catalog/reviews/) nao. barrar: trecho
+// de endereco que abre o muro de verificacao.
+const OPINIOES_URL = 'https://www.mercadolivre.com.br/noindex/catalog/reviews/exemplo'
+function paginaDeLeitura(ctx, { barrar = null, logado = false } = {}) {
+  let url = 'about:blank'
+  const idas = []
+  return {
+    idas,
+    context: () => ctx,
+    goto: async u => { idas.push(u); url = u },
+    url: () => url,
+    waitForTimeout: async () => {},
+    evaluate: async (f, arg) => {
+      if (arg === SINAL_LOGIN) return Boolean(barrar && url.includes(barrar))
+      if (arg === MARCA_VISITANTE) return !logado && !url.includes('/noindex/catalog/reviews/')
+      if (f.name === 'lerPagina') return { titulo: `Garrafa ${url.slice(-2)}`, subtitulo: '+50 vendidos', fotos: [], atributos: {}, link_avaliacoes: OPINIOES_URL, link_perguntas: 'https://www.mercadolivre.com.br/perguntas/exemplo' }
+      if (f.name === 'lerAvaliacoesDaPagina') return url.includes('/reviews/') ? { rotulo: 'Avaliação 5 de 5. 1 opiniões.', comentarios: [{ estrelas_rotulo: 'Avaliação 5 de 5', texto: 'boa', data: '15/10/2025' }] } : { rotulo: null, comentarios: [] }
+      if (typeof arg === 'undefined' && String(f).includes('innerText')) return ABA.join('\n')
+      return undefined
+    },
+  }
+}
+
+test('abrirNoChrome (espionar) no Chrome de leitura: pausa de gente em toda pagina; barrado e logado com o AVISO da lib', async () => {
+  const l = await leitura()
+  const page = paginaDeLeitura(l.ctx)
+  await abrirNoChrome(page, { ir: l.ir })(`https://produto.mercadolivre.com.br/${L}-1000001-x`)
+  assert.equal(l.pausas.length, 1)
+  assert.ok(l.pausas[0] >= PAUSA_LEITURA.minMs && l.pausas[0] <= PAUSA_LEITURA.maxMs, String(l.pausas))
+  const muro = paginaDeLeitura(l.ctx, { barrar: 'MLB' })
+  await assert.rejects(abrirNoChrome(muro, { ir: l.ir })(`https://produto.mercadolivre.com.br/${L}-2-x`), e => e.message === AVISO.barrado && /modo assistido/.test(e.message))
+  const logado = paginaDeLeitura(l.ctx, { logado: true })
+  await assert.rejects(abrirNoChrome(logado, { ir: l.ir })(`https://produto.mercadolivre.com.br/${L}-3-x`), e => e.message === AVISO.logado && /saia da conta/.test(e.message))
+  for (const m of [AVISO.barrado, AVISO.logado]) assert.doesNotMatch(m, /entre de novo na conta/i)
+  const outra = paginaDeLeitura({})
+  await assert.rejects(abrirNoChrome(outra)(`https://produto.mercadolivre.com.br/${L}-4-x`), /so abre pagina do Chrome de leitura/)
+  assert.deepEqual(outra.idas, [])
+})
+
+// Ordem das paginas (5.96): a primeira pagina do ML de cada conexao tem o topo completo; a de todas as
+// opinioes (sem a marca de visitante) so vem depois. No avulso o anuncio abre antes das opinioes.
+test('espionarAvulso no Chrome de leitura: o anuncio abre antes das opinioes e das perguntas, e as opinioes passam', async () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'avulso-leitura-'))
+  try {
+    const l = await leitura()
+    const page = paginaDeLeitura(l.ctx)
+    const item = itemAvulso(id('7770001'))
+    const { anuncio } = await espionarAvulso({ item, raiz, hoje: HOJE, dormir: async () => {}, ...leitoresDoChrome(page, abrirNoChrome(page, { ir: l.ir }), { espera: async () => {} }) })
+    assert.deepEqual(page.idas, [item.url, OPINIOES_URL, 'https://www.mercadolivre.com.br/perguntas/exemplo'])
+    assert.equal(anuncio.erro, undefined)
+    assert.equal(anuncio.avaliacoes_erro, undefined, 'as opinioes passaram depois do anuncio')
+    assert.equal(anuncio.avaliacoes_em, HOJE)
+    assert.equal(l.pausas.length, 3, 'uma pausa por pagina')
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('espionar retomado com todos os anuncios ja lidos hoje: a pagina do anuncio abre antes da de opinioes', async () => {
+  const l = await leitura()
+  const page = paginaDeLeitura(l.ctx)
+  const anuncioUrl = `https://produto.mercadolivre.com.br/${L}-6000002-x`
+  const jaColetados = [{ id: id('6000002'), url: anuncioUrl, titulo: 'B', vendidos: 5000, link_avaliacoes: OPINIOES_URL, avaliacoes: { total: 1, avaliacoes: [] } }]
+  await espionar({ itens: [], jaColetados, hoje: HOJE, dormir: async () => {}, perguntas: 1, ...leitoresDoChrome(page, abrirNoChrome(page, { ir: l.ir }), { espera: async () => {} }) })
+  assert.deepEqual(page.idas, [anuncioUrl, OPINIOES_URL])
+  assert.equal(jaColetados[0].avaliacoes_erro, undefined, JSON.stringify(jaColetados[0].avaliacoes_erro))
+  assert.equal(jaColetados[0].avaliacoes_em, HOJE)
+})
+
+test('espionar na esteira: anuncio barrado fica com o erro inteiro na linha dele e a rodada para, sem abrir o seguinte', async () => {
+  const l = await leitura()
+  const page = paginaDeLeitura(l.ctx, { barrar: '-1000001-' })
+  const itens = [{ id: id('1000001'), url: `https://produto.mercadolivre.com.br/${L}-1000001-x`, preco: 1 }, { id: id('1000002'), url: `https://produto.mercadolivre.com.br/${L}-1000002-x`, preco: 1 }]
+  const r = await espionar({ itens, hoje: HOJE, dormir: async () => {}, perguntas: 0, ...leitoresDoChrome(page, abrirNoChrome(page, { ir: l.ir }), { espera: async () => {} }) })
+  // o recado inteiro, com o comando do modo assistido no fim (o corte em 200 caracteres o comia)
+  assert.equal(r[0].erro, `pagina: ${AVISO.barrado}`)
+  assert.match(r[0].erro, /--de-salvos dados\/ml-salvo$/)
+  assert.equal(r.length, 1)
+  assert.equal(r.aviso, AVISO.barrado)
+  assert.deepEqual(page.idas, [itens[0].url], 'o anuncio seguinte nao abre')
+})
+
+test('5.96 B: barrado e logado chegam inteiros no erro do anuncio, das opinioes e das perguntas; o resto segue cortado em 200', async () => {
+  assert.ok(AVISO.barrado.length > 200 && AVISO.logado.length > 200, 'canario: os dois recados passam do corte')
+  const opinioes = 'https://www.mercadolivre.com.br/noindex/catalog/reviews/' + id('1000002')
+  const pagina = link_avaliacoes => ({ titulo: 'B', subtitulo: 'Novo | +5mil vendidos', fotos: [], atributos: {}, link_avaliacoes, link_perguntas: 'https://perguntas', avaliacoes_pagina: { rotulo: null, comentarios: [] } })
+  const base = { hoje: '2026-12-08', dormir: async () => {}, perguntas: 1 }
+  const item = n => ({ id: id(n), url: `https://produto.mercadolivre.com.br/${L}-${n}-x`, preco: 1 })
+  // anuncio logado
+  const r1 = await espionar({ ...base, itens: [item('1000001')], lerAnuncio: async () => { throw new Error(AVISO.logado) }, lerAvaliacoes: async () => ({}), lerPerguntas: async () => '' })
+  assert.equal(r1[0].erro, `pagina: ${AVISO.logado}`)
+  // erro comum cortado e o seguinte barrado nas opinioes
+  const r2 = await espionar({ ...base, itens: [item('1000003'), item('1000002')], lerAnuncio: async url => { if (url.includes('1000003')) throw new Error('x'.repeat(500)); return pagina(opinioes) }, lerAvaliacoes: async () => { throw new Error(AVISO.barrado) }, lerPerguntas: async () => '' })
+  assert.equal(r2[0].erro.length, 200, 'erro comum segue cortado')
+  assert.equal(r2[1].avaliacoes_erro, AVISO.barrado)
+  // logado nas perguntas
+  const r3 = await espionar({ ...base, itens: [item('1000002')], lerAnuncio: async () => pagina(null), lerAvaliacoes: async () => ({}), lerPerguntas: async () => { throw new Error(AVISO.logado) } })
+  assert.equal(r3[0].perguntas_erro, AVISO.logado)
+  // avulso barrado: o recado inteiro, sem o "rode de novo" que contradiz o "nao insista"
+  for (const aviso of [AVISO.barrado, AVISO.logado]) {
+    assert.throws(() => resumoAvulso('R', 'R/x.json', { id: id('1000001'), erro: `pagina: ${aviso}` }, { temVideo: false }), e => e.message.endsWith(aviso) && !/Confira o link/.test(e.message))
+    // barrado ou logado nas opinioes ou nas perguntas: o que leu esta gravado e o recado sai inteiro
+    for (const campo of ['avaliacoes_erro', 'perguntas_erro']) {
+      assert.throws(() => resumoAvulso('R', 'R/x.json', { id: id('1000001'), titulo: 'B', [campo]: aviso }, { temVideo: false }), e => e.message.endsWith(aviso) && e.message.includes('x.json') && !/rode de novo/.test(e.message.slice(0, -aviso.length)))
+    }
+  }
+  assert.throws(() => resumoAvulso('R', 'R/x.json', { id: id('1000001'), erro: 'pagina: timeout' }, { temVideo: false }), /Confira o link/)
+  assert.equal(resumoAvulso('R', 'R/x.json', { id: id('1000001'), titulo: 'B', avaliacoes_erro: 'timeout' }, { temVideo: false }).length, 2, 'canario: erro comum nas opinioes nao para o resumo')
+})
+
+// Codex final da 5.96: barrado ou logado em qualquer fase para a rodada (o recado manda nao insistir e
+// usar o modo assistido, como o rx.mjs): nenhuma pagina mais abre e nao ha o sono seguinte
+function rodadaContada({ lerAnuncio, lerAvaliacoes = async () => ({ comentarios: [] }), lerPerguntas = async () => '' }) {
+  const abertas = { anuncio: [], opinioes: [], perguntas: [], salvos: [], sonos: 0 }
+  return {
+    abertas,
+    opcoes: {
+      hoje: HOJE, perguntas: 3,
+      dormir: async () => { abertas.sonos++ },
+      salvar: a => abertas.salvos.push(a.id),
+      lerAnuncio: async url => { abertas.anuncio.push(url); return lerAnuncio(url) },
+      lerAvaliacoes: async (url, a) => { abertas.opinioes.push(url); return lerAvaliacoes(url, a) },
+      lerPerguntas: async (url, a) => { abertas.perguntas.push(url); return lerPerguntas(url, a) },
+    },
+  }
+}
+const doisItens = [{ id: id('1200001'), url: 'https://exemplo.com/1', preco: 1 }, { id: id('1200002'), url: 'https://exemplo.com/2', preco: 1 }]
+const paginaBoa = url => ({ titulo: 'T' + url.slice(-1), subtitulo: '+50 vendidos', fotos: [], atributos: {}, link_avaliacoes: 'op' + url.slice(-1), link_perguntas: 'pe' + url.slice(-1), avaliacoes_pagina: { rotulo: null, comentarios: [] } })
+
+test('5.96 final: barrado ou logado no primeiro anuncio para a rodada; nem o segundo, nem opinioes, nem perguntas abrem', async () => {
+  for (const aviso of [AVISO.barrado, AVISO.logado]) {
+    const { abertas, opcoes } = rodadaContada({ lerAnuncio: async url => { if (url.endsWith('/1')) throw new Error(aviso); return paginaBoa(url) } })
+    const r = await espionar({ ...opcoes, itens: doisItens })
+    assert.deepEqual(abertas.anuncio, ['https://exemplo.com/1'], 'so a primeira URL')
+    assert.deepEqual(abertas.opinioes, [])
+    assert.deepEqual(abertas.perguntas, [])
+    assert.deepEqual(abertas.salvos, [id('1200001')], 'o barrado e salvo')
+    assert.equal(abertas.sonos, 0, 'sem o sono seguinte')
+    assert.equal(r.length, 1)
+    assert.equal(r[0].erro, `pagina: ${aviso}`)
+    assert.equal(r.aviso, aviso)
+  }
+})
+
+test('5.96 final: barrado nas opinioes ou logado nas perguntas para as paginas seguintes', async () => {
+  // opinioes: a primeira da barrado, a segunda e as perguntas nao abrem
+  const op = rodadaContada({ lerAnuncio: async url => paginaBoa(url), lerAvaliacoes: async () => { throw new Error(AVISO.barrado) } })
+  const r1 = await espionar({ ...op.opcoes, itens: doisItens })
+  assert.equal(op.abertas.anuncio.length, 2, 'canario: os dois anuncios abriram')
+  assert.equal(op.abertas.opinioes.length, 1)
+  assert.deepEqual(op.abertas.perguntas, [])
+  assert.equal(op.abertas.sonos, 2, 'so os sonos dos dois anuncios')
+  assert.equal(r1.aviso, AVISO.barrado)
+  assert.equal(r1.filter(a => a.avaliacoes_erro === AVISO.barrado).length, 1)
+  // perguntas: a primeira da logado, a segunda nao abre
+  const pe = rodadaContada({ lerAnuncio: async url => paginaBoa(url), lerPerguntas: async () => { throw new Error(AVISO.logado) } })
+  const r2 = await espionar({ ...pe.opcoes, itens: doisItens, lerAvaliacoes: async () => ({ comentarios: [] }) })
+  assert.equal(pe.abertas.perguntas.length, 1)
+  assert.equal(r2.aviso, AVISO.logado)
+  assert.equal(r2.filter(a => a.perguntas_erro === AVISO.logado).length, 1)
+})
+
+test('5.96 final, canario: erro comum no primeiro anuncio segue pro segundo e pelas outras fases', async () => {
+  const { abertas, opcoes } = rodadaContada({ lerAnuncio: async url => { if (url.endsWith('/1')) throw new Error('timeout'); return paginaBoa(url) } })
+  const r = await espionar({ ...opcoes, itens: doisItens })
+  assert.deepEqual(abertas.anuncio, ['https://exemplo.com/1', 'https://exemplo.com/2'])
+  assert.deepEqual(abertas.opinioes, ['op2'])
+  assert.deepEqual(abertas.perguntas, ['pe2'])
+  assert.equal(r.length, 2)
+  assert.equal(r.aviso, null)
+})
+
+test('5.96 final: no avulso, barrado nas opinioes nao abre as perguntas e o resumo mostra o recado', async () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'avulso-barrado-'))
+  try {
+    const { abertas, opcoes } = rodadaContada({ lerAnuncio: async url => paginaBoa(url), lerAvaliacoes: async () => { throw new Error(AVISO.barrado) } })
+    const { arquivo, anuncio } = await espionarAvulso({ item: itemAvulso(id('1200001')), raiz, log: () => {}, ...opcoes })
+    assert.equal(abertas.opinioes.length, 1)
+    assert.deepEqual(abertas.perguntas, [])
+    assert.ok(existsSync(arquivo), 'o que leu ficou gravado')
+    assert.throws(() => resumoAvulso(raiz, arquivo, anuncio, { temVideo: false }), e => e.message.endsWith(AVISO.barrado))
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('5.96 B: no modo assistido, anuncio que a pessoa nao salvou nao troca o que o robo ja leu; o avulso nao grava nada', async () => {
+  const faltou = { id: id('3000001'), erro: `pagina: falta a pagina salva de https://x (salve com Ctrl+S como ${L}-3000001.html)` }
+  const bom = { id: id('3000001'), titulo: 'lido pelo robo' }
+  assert.deepEqual(mesclarAnuncios([bom], [faltou]), [bom], 'fica o lido')
+  assert.deepEqual(mesclarAnuncios([{ id: id('3000001'), erro: 'pagina: timeout' }], [faltou]), [faltou], 'erro velho cede')
+  assert.deepEqual(mesclarAnuncios([bom], [{ id: id('3000001'), erro: 'pagina: timeout' }]), [{ id: id('3000001'), erro: 'pagina: timeout' }], 'fora do modo assistido segue trocando')
+  assert.deepEqual(mesclarAnuncios([], [faltou]), [faltou])
+  const raiz = mkdtempSync(join(tmpdir(), 'espionar-faltou-'))
+  try {
+    const lerAnuncio = async () => { throw new Error(`falta a pagina salva de https://x (salve com Ctrl+S como ${L}-3000001.html)`) }
+    await assert.rejects(espionarAvulso({ item: itemAvulso(id('3000001')), raiz, hoje: '2026-12-08', dormir: async () => {}, log: () => {}, lerAnuncio, lerAvaliacoes: async () => ({}), lerPerguntas: async () => '' }), /Nada foi gravado/)
+    assert.equal(existsSync(arquivoAvulso(raiz, id('3000001'))), false)
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+// Codex comum do bloco B, achado 3: sem --retomar, o anuncio preservado do bruto antigo (a pessoa so
+// salvou a pagina de opinioes) tem de ir pra fase de opinioes, senao o arquivo salvo nunca e lido
+test('5.96 B: no modo assistido, o anuncio preservado do bruto completa as opinioes pela pagina salva', async () => {
+  const faltou = `falta a pagina salva de https://exemplo.com/1 (salve com Ctrl+S como ${L}-3100001.html)`
+  const itens = [{ id: id('3100001'), url: 'https://exemplo.com/1', preco: 10 }]
+  const lido = () => ({ id: id('3100001'), url: 'https://exemplo.com/1', titulo: 'lido pelo robo', vendidos: 50, link_avaliacoes: 'r1', avaliacoes: { total: 2, avaliacoes: [] }, avaliacoes_erro: 'barrado', coletado_em: '2026-09-24' })
+  const cru = { rotulo: 'Avaliação 4.5 de 5. 2 opiniões.', comentarios: [{ estrelas_cheias: 5, data: '03/09/2025', texto: 'Muito boa.' }, { estrelas_cheias: 4, data: '04/09/2025', texto: 'Boa.' }] }
+  const rodar = async existentes => {
+    const abertas = []
+    const r = await espionar({ ...semRede, itens, existentes, lerAnuncio: async () => { throw new Error(faltou) }, lerAvaliacoes: async (link, a) => { abertas.push([link, a.titulo]); return cru }, lerPerguntas: async () => '', perguntas: 1 })
+    return { r, abertas }
+  }
+  const sem = await rodar([])
+  assert.deepEqual(sem.abertas, [], 'canario: sem o bruto antigo nao ha o que completar')
+  const velho = lido()
+  const com = await rodar([velho])
+  assert.deepEqual(com.abertas, [['r1', 'lido pelo robo']], 'a pagina de opinioes abre com o anuncio preservado')
+  assert.equal(velho.avaliacoes_em, HOJE)
+  assert.equal(velho.avaliacoes_erro, undefined)
+  assert.deepEqual(velho.avaliacoes.avaliacoes.map(a => a.texto), ['Muito boa.', 'Boa.'])
+  assert.match(com.r[0].erro, /falta a pagina salva/, 'o que a rodada leu segue com o erro dela')
+  assert.deepEqual(mesclarAnuncios([velho], com.r), [velho], 'no bruto fica o preservado, ja completo')
+  // fora do modo assistido o erro novo troca o velho e nada do bruto vai pras fases
+  const velho2 = lido()
+  const robo = await espionar({ ...semRede, itens, existentes: [velho2], lerAnuncio: async () => { throw new Error('timeout') }, lerAvaliacoes: async () => cru, lerPerguntas: async () => '', perguntas: 1 })
+  assert.equal(velho2.avaliacoes_em, undefined)
+  assert.match(robo[0].erro, /timeout/)
 })

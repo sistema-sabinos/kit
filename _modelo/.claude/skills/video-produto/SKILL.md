@@ -44,12 +44,11 @@ de quem é o anúncio:
 
 - **De um concorrente** (o caso comum): o Mercado Livre não deixa ler anúncio de
   outro vendedor pela API (dá erro 403). Então leia esse anúncio antes pelo
-  navegador (o Chrome dedicado, aberto e logado) com a `/espionar-concorrente` no
-  modo de um anúncio só. Basta o link ou o código do anúncio: não precisa de
+  navegador (o Chrome de leitura, sem login, que abre sozinho) com a
+  `/espionar-concorrente` no modo de um anúncio só. Basta o link ou o código do anúncio: não precisa de
   fornecedor nem de pesquisa da categoria, e não custa nada.
 
   ```bash
-  node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs
   node .claude/skills/espionar-concorrente/scripts/espionar.mjs --mlb <link ou código do anúncio>
   ```
 

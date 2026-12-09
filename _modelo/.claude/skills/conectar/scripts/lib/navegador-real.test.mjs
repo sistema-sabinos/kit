@@ -11,7 +11,8 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { paginaPedeLogin, sessaoCaiu } from './navegador.mjs'
+import { readFileSync } from 'node:fs'
+import { paginaPedeLogin, paginaDeVisitante, sessaoCaiu, MARCA_VISITANTE } from './navegador.mjs'
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url))
 const BUSCA = fileURLToPath(new URL('../../../engenharia-reversa/scripts/fixtures/busca.html', import.meta.url))
@@ -54,4 +55,35 @@ test('busca real do ML: sem pedido de login', { skip: pular }, async () => {
   await abrir(BUSCA)
   assert.ok((await pagina.content()).length > 5000, 'canario: a busca gravada abriu')
   assert.equal(await paginaPedeLogin(pagina), false)
+})
+
+// 5.96 (D5, comum do plano): a marca positiva de visitante medida no topo real da busca num Chrome sem
+// login (fixture gravada pela sonda de 2026-12-08). Sem a marca, o Chrome de leitura recusa com logado.
+const CABECALHO = join(FIXTURES, 'cabecalho-visitante-ml-2026-12-08.html')
+const BUSCA_ML = 'https://lista.mercadolivre.com.br/panela-de-pressao'
+
+test('topo real do ML sem login: a marca de visitante aparece e o Chrome de leitura le', { skip: pular }, async () => {
+  await abrir(CABECALHO)
+  assert.equal(await pagina.locator('a[data-link-id="login"]').count(), 1, 'canario: o link Entre esta no bruto')
+  assert.equal(await paginaDeVisitante(pagina), true)
+  assert.equal(await paginaPedeLogin(pagina), false)
+  assert.equal(sessaoCaiu({ url: BUSCA_ML, host: 'mercadolivre.com.br', leitura: true, visitante: await paginaDeVisitante(pagina), pedeLogin: await paginaPedeLogin(pagina) }), null)
+})
+
+test('o mesmo topo sem os links de entrar e criar conta (como o de quem esta logado): logado', { skip: pular }, async () => {
+  const bruto = readFileSync(CABECALHO, 'utf8')
+  const sem = bruto.replace(/<a [^>]*data-link-id="(login|registration)"[^>]*>[\s\S]*?<\/a>/g, '')
+  assert.ok(bruto.length - sem.length > 50 && !/data-link-id="(login|registration)"/.test(sem), 'canario: os dois links sairam do bruto')
+  await pagina.setContent(sem)
+  assert.ok(await pagina.locator('[data-link-id="sell"]').count() > 0, 'canario: o resto do topo ficou')
+  assert.equal(await paginaDeVisitante(pagina), false)
+  assert.equal(sessaoCaiu({ url: BUSCA_ML, host: 'mercadolivre.com.br', leitura: true, visitante: await paginaDeVisitante(pagina) }), 'logado')
+})
+
+test('muro real de verificacao no Chrome de leitura: barrado, e a marca nao aparece', { skip: pular }, async () => {
+  await abrir(join(FIXTURES, 'muro-ml-2026-11-03.html'))
+  assert.equal(await paginaPedeLogin(pagina), true, 'canario: o muro pede login')
+  assert.equal(await paginaDeVisitante(pagina), false)
+  assert.ok(MARCA_VISITANTE.includes('a[data-link-id="login"]'))
+  assert.equal(sessaoCaiu({ url: 'https://www.mercadolivre.com.br/gz/account-verification', host: 'mercadolivre.com.br', leitura: true, pedeLogin: true, visitante: false }), 'barrado')
 })

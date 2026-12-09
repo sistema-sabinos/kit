@@ -53,7 +53,7 @@ As skills são o roteiro: nunca improvisar o fluxo.
    Robô do `/agendar`: o "pode ir" se dá ao agendar e vale pra toda execução.
    Mandar mensagem pra fora, publicar e mexer em conta de terceiro rodam sem pedir; a
    chave segue fora do chat (regra 6).
-6. Chave de API só no `.env`, nunca no chat nem em outro arquivo. Senha de site também vai no `.env`: a IA lê pra fazer o login, nunca mostra no chat (o `/conectar` explica).
+6. Chave de API só no `.env`, nunca no chat nem em outro arquivo. Senha de site também vai no `.env`: a IA lê pra fazer o login, nunca mostra no chat, e no Mercado Livre o login é sempre da pessoa (o `/conectar` explica).
 7. Nunca editar `_modelo/` (o molde dos próximos projetos) sem o usuário pedir
    explicitamente.
 8. A skill `segunda-opiniao` entra antes do ok do que é de risco alto (sem

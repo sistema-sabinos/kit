@@ -342,11 +342,6 @@ const OBRIGATORIOS = [
   '_modelo/.claude/skills/conectar/scripts/lib/raiz.mjs',
   '_modelo/.claude/skills/conectar/scripts/porta.mjs',
   '_modelo/.claude/skills/conectar/scripts/abrir-chrome.mjs',
-  // 5.29 (D15): relogin automatico, desligado por padrao
-  '_modelo/.claude/skills/conectar/scripts/totp.mjs',
-  '_modelo/.claude/skills/conectar/scripts/relogar.mjs',
-  '_modelo/.claude/skills/conectar/scripts/receitas-login.json',
-  '_modelo/.claude/skills/conectar/referencias/relogar.md',
   '_modelo/.claude/skills/midia-social/scripts/lib/chrome.mjs',
   '_modelo/.claude/skills/mercado-livre/scripts/lib/ml-api.mjs',
   '_modelo/.claude/skills/mercado-livre/scripts/lib/bling-api.mjs',

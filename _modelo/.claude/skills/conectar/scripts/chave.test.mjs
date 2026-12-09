@@ -205,8 +205,9 @@ test('chave: bate com variavel vazia ou ausente responde falta sem comparar', ()
 })
 
 test('chave: bate recusa origem de segredo ou fora do projeto', () => {
-  comProjeto({ '.env': `A=${ISCA}\n`, 'dados/sessao/x.json': ISCA, 'dados/totp.json': ISCA }, raiz => {
-    for (const em of ['.env:1', '../x.md:1', 'dados/sessao/x.json:1', 'dados/totp.json:1']) {
+  // 5.96 (D2): os dois perfis do Chrome, o dedicado e o de leitura, tambem
+  comProjeto({ '.env': `A=${ISCA}\n`, 'dados/sessao/x.json': ISCA, 'dados/totp.json': ISCA, 'dados/chrome-perfil/x.json': ISCA, 'dados/chrome-leitura/x.json': ISCA }, raiz => {
+    for (const em of ['.env:1', '../x.md:1', 'dados/sessao/x.json:1', 'dados/totp.json:1', 'dados/chrome-perfil/x.json:1', 'dados/chrome-leitura/x.json:1']) {
       const r = rodar(raiz, 'bate', 'A', '--em', em)
       assert.equal(r.codigo, 2, `--em ${em} devia sair 2`)
       assert.ok(r.erro.length > 0, `--em ${em} sem recado`)

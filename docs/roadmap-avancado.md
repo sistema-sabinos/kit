@@ -95,7 +95,8 @@ local resolve sem esse peso a mais. Dentro de um projeto, quem decide o caminho
   do dia a dia. Isso deixaria qualquer processo da máquina, não só o seu
   script, capaz de controlar sua sessão logada.
 - **Senha de site também vai no `.env`:** a IA lê de lá pra fazer o login no
-  Chrome dedicado e nunca mostra no chat; captcha você resolve na tela. Sessão,
+  Chrome dedicado e nunca mostra no chat, menos no Mercado Livre, onde o login é
+  sempre seu, na janela; captcha você resolve na tela. Sessão,
   HAR e storageState valem segredo igual ao `.env`.
 
 ### Onde isso já aparece

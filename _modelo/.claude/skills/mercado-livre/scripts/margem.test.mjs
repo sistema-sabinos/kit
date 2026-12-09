@@ -101,7 +101,7 @@ test('margem: argumento faltando ou ruim sai 2 antes de consultar', async () => 
 })
 
 test('margem: recusa da API nao leva a mensagem dela nem valor do .env pra saida', async () => {
-  // isca montada em pedacos (T48): o erro do consultar traz um token, e nada dele pode sair
+  // isca montada em pedacos (regra 2 da bancada; a T48 cobria ate a 5.95): o erro do consultar traz um token, e nada dele pode sair
   const isca = ['APP', 'USR', '9137', 'isca', 'token'].join('-')
   const consultar = async () => { throw Object.assign(new Error(`401 invalid token ${isca} Bearer ${isca}`), { status: 401 }) }
   const r = await rodar(ARGS, deps({ consultar }))

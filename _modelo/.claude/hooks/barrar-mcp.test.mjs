@@ -109,6 +109,10 @@ function comUpload(fn) {
     // caixa trocada: no Windows .ENV abre o mesmo arquivo que .env
     const senhas = [criar(ENV), criar(ENV + '.local'), criar('app/' + ENV.toUpperCase()),
       criar('Dados/Ses' + 'sao/x.json'), criar('dados/ses' + 'sao/y.json'), criar('dados/chrome-perfil/Default/Coo' + 'kies'),
+      // 5.96 (D2): o perfil do Chrome de leitura guarda os cookies de visitante
+      criar('dados/chrome-leitura/Default/Coo' + 'kies'),
+      // 5.96: pagina salva com Ctrl+S no Chrome de sempre, logado na conta da pessoa
+      criar('dados/ml-salvo/busca-acme.html'), criar('dados/ml-salvo/busca-acme_files/x.js'),
       criar('x.h' + 'ar'), criar('storage-' + 'state.json'), criar('.au' + 'th/x'),
       criar('sec' + 'rets/c.txt'), criar('.sec' + 'rets/c.txt'),
       // semente de 2FA salva em arquivo (chat 7 da 5.28)
@@ -122,6 +126,7 @@ test('estrito: upload so passa calado arquivo do projeto fora de segredo', () =>
   const ruins = [join(fora, 'foto.png'), ...senhas, [proj, 'app', PONTOS, 'app', 'foto.png'].join(sep)]
   // pasta inteira sobe pelo input de pasta da pagina (revisao interna)
   ruins.push(join(proj, 'dados', 'ses' + 'sao'), join(proj, 'app'))
+  writeFileSync(join(proj, 'dados', 'ml-salvo-nao.html'), 'x')
   // o segredo e a pasta inteira (que leva o segredo junto) barram seco, como no solto
   const secos = new Set([...senhas, join(proj, 'dados', 'ses' + 'sao'), join(proj, 'app')])
   // atalho dentro do projeto que aponta pra fora: o caminho real e o que vale
@@ -130,6 +135,7 @@ test('estrito: upload so passa calado arquivo do projeto fora de segredo', () =>
   for (const nome of ['browser_file_upload', 'browser_drop']) {
     const sobe = paths => avaliarMcp({ tool_name: `mcp__playwright__${nome}`, tool_input: { paths }, cwd: proj }, { estrito: true }).decisao
     assert.equal(sobe([bom]), 'passa', `${nome}: canario, o arquivo comum do projeto passa`)
+    assert.equal(sobe([join(proj, 'dados', 'ml-salvo-nao.html')]), 'passa', `${nome}: canario, arquivo de nome parecido fora do ml-salvo passa`)
     for (const p of ruins) assert.equal(sobe([p]), secos.has(p) ? 'barra' : 'fiscal', `${nome}: ${secos.has(p) ? 'segredo ou pasta inteira barra seco' : 'deveria ir pro fiscal'} ${p}`)
     assert.equal(sobe([bom, ruins[0]]), 'fiscal', `${nome}: um caminho ruim na lista leva a chamada pro fiscal`)
     assert.equal(sobe([bom, ruins[0], senhas[0]]), 'barra', `${nome}: um segredo na lista barra a chamada inteira`)
@@ -426,4 +432,92 @@ test('5.76 (comum): estrito, upload de segredo barra seco e o resto fora do proj
     assert.equal(avaliarMcp({ tool_name: 'mcp__playwright__browser_file_upload', tool_input: { paths: ['.env'] }, cwd }).regra, 'upload-de-senha', 'canario: o solto barra')
     assert.deepEqual([upload(['../fora.txt']).decisao, upload(['../fora.txt']).regra], ['fiscal', 'upload'])
   } finally { rmSync(cwd, { recursive: true, force: true }) }
+})
+
+// 5.96 (bloco C, D9): o MCP navegador e o Chrome dedicado, logado na conta de vendedor; por ele nenhuma chamada
+// leva endereco do Mercado Livre. O playwright isolado (sem sessao) fica como esta
+test('5.96 D9: o navegador logado barra endereco do Mercado Livre, em qualquer campo, solto e estrito', () => {
+  const nav = (nome, entrada, opcoes) => avaliarMcp({ tool_name: `mcp__navegador__${nome}`, tool_input: entrada, cwd: CWD }, opcoes)
+  const regra = r => [r.decisao, r.regra]
+  // canario: outro site passa no logado, nos dois modos
+  for (const opcoes of [undefined, { estrito: true }]) {
+    assert.deepEqual(regra(nav('browser_navigate', { url: 'https://www.google.com/search?q=garrafa' }, opcoes)), ['passa', ''], 'canario: outro site passa')
+    assert.deepEqual(regra(nav('browser_navigate', { url: 'https://www.mlstatic.com/x.png' }, opcoes)), ['passa', ''], 'canario: mlstatic passa')
+  }
+  const enderecos = [
+    'https://www.mercadolivre.com.br/', 'http://www.mercadolivre.com.br/', 'https://lista.mercadolivre.com.br/garrafa',
+    'https://produto.mercadolivre.com.br/MLB-123', 'HTTPS://Lista.MercadoLivre.com.br/x', 'mercadolivre.com.br',
+    'https://www.mercadolibre.com.ar/', 'https://articulo.mercadolibre.com.mx/MLM-1', 'https://www.mercadolivre.com/',
+  ]
+  for (const opcoes of [undefined, { estrito: true }]) {
+    for (const url of enderecos) assert.deepEqual(regra(nav('browser_navigate', { url }, opcoes)), ['barra', 'mercado-livre-logado'], url)
+    // aba nova, codigo na pagina e texto digitado tambem levam o endereco
+    assert.deepEqual(regra(nav('browser_tabs', { action: 'new', url: 'https://www.mercadolivre.com.br' }, opcoes)), ['barra', 'mercado-livre-logado'], 'aba nova')
+    assert.deepEqual(regra(nav('browser_evaluate', { function: "() => { location.href = 'https://lista.mercadolivre.com.br/x' }" }, opcoes)), ['barra', 'mercado-livre-logado'], 'codigo na pagina')
+    assert.deepEqual(regra(nav('browser_type', { element: 'busca', ref: 'e1', text: 'mercadolivre.com.br garrafa' }, opcoes)), ['barra', 'mercado-livre-logado'], 'texto digitado')
+  }
+  // o isolado e o Claude in Chrome ficam como estao
+  for (const nome of ['mcp__playwright__browser_navigate', 'mcp__claude-in-chrome__navigate']) {
+    const r = avaliarMcp({ tool_name: nome, tool_input: { url: 'https://www.mercadolivre.com.br/' }, cwd: CWD })
+    assert.deepEqual(regra(r), ['passa', ''], nome)
+  }
+})
+
+// verificacao interna da 5.96: o Chrome normaliza o endereco (%2E, ponto ideografico, letra larga), e o
+// encurtador meli.la leva pro ML; caractere fora do ASCII montado por codigo
+test('5.96 D9: endereco do ML disfarcado (percent, ponto ideografico, letra larga, meli.la) barra no logado', () => {
+  const nav = (entrada, opcoes) => avaliarMcp({ tool_name: 'mcp__navegador__browser_navigate', tool_input: entrada, cwd: CWD }, opcoes)
+  const regra = r => [r.decisao, r.regra]
+  const c = String.fromCharCode
+  const largo = s => [...s].map(ch => c(ch.charCodeAt(0) + 0xfee0)).join('')
+  const disfarces = [
+    'https://www.mercadolivre%2Ecom.br/', 'https://www.mercadolivre%252ecom.br/',
+    'https://www%2emercadolivre%2Ecom%2Ebr/%E0%A4%A',
+    'https://www.mercadolivre' + c(0x3002) + 'com.br/', 'https://www.mercadolivre' + c(0xff0e) + 'com.br/',
+    'https://www.mercadolivre' + c(0xff61) + 'com.br/', 'https://www.' + largo('mercadolivre') + '.com.br/',
+    'https://meli.la/abc',
+    // Codex comum do bloco C: invisivel que o Chrome descarta do dominio
+    'https://www.mercado%C2%ADlivre.com.br/', 'https://www.mercado' + c(0xad) + 'livre.com.br/',
+    'https://www.mercado' + c(0x200b) + 'livre.com.br/', 'https://www.mercado' + c(0xfe0f) + 'livre.com.br/',
+    // Codex final da 5.96: o leitor de endereco tira tabulacao, LF e CR de qualquer ponto
+    'https://www.mercado' + c(9) + 'livre.com.br/', 'https://www.mercado' + c(10) + 'livre.com.br/',
+    'https://www.mercado' + c(13) + 'livre.com.br/', 'https://www.mercadolivre.' + c(13, 10) + 'com.br/',
+    'https://me' + c(9) + 'li.la/x', 'https://www.mercado' + c(10) + 'libre.com.ar/',
+    // os outros que o leitor desfaz e a comparacao ja cobria: espaco e controle nas pontas, barra invertida,
+    // letra matematica (o UTS46 do new URL mapeia, como o NFKC)
+    c(1) + ' https://www.mercadolivre.com.br/ ' + c(31), 'https:' + c(92, 92) + 'www.mercadolivre.com.br' + c(92),
+    'https://www.' + [...'mercadolivre'].map(ch => String.fromCodePoint(0x1d41a + ch.charCodeAt(0) - 97)).join('') + '.com.br/',
+    // verificacao interna da 5.96 final: tabulacao, LF ou CR no meio de um %XX, que o leitor tira antes de ler o %
+    'https://lista.mercadol%6' + c(9) + '9vre.com.br/garrafa', 'https://lista.mercadolivre%2' + c(10) + 'ecom.br/garrafa',
+    'https://meli%2' + c(13) + 'ela/x', 'https://www.mercadol%' + c(9) + '69vre.com.br/%E0%A4%A',
+    // Codex final da 5.96 (segunda volta): escape quebrado em outro ponto nao segura o resto codificado
+    'https://www.mercado%C2%ADlivre.com.br/%E0%A4%A', 'https://www.mercado%C2%ADlivre.com.br/%',
+    'https://www.mercadolivre%EF%BC%8Ecom.br/%ZZ', 'https://www.mercado%E2%80%8Blivre.com.br/%E0%A4%A',
+  ]
+  // cada disfarce e de verdade: o leitor de endereco do Node (o mesmo WHATWG do Chrome) chega num host do ML.
+  // Fora da prova so o %252e (codificado duas vezes): o leitor recusa o host, e a trava barra por cautela
+  const ML = /(^|[.])(mercadolivre[.]com[.]br|mercadolibre[.]com[.]ar|meli[.]la)$/
+  const porCautela = disfarces.filter(u => u.includes('%252e'))
+  assert.equal(porCautela.length, 1, 'canario: o %252e esta na lista')
+  for (const url of disfarces.filter(u => !porCautela.includes(u))) assert.match(new URL(url).hostname, ML, JSON.stringify(url))
+  const outros = ['https://www.google%2Ecom/search?q=garrafa' + c(0x3002), 'https://www.goo' + c(9) + 'gle.com/', 'https://www.goo' + c(13, 10) + 'gle.com/search?q=mercado' + c(9) + 'livre', 'https://www.goo%6' + c(9) + '7le.com/', 'https://www.goo%C2%ADgle.com/%E0%A4%A']
+  for (const opcoes of [undefined, { estrito: true }]) {
+    // canario: outro site com os mesmos disfarces passa
+    for (const url of outros) assert.deepEqual(regra(nav({ url }, opcoes)), ['passa', ''], 'canario: outro site passa ' + JSON.stringify(url))
+    for (const url of disfarces) assert.deepEqual(regra(nav({ url }, opcoes)), ['barra', 'mercado-livre-logado'], JSON.stringify(url))
+  }
+})
+
+test('5.96 D9: o hook de verdade barra o ML no navegador logado com o recado das skills', () => {
+  const rodar = tool_name => spawnSync(process.execPath, [HOOK], {
+    input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name, tool_input: { url: 'https://lista.mercadolivre.com.br/garrafa' }, cwd: CWD }),
+    encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: CWD },
+  })
+  const r = rodar('mcp__navegador__browser_navigate')
+  assert.ok(r.stderr.length > 0, 'canario: o hook escreveu o recado')
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /regra mercado-livre-logado/)
+  assert.match(r.stderr, /Chrome de leitura sem login/)
+  assert.match(r.stderr, /na mão/)
+  assert.equal(rodar('mcp__playwright__browser_navigate').status, 0, 'o isolado passa')
 })

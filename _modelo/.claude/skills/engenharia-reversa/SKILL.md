@@ -24,10 +24,10 @@ Serve em dois momentos: antes de escolher produto, pra entender o nicho; e na
 
 ## Dependências
 
-- Chrome dedicado aberto e logado, e a autorização do Mercado Livre no `.env`
-  (a `/mercado-livre` ensina)
+- Chrome de leitura (sem login, abre sozinho), e a autorização do Mercado Livre
+  no `.env` (a `/mercado-livre` ensina)
 - `.claude/skills/conectar/referencias/navegador.md`, os cuidados com o
-  Chrome dedicado: ler antes de rodar
+  Chrome: ler antes de rodar
 - Pra parte paga, `GEMINI_API_KEY` no `.env` (o `/conectar` ensina). O gasto
   respeita o orçamento do mês do projeto (`_contexto/orcamento.md`) quando ele
   existe; sem ele, vale o `limite_gasto_usd` de `_contexto/mercado-livre.md`
@@ -45,7 +45,6 @@ amostra.
 ### 2. Rodar a parte grátis
 
 ```bash
-node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs
 node .claude/skills/engenharia-reversa/scripts/rx.mjs --termo "<busca>"
 ```
 
@@ -58,8 +57,19 @@ dela também leva `--so-tradicional`.
 
 Grava `relatorios/engenharia-reversa-<termo>-<data>.md` e a pasta
 `dados/engenharia-reversa/<termo>/` (coleta, fotos e `resultado.json`).
-A página pediu login: a sessão do Chrome dedicado caiu, entrar de novo e
-rodar outra vez.
+O Mercado Livre barrou o Chrome de leitura (muro de verificação ou captcha):
+a rodada para; não insistir, usar o modo assistido abaixo. Recado de Chrome de
+leitura numa conta: sair da conta naquela janela e rodar de novo.
+
+### Modo assistido (Ctrl+S)
+
+Quando o Mercado Livre barra o robô. A pessoa abre no Chrome de sempre dela a
+busca e os anúncios, rola até o fim de cada página, salva com Ctrl+S como
+"Página da Web, completa" em `dados/ml-salvo/` (`busca-<termo>.html`,
+`MLB-<código>.html`, `MLB-<código>-perguntas.html`) e roda o mesmo comando com
+`--de-salvos`. O script lê os arquivos sem abrir o Mercado Livre e no fim
+lista o link e o nome de cada página que ainda falta salvar; rodar de novo
+depois de salvar. Só a primeira página da busca entra.
 
 ### 3. Ler o relatório com a pessoa
 

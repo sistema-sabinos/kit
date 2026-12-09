@@ -3,7 +3,7 @@
 // sozinho nao prova proibicao (pode ser que ninguem venda): por isso a marca de controle na
 // mesma rodada e o cruzamento com a ANVISA.
 import { casaPalavraInteira, norm } from './texto.mjs'
-import { sessaoDaPagina, AVISO } from '../../../conectar/scripts/lib/navegador.mjs'
+import { sessaoDaPagina, AVISO, irNaLeitura } from '../../../conectar/scripts/lib/navegador.mjs'
 
 export function urlDaBusca(marca) {
   const slug = encodeURIComponent(String(marca).trim().toLowerCase()).replace(/%20/g, '-')
@@ -36,7 +36,7 @@ export function medirPresenca(bruto, marca, aliases = []) {
     return true
   })
   if (!itens.length && !bruto.semResultado) {
-    throw new Error('nenhum anuncio lido na busca do Mercado Livre: a pagina mudou ou pediu verificacao. Abra a busca no Chrome dedicado e confira')
+    throw new Error('nenhum anuncio lido na busca do Mercado Livre: a pagina mudou ou pediu verificacao. Olhe a busca na janela do Chrome de leitura; barrado, use o modo assistido (--de-salvos)')
   }
   const chaves = [marca, ...aliases].filter(k => norm(k))
   const bate = s => chaves.some(k => casaPalavraInteira(s, k))
@@ -46,9 +46,11 @@ export function medirPresenca(bruto, marca, aliases = []) {
   return { totalBusca, cardsLidos: itens.length, anunciosComAMarca: com.length, exemplos: com.slice(0, 3).map(i => i.titulo), veredito }
 }
 
-export async function presencaNoML(page, marca, aliases = [], { esperarMs = 3200 } = {}) {
+// No Chrome de leitura (5.96, D3 e D4): a busca abre pelo irNaLeitura, com pausa de gente; barrado e
+// logado param com o AVISO da lib. `ir` so muda no teste.
+export async function presencaNoML(page, marca, aliases = [], { esperarMs = 3200, ir = irNaLeitura } = {}) {
   const url = urlDaBusca(marca)
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+  await ir(page, url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
   await page.waitForTimeout(esperarMs)
   const caiu = await sessaoDaPagina(page, 'mercadolivre.com.br')
   if (caiu) throw new Error(AVISO[caiu])
@@ -62,4 +64,12 @@ export async function presencaNoML(page, marca, aliases = [], { esperarMs = 3200
     bruto = await page.evaluate(lerBusca)
   }
   return { url, ...medirPresenca(bruto, marca, aliases) }
+}
+
+// Modo assistido (5.96, D6): a busca da marca salva com Ctrl+S, pelo mesmo lerBusca. `abrir` e o
+// abrirDoSalvo (falta vira erro com o nome do arquivo a salvar).
+export async function presencaNoSalvo(page, marca, aliases = [], abrir) {
+  const url = urlDaBusca(marca)
+  await abrir(url)
+  return { url, ...medirPresenca(await page.evaluate(lerBusca), marca, aliases) }
 }

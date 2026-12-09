@@ -17,9 +17,10 @@ const eol = txt => ((txt.match(/\r\n/g) || []).length * 2 > (txt.match(/\n/g) ||
 
 // login de navegador guardado em arquivo (ata 5.28, T12): sai pelo nome, porque o conteudo
 // nem sempre tem cara de chave. A pasta vale uma linha so, com / no fim; o arquivo, inteiro. Pasta
-// sessao e navegador-saida em qualquer lugar, como o chrome-perfil: a varredura da faxina pula as tres
-// pelo nome, e o que ela nao le sai daqui pelo nome (Codex comum, achado 4).
-export const SESSAO_PASTA = /(^|\/)(sessao|navegador-saida|chrome-perfil|\.auth|\.playwright-mcp)\//
+// sessao e navegador-saida em qualquer lugar, como o chrome-perfil e o chrome-leitura (5.96): a varredura da faxina pula as quatro
+// pelo nome, e o que ela nao le sai daqui pelo nome (Codex comum, achado 4). O ml-salvo (5.96, modo
+// assistido) guarda pagina salva do Chrome logado da pessoa, com o nome e dados da conta.
+export const SESSAO_PASTA = /(^|\/)(sessao|navegador-saida|chrome-perfil|chrome-leitura|ml-salvo|\.auth|\.playwright-mcp)\//
 export const SESSAO_ARQUIVO = /(^|\/)storage-state[^/]*\.json$|\.har$/i
 
 export function varrer(pasta) {

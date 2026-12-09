@@ -1,6 +1,8 @@
 // A regra do gate de marca, sem rede: recebe o que os gates mediram e devolve o veredito.
 // Conservadora de proposito: na duvida sai INCONCLUSIVO ou ATENCAO, nunca PODE. As regras
 // vao numeradas na ordem, e a primeira que casa decide.
+import { AVISO } from '../../../conectar/scripts/lib/navegador.mjs'
+
 export const SELO = {
   PODE: 'PODE',
   PODE_MENOS: 'PODE MENOS OS VETADOS',
@@ -25,6 +27,9 @@ const TIPOS = {
 export const BUSCA_MAGRA = 500
 
 const REFAZER = 'rodar de novo mais tarde; enquanto isso, fazer a pesquisa web do /pode-vender'
+// Barrado ou logado no Chrome de leitura (recado AVISO da lib): rodar de novo mais tarde nao resolve.
+const ASSISTIDO = 'usar o modo assistido: abrir as paginas no seu Chrome de sempre, salvar cada uma com Ctrl+S na pasta dados/ml-salvo e rodar o mesmo comando com --de-salvos dados/ml-salvo; enquanto isso, fazer a pesquisa web do /pode-vender'
+const ehAviso = texto => typeof texto === 'string' && Object.values(AVISO).some(m => texto.endsWith(m))
 const OUTRA_MARCA = 'procurar outra marca do mesmo produto'
 
 export function gatesDaCategoria(categoria) {
@@ -39,17 +44,21 @@ export function tiposDaCategoria(categoria) {
 
 const resultado = (selo, motivos, rota = null, vetados = []) => ({ selo, motivos, rota, vetados })
 
-export function decidir(linha, { categoria, controleOk }) {
+export function decidir(linha, { categoria, controleOk, controleAviso = false }) {
   const g = gatesDaCategoria(categoria)
   const { ml, dossie, notificacao } = linha.gates || {}
 
-  // 1. Sem controle bom, nada do que foi medido vale.
+  // 1. Sem controle bom, nada do que foi medido vale. Controle barrado ou logado no Mercado
+  // Livre (recado AVISO) vai pro modo assistido, sem rodar de novo.
+  if (!controleOk && controleAviso) {
+    return resultado(SELO.INCONCLUSIVO, ['o Mercado Livre barrou a leitura na marca de controle, entao esta marca ficou sem medir'], ASSISTIDO)
+  }
   if (!controleOk) {
     return resultado(SELO.INCONCLUSIVO, ['a marca de controle falhou nesta rodada: o problema esta na leitura (pagina mudou ou a ANVISA nao liberou), nao na marca'], 'ler o motivo na linha do controle, resolver e rodar de novo; enquanto isso, fazer a pesquisa web do /pode-vender')
   }
   const faltou = [['Mercado Livre', g.ml, ml], ['dossie da ANVISA', g.dossie, dossie], ['notificacao da ANVISA', g.notificacao, notificacao]]
     .filter(([, roda, v]) => roda && (!v || v.erro))
-  if (faltou.length) return resultado(SELO.INCONCLUSIVO, faltou.map(([nome, , v]) => `${nome}: ${v?.erro || 'nao rodou'}`), REFAZER)
+  if (faltou.length) return resultado(SELO.INCONCLUSIVO, faltou.map(([nome, , v]) => `${nome}: ${v?.erro || 'nao rodou'}`), faltou.some(([, , v]) => ehAviso(v?.erro)) ? ASSISTIDO : REFAZER)
 
   const motivos = []
   const confirmados = g.dossie ? dossie.confirmados : 0

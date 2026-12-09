@@ -26,9 +26,12 @@ segue sempre com ela.
 - `_contexto/empresa.md` e `_contexto/preferencias.md`
 - `_contexto/vereditos-legais.md`, escrito pela `/pode-vender`
 - `referencias/contratos.md`, os arquivos que passam de uma etapa pra outra
-- `.claude/skills/conectar/referencias/navegador.md`, os cuidados com o Chrome dedicado: ler antes de
+- `.claude/skills/conectar/referencias/navegador.md`, os cuidados com o Chrome: ler antes de
   clicar ou navegar
-- O Chrome dedicado e a conta do Mercado Livre autorizada (seção "Primeira vez")
+- `referencias/regras-ml.md`, seção "O que o kit faz no Mercado Livre, e o que nunca faz"
+- A conta do Mercado Livre autorizada e o Chrome dedicado logado, só pro simulador
+  de custos (seção "Primeira vez"); a leitura de concorrente roda no Chrome de
+  leitura, sem login, que abre sozinho
 
 Caminhos que começam em `referencias/` e `scripts/` são relativos à pasta desta
 skill; `_contexto/`, `dados/`, `fornecedores/` e `anuncios/` são da raiz do projeto.
@@ -134,9 +137,14 @@ cada passo:
    Playwright, uns minutos).
 3. **Chrome dedicado:** `node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs`.
    Abre um Chrome separado, com perfil só dele em `dados/chrome-perfil/`. Na
-   primeira vez a pessoa faz login no Mercado Livre nessa janela, e pronto: o
-   login fica salvo lá. Sem ele, pesquisa, espionagem e simulador não rodam,
-   porque o Mercado Livre bloqueia navegador sem sessão.
+   primeira vez a pessoa faz login no Mercado Livre nessa janela, com a conta
+   da empresa, e pronto: o login fica salvo lá. Ele serve ao simulador de
+   custos. Pesquisa, espionagem e gate de marca rodam em outro Chrome, o de
+   leitura (`dados/chrome-leitura/`), sem login em conta nenhuma, que abre
+   sozinho. Numa sonda de 2026-12-08 esse Chrome sem login abriu 5 buscas e 2
+   anúncios sem muro nem captcha (volume pequeno). Se o Mercado Livre barrar,
+   o script avisa e a saída é o modo assistido: a pessoa salva as páginas com
+   Ctrl+S em `dados/ml-salvo/` e o script lê de lá (`--de-salvos`).
 4. **Conta do Mercado Livre autorizada.** Quem veio da `/comecar-a-vender`
    faz este item na etapa 8 da trilha, depois da conta criada na etapa 6 e
    antes da esteira; quem já vende segue como sempre. A pessoa cria um aplicativo no portal
@@ -164,7 +172,7 @@ real e fundo liso.
 
 | Etapa | Quem faz | Como |
 |---|---|---|
-| 0 | `/pode-vender` | no chat, começando pelo gate de marca (Chrome dedicado) |
+| 0 | `/pode-vender` | no chat, começando pelo gate de marca (Chrome de leitura) |
 | 1 | `/analisar-catalogo` | no chat |
 | 2 | agente `ml-minerador` | roda a `/pesquisar-tendencia` |
 | 3 | agente `ml-espiao` | roda a `/espionar-concorrente` |
@@ -341,10 +349,10 @@ vez e contar o que ela disse. Com o sim, gravar dentro do bloco `autonomia` do
   mês em `_contexto/orcamento.md`, quem limita a imagem por IA é o orçamento, e
   o `limite_gasto_usd` deixa de valer pra ela. O padrão do pacote é custo zero.
 - Bloqueio declarado: agente que reporta bloqueio (sem foto, dado faltando do
-  fornecedor, Chrome fechado) grava em `status.json` em `bloqueios`; avisar e
+  fornecedor, Mercado Livre barrou o Chrome de leitura) grava em `status.json` em `bloqueios`; avisar e
   seguir pra outro produto se houver.
 - Paralelismo: copies de anúncios diferentes rodam em paralelo, espionagens
-  também. Rodar `abrir-chrome.mjs` antes de despachar, pra não abrir dois Chromes. O `ml-designer` é sequencial por produto.
+  também. Rodar `node .claude/skills/conectar/scripts/abrir-chrome.mjs --leitura` antes de despachar, pra não abrir dois Chromes de leitura. O `ml-designer` é sequencial por produto.
 - Fim de ciclo: ao publicar, acrescentar uma linha no diário (caminho no Mapa
   do `AGENTS.md`): data, slug, código do anúncio e preço; o `status.json` e o
   `publicacao.json` seguem sendo o registro da esteira. No `estrategia.md` só
@@ -355,6 +363,11 @@ vez e contar o que ela disse. Com o sim, gravar dentro do bloco `autonomia` do
 
 ## O que esta skill nunca faz
 
+- Mexer na conta do Mercado Livre fora da API oficial, ler concorrente fora do
+  Chrome de leitura ou do modo assistido, entrar na conta do Mercado Livre
+  sozinha, usar proxy, contornar captcha ou fingir outro navegador (regra em
+  `referencias/regras-ml.md`, seção "O que o kit faz no Mercado Livre, e o que
+  nunca faz")
 - Publicar, cadastrar, mexer em campanha ou gastar sem o "pode ir" daquele
   momento. A única exceção é criar o anúncio pausado na hora, logo depois do
   resumo; ativar, nunca

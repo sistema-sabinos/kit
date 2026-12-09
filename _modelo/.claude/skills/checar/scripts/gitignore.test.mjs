@@ -93,7 +93,7 @@ test('.git/info/exclude que barra o .env nao esconde o furo do projeto', () => {
 
 test('as listas do que fica fora e do que sobe sao as do plano da 5.59 (gemeo contra lista fixa)', () => {
   assert.deepEqual(FICA_FORA, ['.env', '.env.local', 'app/codigo/.env.local', '.origem', '.backup-falhou',
-    '.claude/settings.local.json', 'dados/chrome-perfil/x', 'dados/sessao/x', 'storage-state.json', '.secrets/x',
+    '.claude/settings.local.json', 'dados/chrome-perfil/x', 'dados/chrome-leitura/x', 'dados/ml-salvo/x', 'dados/sessao/x', 'storage-state.json', '.secrets/x',
     'video.mp4', 'x.zip', 'node_modules/x.js'])
   assert.deepEqual(SOBE, ['_memoria/diario/2026-01-01.md', '_memoria/decisoes.md', '_contexto/agora.md',
     '.claude/skills/x/SKILL.md', '.sabinos/instalado.json', '.env.example'])

@@ -2,25 +2,28 @@
 // Engenharia reversa de um nicho do Mercado Livre: compara os anuncios que mais faturam com
 // anuncios fracos do MESMO produto e diz o que separa os dois, quanto custa entrar no
 // catalogo e que duvida de cliente ninguem responde.
-// Uso, da raiz do projeto (Chrome dedicado aberto e logado):
-//   node .claude/skills/engenharia-reversa/scripts/rx.mjs --termo "<busca>" [--so-tradicional]
+// Uso, da raiz do projeto (o Chrome de leitura, sem login, abre sozinho; 5.96):
+//   node .claude/skills/engenharia-reversa/scripts/rx.mjs --termo "<busca>" [--so-tradicional] [--de-salvos [pasta]]
 //   node .claude/skills/engenharia-reversa/scripts/rx.mjs --termo "<busca>" --ver          (estima e para)
 //   node .claude/skills/engenharia-reversa/scripts/rx.mjs --termo "<busca>" --ver --sim    (gasta)
 // A rodada gratis grava tudo em dados/engenharia-reversa/<termo>/; o --ver trabalha so sobre
 // o que ja esta la. Saida: 0 ok; 1 falhou; 2 uso errado; 3 parou antes de gastar.
+// --de-salvos (modo assistido, 5.96): a busca, os anuncios e as perguntas saem das paginas salvas com
+// Ctrl+S (padrao dados/ml-salvo/), pelos mesmos leitores; o que falta salvar sai listado no fim.
 import { existsSync, mkdirSync, writeFileSync, realpathSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
-import { conectar } from '../../mercado-livre/scripts/lib/chrome.mjs'
-import { sessaoDaPagina, AVISO } from '../../conectar/scripts/lib/navegador.mjs'
+import { conectarLeitura } from '../../mercado-livre/scripts/lib/chrome.mjs'
+import { sessaoDaPagina, AVISO, irNaLeitura } from '../../conectar/scripts/lib/navegador.mjs'
+import { deSalvosNoArgv, pastaDosSalvos, listarSalvos, abrirDoSalvo, abrirLeitorDeSalvos, recadoDosSalvos } from '../../mercado-livre/scripts/lib/salvos.mjs'
 import { tokenMl } from '../../mercado-livre/scripts/lib/tokens.mjs'
 import { mlGet } from '../../mercado-livre/scripts/lib/ml-api.mjs'
 import { lerEnv } from '../../mercado-livre/scripts/lib/env.mjs'
 import { liberarGasto, fecharReserva, avisoDaPermissao } from '../../conectar/scripts/lib/orcamento.mjs'
 import { slugDe, lerJson, gravarJson, dataLocal } from '../../mercado-livre/scripts/lib/pipeline.mjs'
-import { coletarBusca, tipoDoLink } from '../../pesquisar-tendencia/scripts/coletar-cdp.mjs'
-import { lerPagina, fotosUnicas, urlParaAbrir } from '../../espionar-concorrente/scripts/espionar.mjs'
+import { coletarBusca, buscaDoSalvo, tipoDoLink } from '../../pesquisar-tendencia/scripts/coletar-cdp.mjs'
+import { lerPagina, fotosUnicas, urlParaAbrir, idDoAnuncio } from '../../espionar-concorrente/scripts/espionar.mjs'
 import { lerArgs } from '../../gerar-imagens/scripts/lib/args.mjs'
 import { separarGrupos } from './lib/grupos.mjs'
 import { listaDeVendedores, emLotes, tirarDuplicatas } from './lib/catalogo.mjs'
@@ -32,7 +35,7 @@ import { descobrirModelo, estimar, precoDoDia, verFotos } from './lib/ver.mjs'
 export function argumentos(argv) {
   const a = lerArgs(argv)
   const termo = typeof a.termo === 'string' ? a.termo.trim() : ''
-  if (!termo) throw new Error('uso: --termo "<o que o comprador digita na busca>" [--so-tradicional] [--ver [--sim [--acima-do-teto <valor do pode ir>]]]')
+  if (!termo) throw new Error('uso: --termo "<o que o comprador digita na busca>" [--so-tradicional] [--de-salvos [pasta]] [--ver [--sim [--acima-do-teto <valor do pode ir>]]]')
   // chave pura: "--sim nao" viraria sim e gastaria
   for (const chave of ['sim', 'ver', 'so-tradicional']) if (a[chave] !== undefined && a[chave] !== true) throw new Error(`--${chave} nao leva valor: escreva so --${chave}`)
   if (a.sim && !a.ver) throw new Error('--sim so vale junto com --ver')
@@ -45,7 +48,10 @@ export function argumentos(argv) {
   }
   const soTradicional = Boolean(a['so-tradicional'])
   // a rodada tradicional grava em pasta e relatorio proprios, senao apaga a outra do mesmo dia
-  return { termo, slug: slugDe(termo) + (soTradicional ? '-tradicional' : ''), soTradicional, ver: Boolean(a.ver), sim: Boolean(a.sim), ...(acimaDoTeto !== undefined ? { acimaDoTeto } : {}) }
+  // modo assistido (5.96): a chave so aparece com a flag; o --ver nao abre pagina nenhuma
+  const deSalvos = deSalvosNoArgv(argv)
+  if (deSalvos && a.ver) throw new Error('--de-salvos vale so na rodada gratis (sem --ver): o --ver trabalha sobre o que ja esta em disco')
+  return { termo, slug: slugDe(termo) + (soTradicional ? '-tradicional' : ''), soTradicional, ver: Boolean(a.ver), sim: Boolean(a.sim), ...(acimaDoTeto !== undefined ? { acimaDoTeto } : {}), ...(deSalvos ? { deSalvos } : {}) }
 }
 
 export const caminhos = (slug, data, raiz = RAIZ) => ({
@@ -92,12 +98,15 @@ export async function rodadaGratis({ termo, soTradicional = false, buscar, get, 
       if (!url) throw new Error('sem endereco pra abrir')
       const p = await lerAnuncio(url)
       const fotos = fotosUnicas(p.fotos)
-      const perguntas = p.link_perguntas ? await lerPerguntas(p.link_perguntas).catch(() => []) : []
+      // barrado ou logado na pagina de perguntas para a rodada como na do anuncio; outra falha fica
+      // anotada em perguntas_erro (lista vazia sem o erro diria que ninguem perguntou)
+      let perguntasErro = null
+      const perguntas = p.link_perguntas ? await lerPerguntas(p.link_perguntas, a).catch(e => { if (pediuLogin(e)) throw e; perguntasErro = String(e.message).slice(0, 200); return [] }) : []
       // patrocinado chega com link de clique e sem tipo: a pagina aberta diz o destino real
       const destino = a.tipo == null && p.url_final ? { url: p.url_final.split('#')[0].split('?')[0], tipo: tipoDoLink(p.url_final) } : {}
       // catalogo que chegou por patrocinado: o id do anuncio e de um vendedor, o do catalogo esta no link
       if (destino.tipo === 'catalogo') destino.catalogo_id = (p.url_final.match(/\/p\/(MLB\d+)/) || [])[1] ?? null
-      lidos.push({ ...a, ...destino, fotos, video: p.video ?? null, descricao: p.descricao ?? null, perguntas })
+      lidos.push({ ...a, ...destino, fotos, video: p.video ?? null, descricao: p.descricao ?? null, perguntas, ...(perguntasErro ? { perguntas_erro: perguntasErro } : {}), ...(p.faltando ? { faltando: p.faltando } : {}) })
       log(`${a.id}: ${fotos.length} fotos, ${perguntas.length} perguntas`)
     } catch (e) {
       if (pediuLogin(e)) throw new Error(AVISO[e.sessao])
@@ -198,6 +207,35 @@ export async function passoVer({ porAnuncio, chave, hoje, sim, acimaDoTeto, desc
 export const FOLGA_TETO = 1.25
 export const ERRO_MAX = 0.2
 
+// O abrir do Chrome de leitura (5.96): toda pagina pelo irNaLeitura (pausa de gente, inclusive a de
+// perguntas, que abria logo depois do anuncio) e conferida pelo sessaoDaPagina; barrado e logado
+// param a rodada com o AVISO da lib. `ir` so muda no teste.
+export function abrirNoChrome(page, { ir = irNaLeitura } = {}) {
+  return async url => {
+    await ir(page, url, { waitUntil: 'domcontentloaded', timeout: 45000 })
+    await page.waitForTimeout(2500)
+    const caiu = await sessaoDaPagina(page, 'mercadolivre.com.br')
+    if (caiu) throw Object.assign(new Error(AVISO[caiu]), { sessao: caiu })
+  }
+}
+
+// Os leitores de anuncio e de perguntas sobre um abrir (o do Chrome de leitura ou o dos salvos). O
+// url_final e o endereco de onde a pagina veio: no salvo, o que o arquivo guarda (null sem ele). Pagina
+// salva sem a descricao (que so carrega rolando) leva faltando: a objecao respondida nela nao vira
+// "ninguem responde" sem aviso.
+export function leitoresDoRx(page, abrir) {
+  return {
+    lerAnuncio: async url => {
+      const salvo = await abrir(url)
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      await page.waitForTimeout(1500)
+      const p = { ...(await page.evaluate(lerPagina)), url_final: salvo ? salvo.url : page.url() }
+      return salvo && !p.descricao ? { ...p, faltando: ['descricao'] } : p
+    },
+    lerPerguntas: async (url, anuncio) => { await abrir(url, anuncio); return page.evaluate(extrairPerguntas) },
+  }
+}
+
 const fotosEmDisco = coleta => coleta.lidos.map(a => ({ id: a.id, titulo: a.titulo, fotos: (a.fotos_locais ?? []).filter(f => existsSync(f)) }))
 
 async function baixarFoto(url, arquivo) {
@@ -218,39 +256,49 @@ if (ehCli) {
   try { a = argumentos(process.argv.slice(2)) } catch (e) { console.error(e.message); process.exit(2) }
   const hoje = dataLocal()
   let browser = null
+  let salvos = null
   let medidor = null
   try {
     if (!a.ver) {
       const c = caminhos(a.slug, hoje)
       const token = await tokenMl()
-      browser = await conectar()
-      const ctx = browser.contexts()[0] || (await browser.newContext())
-      const page = await ctx.newPage()
-      await page.bringToFront()
-      const abrir = async url => {
-        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 })
-        await page.waitForTimeout(2500)
-        const caiu = await sessaoDaPagina(page, 'mercadolivre.com.br')
-        if (caiu) throw Object.assign(new Error(AVISO[caiu]), { sessao: caiu })
+      let page
+      let buscar
+      let abrir
+      if (a.deSalvos) {
+        const lista = listarSalvos(pastaDosSalvos(a.deSalvos), { idDe: idDoAnuncio })
+        salvos = await abrirLeitorDeSalvos()
+        page = salvos.page
+        abrir = abrirDoSalvo(page, lista, { idDe: idDoAnuncio })
+        salvos.abrir = abrir
+        buscar = termo => buscaDoSalvo(page, termo, abrir, { maxItens: 120 })
+      } else {
+        browser = await conectarLeitura()
+        const ctx = browser.contexts()[0] || (await browser.newContext())
+        page = await ctx.newPage()
+        await page.bringToFront()
+        abrir = abrirNoChrome(page)
+        buscar = termo => coletarBusca(page, termo, { maxItens: 120, maxPaginas: 2 })
       }
       medidor = await abrirMedidor()
       const coleta = await rodadaGratis({
         termo: a.termo,
         soTradicional: a.soTradicional,
-        buscar: termo => coletarBusca(page, termo, { maxItens: 120, maxPaginas: 2 }),
+        buscar,
         get: caminho => mlGet(caminho, { token }),
-        lerAnuncio: async url => { await abrir(url); await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(1500); return { ...(await page.evaluate(lerPagina)), url_final: page.url() } },
-        lerPerguntas: async url => { await abrir(url); return page.evaluate(extrairPerguntas) },
+        ...leitoresDoRx(page, abrir),
         baixar: baixarFoto,
         medidor,
         pastaFotos: c.fotos,
         log: m => console.error(m),
         hoje,
       })
-      await page.close().catch(() => {})
+      if (browser) await page.close().catch(() => {})
       gravarJson(c.coleta, coleta)
       const r = gravarSaidas(c, coleta, null)
       console.log(recibo(r, { relatorio: c.relatorio, pasta: c.pasta }))
+      const semParte = coleta.lidos.filter(x => x.faltando)
+      if (semParte.length) console.log(`faltou na pagina salva (role ate o fim antes do Ctrl+S): ${semParte.map(x => `${x.id} (${x.faltando.join(', ')})`).join('; ')}; objecao respondida so na descricao deles pode sair como nao respondida`)
     } else {
       const base = caminhos(a.slug, hoje)
       const coleta = lerJson(base.coleta)
@@ -277,7 +325,11 @@ if (ehCli) {
     process.exitCode = e.codigo ?? 1
   } finally {
     if (medidor) await medidor.fechar()
-    // numa conexao por CDP, close so desconecta: o Chrome dedicado continua aberto
+    // numa conexao por CDP, close so desconecta: o Chrome de leitura continua aberto
     if (browser) await browser.close().catch(() => {})
+    if (salvos) {
+      if (salvos.abrir) for (const l of recadoDosSalvos(salvos.abrir)) console.log(l)
+      await salvos.fechar().catch(() => {})
+    }
   }
 }

@@ -161,7 +161,7 @@ export function aplicarArquivo(raiz, hoje, renomear = renameSync) {
 }
 
 // ---------- segredos ----------
-const PULAR_PASTAS = new Set(['.git', 'node_modules', '.venv', '__pycache__', '.agents', 'chrome-perfil', 'sessao', 'navegador-saida'])
+const PULAR_PASTAS = new Set(['.git', 'node_modules', '.venv', '__pycache__', '.agents', 'chrome-perfil', 'chrome-leitura', 'sessao', 'navegador-saida'])
 // cara de chave: a mesma lista do backup automatico (hook auto-sync), mais as duas
 // formas largas abaixo, que so a faxina usa porque ela so relata e nunca segura arquivo
 const PADROES = [
@@ -362,7 +362,7 @@ export function automacoes(raiz, hoje) {
 // ---------- backup ----------
 const BLOQUEIO_DE_PROPOSITO = [
   /(^|\/)\.env(?!\.example$)[^/]*$/, /^\.origem$/, /^\.backup-falhou$/, /^\.claude\/settings\.local\.json$/,
-  /(^|\/)(node_modules|__pycache__|\.venv|dist|build|\.agents)\//, /^dados\/chrome-perfil\//,
+  /(^|\/)(node_modules|__pycache__|\.venv|dist|build|\.agents)\//, /^dados\/chrome-perfil\//, /^dados\/chrome-leitura\//,
   // sessao de navegador e saida do Playwright MCP: espelho do _modelo/.gitignore, 5.28
   /^dados\/(sessao|navegador-saida)\//, /(^|\/)\.(playwright-mcp|auth)\//, /(^|\/)storage-state[^/]*\.json$/, /\.har$/i,
   /(^|\/)\.DS_Store$/, /(^|\/)Thumbs\.db$/, /(^|\/)desktop\.ini$/, /(^|\/)\~\$[^/]*$/,
@@ -373,6 +373,9 @@ const BLOQUEIO_DE_PROPOSITO = [
   /(^|\/)\.?secrets\//,
   // semente de 2FA salva em arquivo: espelho do *totp*.json do _modelo/.gitignore (chat 7 da 5.28)
   /(^|\/)[^/]*totp[^/]*\.json$/i,
+  // paginas do ML salvas com Ctrl+S (modo assistido, 5.96): espelho do dados/ml-salvo/ do _modelo/.gitignore,
+  // levam o nome e dados da conta (Codex final da 5.96)
+  /^dados\/ml-salvo\//,
 ]
 
 export function foraDoBackup(raiz) {

@@ -357,6 +357,42 @@ test('foraDoBackup: sessao do navegador, .auth, storage-state e har ficam fora d
   })
 })
 
+// 5.96 (D2): os dois perfis do Chrome espelham o _modelo/.gitignore; sem eles a faxina oferece
+// liberar os cookies pro backup
+test('foraDoBackup: os perfis do Chrome dedicado e do de leitura ficam fora de proposito', () => {
+  comProjeto({
+    '.gitignore': 'dados/chrome-perfil/\ndados/chrome-leitura/\nvideo.mp4\n',
+    'a.md': 'x', 'video.mp4': 'x', 'dados/chrome-perfil/Default/Cookies': 'x', 'dados/chrome-leitura/Default/Cookies': 'x',
+  }, raiz => {
+    execFileSync('git', ['init', '-q', raiz])
+    const bruto = execFileSync('git', ['-C', raiz, 'status', '--ignored=matching', '--porcelain=v1'], { encoding: 'utf8' })
+    for (const p of ['dados/chrome-perfil/', 'dados/chrome-leitura/']) assert.ok(bruto.includes('!! ' + p), `canario: o git nao ignorou ${p}`)
+    const r = foraDoBackup(raiz)
+    assert.deepEqual(r.arquivos, ['video.mp4'])
+    assert.deepEqual(r.pastas, [])
+  })
+})
+
+// Codex final da 5.96: com o .gitignore de verdade do _modelo, a pagina salva com Ctrl+S em dados/ml-salvo/
+// (modo assistido) fica fora de proposito; sem ela a faxina oferece liberar a pagina com os dados da conta
+test('foraDoBackup: com o .gitignore do _modelo, as paginas de dados/ml-salvo/ ficam fora de proposito', () => {
+  const gitignore = readFileSync(fileURLToPath(new URL('../../../../.gitignore', import.meta.url)), 'utf8')
+  assert.match(gitignore, /^dados\/ml-salvo\/$/m, 'canario: o .gitignore do _modelo tira o ml-salvo')
+  comProjeto({
+    '.gitignore': gitignore,
+    'a.md': 'x', 'video.mp4': 'x',
+    'dados/ml-salvo/MLB-1-garrafa.html': 'x', 'dados/ml-salvo/MLB-1-garrafa_files/app.js': 'x',
+    'dados/ml-salvo/lote/MLB-2.html': 'x', 'dados/ml-salvo/MLB-3.html': 'x', 'dados/ml-salvo/MLB-4.html': 'x',
+  }, raiz => {
+    execFileSync('git', ['init', '-q', raiz])
+    const bruto = execFileSync('git', ['-C', raiz, 'status', '--ignored=matching', '--porcelain=v1'], { encoding: 'utf8' })
+    for (const p of ['dados/ml-salvo/', 'video.mp4']) assert.ok(bruto.includes('!! ' + p), `canario: o git nao ignorou ${p}`)
+    const r = foraDoBackup(raiz)
+    assert.deepEqual(r.arquivos, ['video.mp4'], 'canario: o video ignorado continua aparecendo')
+    assert.deepEqual(r.pastas, [])
+  })
+})
+
 // chat 7 da 5.28: a semente de 2FA (*totp*.json) espelha o _modelo/.gitignore; sem ela a faxina
 // oferece liberar a semente pro backup
 test('foraDoBackup: semente de 2FA fica fora de proposito', () => {
@@ -371,10 +407,10 @@ test('foraDoBackup: semente de 2FA fica fora de proposito', () => {
   })
 })
 
-test('varrerSegredos pula dados/sessao e dados/navegador-saida como o chrome-perfil', () => {
+test('varrerSegredos pula dados/sessao, dados/navegador-saida e o chrome-leitura como o chrome-perfil', () => {
   // cookie de storageState e chave falsa montados em pedacos, nunca inteiros
   const sujo = '{ "coo' + 'kies": [{ "value": "sk-' + 'Ab1'.repeat(10) + '" }] }\n'
-  comProjeto({ 'dados/sessao/c.json': sujo, 'dados/navegador-saida/x.json': sujo, 'dados/outro.json': sujo }, raiz => {
+  comProjeto({ 'dados/sessao/c.json': sujo, 'dados/navegador-saida/x.json': sujo, 'dados/chrome-leitura/Default/c.json': sujo, 'dados/outro.json': sujo }, raiz => {
     const a = varrerSegredos(raiz).map(x => x.arquivo)
     assert.deepEqual(a, ['dados/outro.json'], 'canario no dados/outro.json e nada de dentro das pastas de sessao')
   })

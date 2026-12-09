@@ -12,8 +12,8 @@ description: >
 
 ## O que essa skill faz
 
-Abre, no Chrome dedicado, os anúncios que aparecem primeiro na busca de um
-produto e lê cada página. As avaliações saem da própria página do anúncio (a
+Abre, no Chrome de leitura (sem login, separado da conta), os anúncios que
+aparecem primeiro na busca de um produto e lê cada página. As avaliações saem da própria página do anúncio (a
 API do Mercado Livre só entrega as de anúncio da própria conta, medido em
 2026-10-08), e nos anúncios que mais vendem ela abre também a página de todas
 as opiniões e a de perguntas reais. Com isso escreve o briefing que
@@ -26,9 +26,9 @@ roda é o agente `ml-espiao`.
 
 - `fornecedores/<f>/_raw-pesquisa-<categoria>.json` (a `/pesquisar-tendencia` rodou nessa
   categoria), menos no modo de um anúncio só, que dispensa a pesquisa
-- Chrome dedicado aberto e logado
+- Chrome de leitura (sem login, abre sozinho)
 - `.claude/skills/conectar/referencias/navegador.md`, os cuidados com o
-  Chrome dedicado: ler antes de clicar ou navegar
+  Chrome: ler antes de clicar ou navegar
 - `.claude/skills/mercado-livre/referencias/contratos.md`, seção 0
 
 ## Fluxo
@@ -50,7 +50,6 @@ anúncio (`MLB` seguido de números). Não precisa de fornecedor, categoria nem
 pesquisa, e não custa nada.
 
 ```bash
-node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs
 node .claude/skills/espionar-concorrente/scripts/espionar.mjs --mlb <link ou código do anúncio>
 ```
 
@@ -72,7 +71,6 @@ produtos parecidos. Categoria inteira de uma vez dilui o briefing.
 ### 2. Coletar
 
 ```bash
-node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs
 node .claude/skills/espionar-concorrente/scripts/espionar.mjs --fornecedor <f> --categoria <c> --produto "<nome>" --n 5 --perguntas 3
 ```
 
@@ -89,10 +87,22 @@ imprime na última linha), recalcula
 `vocabulario.txt` e `atributos.json` com todos os produtos já espionados na
 categoria e marca a etapa `espionagem` no arquivo da categoria.
 
-Anúncio que falha vira erro na linha dele e o resto segue. A página pediu
-login: a sessão do Chrome dedicado caiu, entrar de novo e rodar outra vez.
-A cada anúncio lido o arquivo bruto já é salvo: caiu no meio, rodar de novo
-com `--retomar`, que pula quem já foi coletado hoje e avisa quantos pulou.
+Anúncio que falha vira erro na linha dele e o resto segue. O Mercado Livre
+barrou o Chrome de leitura (muro de verificação ou captcha): não insistir,
+usar o modo assistido abaixo. Recado de Chrome de leitura numa conta: sair da
+conta naquela janela e rodar de novo (a leitura só roda sem login). A cada
+anúncio lido o arquivo bruto já é salvo: caiu no meio, rodar de novo com `--retomar`, que pula quem já foi coletado hoje e avisa quantos pulou.
+
+### Modo assistido (Ctrl+S)
+
+Quando o Mercado Livre barra o robô. A pessoa abre cada página no Chrome de
+sempre dela, rola até o fim (a descrição e as opiniões só aparecem rolando),
+salva com Ctrl+S como "Página da Web, completa" em `dados/ml-salvo/`, com o
+`MLB` no nome (`MLB-<código>.html`, `MLB-<código>-opinioes.html`,
+`MLB-<código>-perguntas.html`), e roda o mesmo comando com `--de-salvos`. O script
+lê os arquivos sem abrir o Mercado Livre, pelos mesmos leitores, e no fim
+lista o link e o nome de cada página que ainda falta salvar. O que a página
+salva não trouxe fica marcado como faltando, nunca inventado.
 
 ### 3. Analisar
 
@@ -162,13 +172,13 @@ isso vira diferencial de anúncio na `/decidir-anuncio` e na `/montar-anuncio`.
 
 ## Regras
 
-- Custo zero: Chrome dedicado. Nada de serviço pago de raspagem.
+- Custo zero: Chrome de leitura. Nada de serviço pago de raspagem.
 - **Leitura no ritmo de gente.** Os termos do Mercado Livre (cláusula 12,
   conferida em 2026-10-08) proíbem programa automático que acessa ou copia
   conteúdo do site sem autorização. O script fica no limite que o kit adota:
   só os anúncios do topo (padrão 5, até 10), avaliação completa e perguntas só
-  nos 3 que mais vendem, uma página por vez com pausa, na sessão da própria
-  pessoa no Chrome dedicado. Nada de rodar em lote de categoria inteira, em
+  nos 3 que mais vendem, uma página por vez com pausa, no Chrome de leitura,
+  sem login, separado da conta. Nada de rodar em lote de categoria inteira, em
   laço ou em horário marcado. A pessoa decide se usa; quem preferir copia à mão
   pela `/ler-avaliacoes`.
 - Nunca inventar dado. Campo que a página não mostrou fica vazio.

@@ -22,9 +22,9 @@ e a margem bruta na mediana. Sai um `.md` pra ler e um `.csv` que a
 - `fornecedores/<f>/catalogo-analisado.csv` (a `/analisar-catalogo` rodou)
 - `_contexto/vereditos-legais.md`: produto sem veredito válido não entra
 - `.env` com a autorização do Mercado Livre (`/conectar`, seção Mercado Livre e Bling)
-- Chrome dedicado aberto e logado (`node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs`)
+- Chrome de leitura (sem login, abre sozinho)
 - `.claude/skills/conectar/referencias/navegador.md`, os cuidados com o
-  Chrome dedicado: ler antes de clicar ou navegar
+  Chrome: ler antes de clicar ou navegar
 - `.claude/skills/mercado-livre/referencias/contratos.md`, seção 0: as colunas que saem daqui
 
 ## Fluxo
@@ -65,13 +65,12 @@ observação dos produtos `CUIDADO`, ou `null`.
 ### 5. Coletar
 
 ```bash
-node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs
 node .claude/skills/pesquisar-tendencia/scripts/coletar-cdp.mjs --fornecedor <f> --categoria <c>
 ```
 
-O primeiro reaproveita o Chrome se já estiver aberto. Se ele falhar, é
-bloqueio: parar e dizer o que aconteceu, porque o pacote não tem rota paga de
-coleta. O segundo abre a busca de cada termo (até duas páginas, 120 anúncios),
+O script abre sozinho o Chrome de leitura, sem login (reaproveita se já estiver
+aberto). Se ele falhar, é bloqueio: parar e dizer o que aconteceu, porque o
+pacote não tem rota paga de coleta. Ele abre a busca de cada termo (até duas páginas, 120 anúncios),
 consulta o catálogo unificado pela API, grava
 `_raw-pesquisa-<categoria>.json` e no fim gera o `.md`, o `.csv` e a etapa
 `pesquisa` em `dados/pipeline/_categorias/<f>-<categoria>.json`. Leva mais de
@@ -85,11 +84,21 @@ Pra só refazer os arquivos a partir da coleta que já existe:
 
 ### 6. Revisar o que veio sem dado
 
-Produto `sem dado` (a busca pediu login, veio vazia ou a página mudou) merece
+Produto `sem dado` (a busca foi barrada, veio vazia ou a página mudou) merece
 uma segunda tentativa com outro termo: rodar de novo com um `pesquisa-input`
-só com o produto do termo novo; a coleta junta com o que já estava. Pediu login: a sessão do
-Chrome dedicado caiu, entrar na conta de novo nessa janela. Persistiu, vira
-pendência no resumo, nunca preço inventado.
+só com o produto do termo novo; a coleta junta com o que já estava. O Mercado
+Livre barrou o Chrome de leitura (muro ou captcha): não insistir, usar o modo
+assistido abaixo. Recado de Chrome de leitura numa conta: sair da conta naquela
+janela e rodar de novo. Persistiu, vira pendência no resumo, nunca preço inventado.
+
+### Modo assistido (Ctrl+S)
+
+Quando o Mercado Livre barra o robô. A pessoa abre a busca de cada termo no
+Chrome de sempre dela, espera os anúncios aparecerem, salva com Ctrl+S como
+"Página da Web, completa" em `dados/ml-salvo/` com o nome
+`busca-<termo-com-hifen>.html` e roda o mesmo comando com `--de-salvos`. Só a
+página salva entra (a primeira da busca); no fim o script lista o link e o
+nome de cada busca que ainda falta salvar.
 
 Confira também a mediana: kit e unidade na mesma busca distorcem a faixa
 (um "kit 10" no meio de unidades puxa a mediana pra cima). Se aconteceu, dizer
@@ -140,11 +149,11 @@ quer registrar o porquê em `_contexto/empresa.md`, pra calibrar a próxima vez.
 
 ## Regras
 
-- Custo zero. A coleta é pelo Chrome dedicado e pela API gratuita do Mercado
+- Custo zero. A coleta é pelo Chrome de leitura e pela API gratuita do Mercado
   Livre; não existe rota paga neste pacote.
 - Nunca inventar dado. Busca vazia é `sem dado`, com o motivo.
 - Um produto que falha não para a rodada: vira erro na linha dele e a coleta segue.
 - Rodar de novo quando o catálogo mudar, e antes de decidir anúncio pago de um produto.
 - O layout da busca muda sem aviso. Se todo produto vier `sem dado` com
-  "nenhum anúncio lido", a página mudou: olhar a janela do Chrome dedicado e
+  "nenhum anúncio lido", a página mudou: olhar a janela do Chrome de leitura e
   avisar que o `coletar-cdp.mjs` precisa de ajuste, com a data.

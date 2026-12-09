@@ -49,9 +49,9 @@ pode. Volume de anúncio prova só que a fiscalização é reativa.
   cabeçalho e o molde (até antes de "Exemplo preenchido")
 - `_contexto/conformidade/<nicho>/`: a pasta de conformidade do nicho, quando o
   ramo é regulado (seção "A pasta de conformidade do seu nicho")
-- O Chrome dedicado do pacote Mercado Livre, pro gate de marca (passo 0). Na
+- Chrome de leitura (sem login, abre sozinho), pro gate de marca (passo 0). Na
   primeira vez: `npm install --prefix .claude/skills/mercado-livre` (uma vez,
-  baixa o Playwright) e `node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs`
+  baixa o Playwright)
 
 Caminhos que começam em `referencias/` são relativos à pasta desta skill;
 `_contexto/` é da raiz do projeto.
@@ -101,7 +101,7 @@ Toda rodada mede antes uma marca de controle, que sabidamente vende
 Se o controle falha, quem quebrou foi a leitura, e tudo sai INCONCLUSIVO.
 
 A ANVISA tem uma verificação anti-robô. O script abre a página de consultas no
-Chrome dedicado e espera o próprio site liberar; às vezes isso leva uns
+Chrome de leitura e espera o próprio site liberar; às vezes isso leva uns
 minutos na primeira consulta, e o terminal avisa enquanto espera. Se em 4
 minutos não liberar, a marca sai INCONCLUSIVO: seguir com a busca manual da
 seção 3 ("[marca] ANVISA irregular") e rodar o gate de novo mais tarde. Ela
@@ -147,6 +147,16 @@ produto, e não vira entrada própria no `_contexto/vereditos-legais.md`:
   máximo PODE COM RESSALVA até o ponto do gate ser conferido.
 - No passo 7, a entrada do produto ganha a linha **Gate de marca**, com o
   selo, a data e o arquivo.
+
+### Modo assistido (Ctrl+S)
+
+O Mercado Livre barrou o Chrome de leitura (muro ou captcha): o gate A sai com
+o recado; não insistir, usar o modo assistido: a pessoa abre no Chrome de
+sempre dela a busca de cada marca, a de controle inclusive, salva com Ctrl+S
+como "Página da Web, completa" em `dados/ml-salvo/` com o nome
+`busca-<marca-com-hifen>.html` e roda o mesmo comando com `--de-salvos`;
+faltando alguma, o script lista todas antes de medir. Recado de Chrome de
+leitura numa conta: sair da conta naquela janela e rodar de novo.
 
 ### 1. Identificar o que o produto é
 

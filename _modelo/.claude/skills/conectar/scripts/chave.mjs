@@ -21,7 +21,7 @@ const NOME = /^[A-Za-z_][A-Za-z0-9_]*$/
 // .env.example (e .sample, .template, .<x>.example) sobe pro GitHub e e onde a faxina acha chave
 // esquecida: fica liberado, no molde do FONTE_SEGREDO do barrar-perigoso (interna do fechamento)
 const ORIGEM_PROIBIDA = [
-  /(^|\/)\.env(?!(\.[^/.]+)*\.(example|sample|template)$)[^/]*$/i, /(^|\/)dados\/sessao\//i, /(^|\/)dados\/chrome-perfil\//i, /\.har$/i,
+  /(^|\/)\.env(?!(\.[^/.]+)*\.(example|sample|template)$)[^/]*$/i, /(^|\/)dados\/sessao\//i, /(^|\/)dados\/chrome-perfil\//i, /(^|\/)dados\/chrome-leitura\//i, /\.har$/i,
   /(^|\/)storage-state[^/]*\.json$/i, /(^|\/)\.auth(\/|$)/i, /(^|\/)[^/]*totp[^/]*\.json$/i,
 ]
 

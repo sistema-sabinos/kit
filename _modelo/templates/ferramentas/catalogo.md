@@ -260,7 +260,7 @@ npx playwright install chromium
 ```bash
 node .claude/skills/conectar/scripts/ligar-mcp.mjs ligar navegador
 ```
-**Quando usar:** Pesquisa de concorrentes, conferencia de precos, site sem API: pela escada do `/conectar`. Confirmar com /mcp (deve listar "playwright", e "navegador" se ligou o segundo)
+**Quando usar:** Conferencia de precos, site sem API: pela escada do `/conectar`. No Mercado Livre o `navegador` (logado na sua conta) nao abre pagina nenhuma, a trava `barrar-mcp` barra: pesquisa de concorrente vai pelas skills, no Chrome de leitura, sem login, e o painel da conta voce abre na mao. Confirmar com /mcp (deve listar "playwright", e "navegador" se ligou o segundo)
 
 ### Notion
 **O que faz:** Acessa projetos, bases de dados, briefings e tarefas do Notion

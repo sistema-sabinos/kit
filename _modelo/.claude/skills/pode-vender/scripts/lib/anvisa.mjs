@@ -2,7 +2,7 @@
 //   dossie      -> a marca ja foi apreendida ou proibida?
 //   notificacao -> a marca tem produto notificado ativo? (o numero sai de graca)
 // Desde 2026-09 a ANVISA exige Cloudflare Turnstile: pedido feito de fora do navegador (curl,
-// fetch do Node) volta 403. Dentro da pagina de consultas, aberta no Chrome dedicado, o
+// fetch do Node) volta 403. Dentro da pagina de consultas, aberta no Chrome de leitura (5.96), o
 // proprio site gera o token e a consulta passa. O primeiro token as vezes demora minutos
 // numa pagina nova e depois flui (medido em 2026-09-29), por isso o aquecimento. A base
 // tambem derruba rajada, por isso a pausa entre chamadas: nao baixar.

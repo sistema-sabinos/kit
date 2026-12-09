@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { CONTROLES, argumentos, nomeDoArquivo, caminhoLivre, rodarGate, tabela } from './gate-marca.mjs'
+import { CONTROLES, argumentos, nomeDoArquivo, caminhoLivre, rodarGate, tabela, buscasQueFaltam } from './gate-marca.mjs'
+import { AVISO } from '../../conectar/scripts/lib/navegador.mjs'
 import { SELO, CATEGORIAS } from './lib/veredito.mjs'
 
 const hoje = () => '2026-09-29'
@@ -131,14 +132,84 @@ test('rodarGate: categoria outra nunca chama a ANVISA', async () => {
   assert.deepEqual(Object.keys(r.resultados[0].gates), ['ml'])
 })
 
+// verificacao interna da 5.96 final: barrado ou logado no ML para a rodada, como o espionar
+test('rodarGate: barrado ou logado no ML de uma marca para a rodada, sem abrir a busca das seguintes', async () => {
+  const marcas = [{ marca: 'M1', aliases: [] }, { marca: 'M2', aliases: [] }, { marca: 'M3', aliases: [] }]
+  for (const recado of [AVISO.barrado, AVISO.logado]) {
+    const abertas = []
+    const medirML = async marca => { abertas.push(marca); if (marca === 'M1') throw new Error(recado); return presente }
+    const r = await rodarGate({ marcas, categoria: 'outra', controle: 'Ctrl', medirML, consultar: null })
+    assert.deepEqual(abertas, ['Ctrl', 'M1'])
+    assert.equal(r.aviso, recado)
+    assert.deepEqual(r.resultados.map(x => x.marca), ['M1'])
+    assert.equal(r.resultados[0].gates.ml.erro, recado, 'a marca barrada fica com o recado inteiro')
+  }
+  // canario: erro comum no ML de uma marca segue pras outras, sem aviso
+  const abertas = []
+  const medirML = async marca => { abertas.push(marca); if (marca === 'M1') throw new Error('timeout'); return presente }
+  const r = await rodarGate({ marcas, categoria: 'outra', controle: 'Ctrl', medirML, consultar: null })
+  assert.deepEqual(abertas, ['Ctrl', 'M1', 'M2', 'M3'])
+  assert.equal(r.aviso, undefined)
+  // controle barrado: as marcas ja nao se medem, e o recado volta pra quem chama
+  const soControle = []
+  const rc = await rodarGate({ marcas, categoria: 'outra', controle: 'Ctrl', medirML: async m => { soControle.push(m); throw new Error(AVISO.barrado) }, consultar: null })
+  assert.deepEqual(soControle, ['Ctrl'])
+  assert.equal(rc.aviso, AVISO.barrado)
+  assert.equal(rc.controle.ok, false)
+})
+
+// verificacao interna da 5.96 final: controle barrado ou logado manda as marcas pro modo assistido
+test('rodarGate: controle barrado ou logado da rota do modo assistido nas marcas, sem rodar de novo', async () => {
+  const marcas = [{ marca: 'M1', aliases: [] }, { marca: 'M2', aliases: [] }]
+  for (const recado of [AVISO.barrado, AVISO.logado]) {
+    const r = await rodarGate({ marcas, categoria: 'outra', controle: 'Ctrl', medirML: async () => { throw new Error(recado) }, consultar: null })
+    assert.equal(r.resultados.length, 2)
+    for (const x of r.resultados) {
+      assert.equal(x.veredito.selo, 'INCONCLUSIVO')
+      assert.match(x.veredito.rota, /modo assistido/)
+      assert.match(x.veredito.rota, /--de-salvos dados\/ml-salvo/)
+      assert.doesNotMatch(x.veredito.rota, /rodar de novo/)
+      assert.match(x.veredito.motivos[0], /barrou a leitura na marca de controle/)
+    }
+  }
+  // canario: erro comum no controle segue com a rota de resolver e rodar de novo
+  const r = await rodarGate({ marcas, categoria: 'outra', controle: 'Ctrl', medirML: async () => { throw new Error('timeout') }, consultar: null })
+  assert.equal(r.resultados.length, 2)
+  for (const x of r.resultados) {
+    assert.match(x.veredito.rota, /ler o motivo na linha do controle, resolver e rodar de novo/)
+    assert.doesNotMatch(x.veredito.rota, /modo assistido/)
+  }
+})
+
+// 5.96 (D5): o motivo e o AVISO da lib, que no Chrome de leitura manda pro modo assistido
 test('tabela: controle que falhou mostra o motivo', () => {
   const r = {
-    controle: { marca: 'C', ok: false, gates: { ml: { erro: 'o Mercado Livre pediu login ou verificacao: entre na sua conta no Chrome dedicado e rode de novo' } } },
+    controle: { marca: 'C', ok: false, gates: { ml: { erro: AVISO.barrado } } },
     resultados: [],
   }
   const t = tabela(r)
   assert.match(t, /controle C: FALHOU/)
-  assert.match(t, /ml: o Mercado Livre pediu login/)
+  assert.ok(t.includes(`ml: ${AVISO.barrado}`), t)
+  assert.match(t, /modo assistido/)
+})
+
+// 5.96 (D6): --de-salvos com e sem pasta; sem a flag, a chave nem aparece
+test('argumentos: --de-salvos com a pasta padrao ou a dada', () => {
+  assert.equal('deSalvos' in argumentos(['--categoria', 'outra', '--marca', 'A'], { hoje }), false)
+  assert.equal(argumentos(['--categoria', 'outra', '--marca', 'A', '--de-salvos'], { hoje }).deSalvos, 'dados/ml-salvo')
+  assert.equal(argumentos(['--categoria', 'outra', '--de-salvos', '--marca', 'A'], { hoje }).deSalvos, 'dados/ml-salvo')
+  assert.equal(argumentos(['--categoria', 'outra', '--marca', 'A', '--de-salvos', 'outra/pasta'], { hoje }).deSalvos, 'outra/pasta')
+})
+
+test('buscasQueFaltam: lista toda busca sem arquivo, a do controle primeiro, com o nome a salvar', () => {
+  const salvo = (nome, url = null) => ({ arquivo: nome, nome, url, tipo: 'busca', ids: [], slug: nome.replace(/^busca-|\.html$/g, '') })
+  const marcas = [{ marca: 'Acme' }, { marca: 'Bravo Fit' }, { marca: 'Ypê' }]
+  const faltam = buscasQueFaltam([salvo('busca-acme.html'), salvo('qualquer.html', 'https://lista.mercadolivre.com.br/bravo-fit')], 'Max Titanium', marcas)
+  assert.deepEqual(faltam, [
+    { url: 'https://lista.mercadolivre.com.br/max-titanium', nome: 'busca-max-titanium.html' },
+    { url: 'https://lista.mercadolivre.com.br/yp%C3%AA', nome: 'busca-ype.html' },
+  ])
+  assert.deepEqual(buscasQueFaltam([salvo('busca-max-titanium.html'), salvo('busca-acme.html'), salvo('busca-bravo-fit.html'), salvo('busca-ype.html')], 'Max Titanium', marcas), [])
 })
 
 test('tabela: uma linha por marca, com o controle no topo', () => {

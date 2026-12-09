@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
 import { gravarEtapaDaCategoria, dataLocal } from '../../mercado-livre/scripts/lib/pipeline.mjs'
+import { AVISO } from '../../conectar/scripts/lib/navegador.mjs'
 
 export const CLASSES = ['oportunidade forte', 'vale considerar', 'desafiador', 'fora', 'sem dado']
 export const COLUNAS = 'produto,custo,preco_min,preco_med,preco_max,margem_bruta_med,margem_pct,anuncios_livres,tem_catalogo,buybox_concorrentes,loja_oficial,nota,classificacao'
@@ -93,7 +94,7 @@ export function gerarMd(lista, { fornecedor, categoria, hoje }) {
   const conta = c => avaliados.filter(x => x.classificacao === c).length
   const L = []
   L.push(`# Pesquisa de tendência: ${categoria}, fornecedor ${fornecedor}`, '')
-  L.push(`> Gerado pela /pesquisar-tendencia em ${hoje}. Fonte: catálogo do fornecedor, API do Mercado Livre e a busca aberta no Chrome dedicado.`)
+  L.push(`> Gerado pela /pesquisar-tendencia em ${hoje}. Fonte: catálogo do fornecedor, API do Mercado Livre e a busca aberta no Chrome de leitura (ou salva no modo assistido).`)
   L.push(`> Produtos analisados: ${lista.length}. Preço fora de 30% a 500% da mediana foi descartado.`, '')
   L.push('## Resumo', '', '| Classificação | Produtos |', '|---|---|')
   for (const c of CLASSES) if (c !== 'sem dado' || conta(c)) L.push(`| ${c} | ${conta(c)} |`)
@@ -103,7 +104,10 @@ export function gerarMd(lista, { fornecedor, categoria, hoje }) {
     if (p.cuidado) L.push(`> CUIDADO: ${p.cuidado}`, '')
     L.push(`- Custo: R$ ${dinheiro(p.custo)}. Termo de busca: \`${p.termo}\``)
     if (!m) {
-      L.push(`- Sem dado: ${p.busca?.erro || 'a busca não trouxe anúncio com preço'}. Tentar outro termo.`, '', '---', '')
+      // Recado de barrado ou logado (AVISO da lib) ja diz o que fazer: outro termo o contradiria.
+      const erro = p.busca?.erro
+      const aviso = typeof erro === 'string' && Object.values(AVISO).some(m => erro.endsWith(m))
+      L.push(`- Sem dado: ${erro || 'a busca não trouxe anúncio com preço'}.${aviso ? '' : ' Tentar outro termo.'}`, '', '---', '')
       continue
     }
     L.push(`- Faixa de mercado: R$ ${dinheiro(m.min)} (mínimo), R$ ${dinheiro(m.med)} (mediana), R$ ${dinheiro(m.max)} (máximo), sobre ${m.n} preços`)

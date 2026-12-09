@@ -7,16 +7,22 @@
 // Uso, da raiz do projeto:
 //   node .claude/skills/pode-vender/scripts/gate-marca.mjs --categoria suplemento --marca "Nome"
 //   node .claude/skills/pode-vender/scripts/gate-marca.mjs --categoria cosmetico --marcas fornecedores/x/marcas.json
+// O Mercado Livre se le no Chrome de leitura, sem login, que abre sozinho (5.96); a ANVISA abre na
+// mesma janela. --de-salvos [pasta] (modo assistido): a busca de cada marca, a de controle inclusive,
+// sai da pagina salva com Ctrl+S (busca-<marca>.html em dados/ml-salvo/); faltando alguma, o script
+// lista todas antes de medir e para.
 import { readFileSync, existsSync, realpathSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
-import { abrirChrome, conectar } from '../../mercado-livre/scripts/lib/chrome.mjs'
+import { conectarLeitura } from '../../mercado-livre/scripts/lib/chrome.mjs'
+import { PASTA_SALVOS, pastaDosSalvos, listarSalvos, acharSalvos, abrirDoSalvo, abrirLeitorDeSalvos, recadoDosSalvos, nomeSugerido, slugDaBusca } from '../../mercado-livre/scripts/lib/salvos.mjs'
 import { slugDe, dataLocal, gravarJson } from '../../mercado-livre/scripts/lib/pipeline.mjs'
 import { norm } from './lib/texto.mjs'
 import { CATEGORIAS, gatesDaCategoria, tiposDaCategoria, decidir } from './lib/veredito.mjs'
 import { PAGINA, naPagina, criarConsulta, irregulares, regularizados } from './lib/anvisa.mjs'
-import { presencaNoML } from './lib/ml.mjs'
+import { presencaNoML, presencaNoSalvo, urlDaBusca } from './lib/ml.mjs'
+import { AVISO } from '../../conectar/scripts/lib/navegador.mjs'
 
 // Marca grande, com venda farta no Mercado Livre, por categoria. Se o controle sair
 // ausente, conferir primeiro se a marca ainda vende antes de desconfiar do script.
@@ -28,7 +34,7 @@ export const CONTROLES = {
   outra: 'Tramontina',
 }
 
-const CONHECIDAS = ['categoria', 'marca', 'aliases', 'marcas', 'controle', 'nome', 'data']
+const CONHECIDAS = ['categoria', 'marca', 'aliases', 'marcas', 'controle', 'nome', 'data', 'de-salvos']
 
 function lerLista(texto, caminho) {
   let j
@@ -60,6 +66,8 @@ export function argumentos(argv, { ler = p => readFileSync(p, 'utf8'), hoje = da
       nome = nome.slice(0, igual)
     }
     if (!CONHECIDAS.includes(nome)) throw new Error(`opcao desconhecida --${nome}. As que existem: ${CONHECIDAS.map(c => `--${c}`).join(' ')}`)
+    // modo assistido (5.96): a pasta e opcional
+    if (valor === undefined && nome === 'de-salvos' && (argv[i + 1] === undefined || argv[i + 1].startsWith('--'))) valor = PASTA_SALVOS
     if (valor === undefined) {
       valor = argv[i + 1]
       if (valor === undefined || valor.startsWith('--')) throw new Error(`--${nome} precisa de um valor`)
@@ -90,7 +98,15 @@ export function argumentos(argv, { ler = p => readFileSync(p, 'utf8'), hoje = da
     return pasta && pasta !== '.' ? `${pasta}-${arquivo}` : arquivo
   }
   const nome = a.nome || (a.marca ? a.marca.trim() : nomeDoAquivoDeMarcas())
-  return { marcas, categoria: a.categoria, controle, nome, data }
+  return { marcas, categoria: a.categoria, controle, nome, data, ...(a['de-salvos'] ? { deSalvos: a['de-salvos'] } : {}) }
+}
+
+// Modo assistido: as buscas que ainda nao estao salvas, a de controle primeiro (o gate inteiro
+// depende dela). Vazio quando todas estao na pasta.
+export function buscasQueFaltam(salvos, controle, marcas) {
+  return [controle, ...marcas.map(m => m.marca)].map(urlDaBusca)
+    .filter(url => !acharSalvos(salvos, { tipo: 'busca', url, slug: slugDaBusca(url) }).length)
+    .map(url => ({ url, nome: nomeSugerido({ tipo: 'busca', slug: slugDaBusca(url) }) }))
 }
 
 export function nomeDoArquivo(nome, categoria, data) {
@@ -105,6 +121,10 @@ export function caminhoLivre(pasta, arquivo, { existe = existsSync } = {}) {
   return caminho
 }
 
+// Barrado ou logado no Mercado Livre (recado AVISO da lib) para a rodada, como o espionar (verificacao
+// interna da 5.96 final): a marca que deu o recado fica com o erro, as seguintes ficam sem medir e nenhuma
+// outra busca abre. O recado volta em `aviso`, pra quem chama mostrar.
+const avisoEm = texto => Object.values(AVISO).find(m => typeof texto === 'string' && texto.endsWith(m)) || null
 export async function rodarGate({ marcas, categoria, controle, medirML, consultar, log = () => {} }) {
   const gates = gatesDaCategoria(categoria)
   const tipos = tiposDaCategoria(categoria)
@@ -130,15 +150,18 @@ export async function rodarGate({ marcas, categoria, controle, medirML, consulta
   const g = linhaControle.gates
   const ok = !Object.values(g).some(x => x.erro) && g.ml.veredito !== 'AUSENTE'
   log(`controle ${controle}: ${ok ? 'ok' : 'FALHOU'}`)
+  let aviso = avisoEm(g.ml?.erro)
 
   const resultados = []
   for (const [i, m] of marcas.entries()) {
+    if (aviso && ok) break
     const linha = ok ? await medir(m) : { marca: m.marca, aliases: m.aliases || [], gates: {} }
-    linha.veredito = decidir(linha, { categoria, controleOk: ok })
+    linha.veredito = decidir(linha, { categoria, controleOk: ok, controleAviso: !!avisoEm(g.ml?.erro) })
     resultados.push(linha)
     log(`${i + 1}/${marcas.length} ${m.marca}: ${linha.veredito.selo}`)
+    aviso = aviso || avisoEm(linha.gates.ml?.erro)
   }
-  return { controle: { ...linhaControle, ok }, resultados }
+  return { controle: { ...linhaControle, ok }, resultados, ...(aviso ? { aviso } : {}) }
 }
 
 export function tabela({ controle, resultados }) {
@@ -180,14 +203,31 @@ if (ehCli) {
     process.exit(2)
   }
   let browser = null
+  let salvos = null
   try {
-    await abrirChrome()
-    browser = await conectar()
-    const ctx = browser.contexts()[0] || (await browser.newContext())
+    let medirML
+    if (a.deSalvos) {
+      const lista = listarSalvos(pastaDosSalvos(a.deSalvos))
+      const faltam = buscasQueFaltam(lista, a.controle, a.marcas)
+      if (faltam.length) throw new Error([`modo assistido: faltam ${faltam.length} busca(s) salva(s), nada foi medido. Abra cada uma no seu Chrome, espere os anuncios aparecerem, salve com Ctrl+S (Pagina da Web, completa) na pasta dos salvos com o nome indicado e rode de novo:`, ...faltam.map(f => `  ${f.url}  ->  ${f.nome}`)].join('\n'))
+      salvos = await abrirLeitorDeSalvos()
+      salvos.abrir = abrirDoSalvo(salvos.page, lista)
+      medirML = (marca, aliases) => presencaNoSalvo(salvos.page, marca, aliases, salvos.abrir)
+    }
+    // a ANVISA (site do governo, sem login) abre no Chrome de leitura; o Mercado Livre tambem, fora do modo assistido
+    const precisaChrome = !a.deSalvos || gatesDaCategoria(a.categoria).dossie
+    if (precisaChrome) browser = await conectarLeitura()
+    const ctx = browser ? browser.contexts()[0] || (await browser.newContext()) : null
     // Aba em segundo plano o Chrome freia, e a verificacao anti-robo da ANVISA nao roda nela
     // (medido em 2026-09-29: 4 minutos sem token atras, 2 s na frente). Cada consulta traz a
     // propria aba pra frente antes de rodar.
-    const paginaML = await ctx.newPage()
+    if (!medirML) {
+      const paginaML = await ctx.newPage()
+      medirML = async (marca, aliases) => {
+        await paginaML.bringToFront()
+        return presencaNoML(paginaML, marca, aliases)
+      }
+    }
     let consultar = null
     if (gatesDaCategoria(a.categoria).dossie) {
       const paginaAnvisa = await ctx.newPage()
@@ -204,10 +244,7 @@ if (ehCli) {
     }
     const r = await rodarGate({
       ...a,
-      medirML: async (marca, aliases) => {
-        await paginaML.bringToFront()
-        return presencaNoML(paginaML, marca, aliases)
-      },
+      medirML,
       consultar,
       log: m => console.error(m),
     })
@@ -215,10 +252,19 @@ if (ehCli) {
     gravarJson(saida, { categoria: a.categoria, data: a.data, controle: r.controle, resultados: r.resultados })
     console.log(tabela(r))
     console.log(`\nsalvo em ${saida}`)
+    // barrado ou logado: a rodada parou (rodarGate); o que mediu fica gravado e o recado sai inteiro
+    if (r.aviso) {
+      if (r.controle.ok) console.log(`${r.resultados.length} de ${a.marcas.length} marcas medidas antes de parar`)
+      throw new Error(`a leitura parou: ${r.aviso}`)
+    }
   } catch (e) {
     console.error(e.message)
     process.exitCode = 1
   } finally {
     if (browser) await browser.close().catch(() => {})
+    if (salvos) {
+      for (const l of recadoDosSalvos(salvos.abrir)) console.log(l)
+      await salvos.fechar().catch(() => {})
+    }
   }
 }

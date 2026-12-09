@@ -557,13 +557,15 @@ export function lerMudancas(texto) {
   const blocos = texto.split('\r\n').join('\n').split(/\n(?=## )/)
   const campo = (bloco, nome) => bloco.split('\n').find(l => l.startsWith(`**${nome}:** `))?.slice(nome.length + 6).trim() ?? null
   const entradas = blocos.filter(b => /^## \S+\n/.test(b)).map(b => ({
-    id: b.match(/^## (\S+)/)[1], desde: campo(b, 'Desde'), teAfetaSe: campo(b, 'Te afeta se'), praVoce: campo(b, 'Pra você'), bloco: b.trim(),
+    id: b.match(/^## (\S+)/)[1], desde: campo(b, 'Desde'), teAfetaSe: campo(b, 'Te afeta se'), praVoce: campo(b, 'Pra você'), saiu: campo(b, 'Saiu'), bloco: b.trim(),
   }))
   return { comoUsar: (blocos.find(b => b.startsWith('## Como usar')) ?? '').trim(), entradas }
 }
 
 // Pendente: id fora do recibo e Desde depois da versaoBase. Sem base, so o recibo filtra. Desde
 // "próxima" (entrada que o release ainda nao carimbou) ou sem o campo conta sempre.
+// 5.96 (bloco C): entrada com o campo Saiu e historico de recurso que saiu do kit (o relogin automatico da
+// 5.26): nunca entra na lista, senao o projeto antigo recebia a oferta do que nao existe mais.
 export function pendentes({ kit, projeto }) {
   const arq = join(kit, '_ferramentas', 'mudancas.md')
   if (!existsSync(arq)) throw new Error(`sem _ferramentas/mudancas.md em ${kit}: rode pelo motor do kit (node "<kit>/_ferramentas/atualizar-projeto.mjs"), nunca pela copia em .sabinos/`)
@@ -572,7 +574,7 @@ export function pendentes({ kit, projeto }) {
   const base = recibo.versaoBase ?? null
   const { comoUsar, entradas } = lerMudancas(readFileSync(arq, 'utf8'))
   const depoisDaBase = d => !base || !d || !/^\d+\.\d+$/.test(d) || compararVersao(d, base) > 0
-  return { base, comoUsar, entradas, lista: entradas.filter(e => !Object.hasOwn(feitas, e.id) && depoisDaBase(e.desde)) }
+  return { base, comoUsar, entradas, lista: entradas.filter(e => !e.saiu && !Object.hasOwn(feitas, e.id) && depoisDaBase(e.desde)) }
 }
 
 export function registrarMudanca({ projeto, id, estado, agora = new Date() }) {

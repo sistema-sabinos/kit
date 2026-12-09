@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Coleta da /pesquisar-tendencia. Pra cada produto do pesquisa-input, junta duas fontes:
 //   1. API do Mercado Livre (gratis): se o produto tem catalogo unificado e quem disputa a compra
-//   2. a pagina de busca aberta no Chrome dedicado: ate --max-itens anuncios, com preco e vendedor
+//   2. a pagina de busca aberta no Chrome de leitura (sem login, 5.96): ate --max-itens anuncios, com preco e vendedor
 // e grava fornecedores/<f>/_raw-pesquisa-<categoria>.json. No fim chama o processamento
 // (pesquisar.mjs), que gera o md, o csv e a etapa da categoria. Custo: zero.
 //
-// Uso, da raiz do projeto (Chrome dedicado aberto e logado, ver /mercado-livre):
-//   node .claude/skills/pesquisar-tendencia/scripts/coletar-cdp.mjs --fornecedor <f> --categoria <c> [--max-itens 120] [--max-paginas 2] [--sem-processar]
+// Uso, da raiz do projeto (o Chrome de leitura abre sozinho):
+//   node .claude/skills/pesquisar-tendencia/scripts/coletar-cdp.mjs --fornecedor <f> --categoria <c> [--max-itens 120] [--max-paginas 2] [--sem-processar] [--de-salvos [pasta]]
+// --de-salvos (modo assistido, 5.96): a busca de cada produto sai da pagina salva com Ctrl+S
+// (busca-<termo>.html em dados/ml-salvo/), so a primeira pagina; o que falta salvar sai listado no fim.
 // Entrada: fornecedores/<f>/pesquisa-input-<categoria>.json, lista de { "nome", "custo", "termo", "cuidado" }
 //
 // Conferido ao vivo em 2026-09-24: o layout da busca (Playwright contra
@@ -19,8 +21,9 @@ import { readFileSync, existsSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
-import { conectar } from '../../mercado-livre/scripts/lib/chrome.mjs'
-import { sessaoDaPagina, AVISO } from '../../conectar/scripts/lib/navegador.mjs'
+import { conectarLeitura } from '../../mercado-livre/scripts/lib/chrome.mjs'
+import { sessaoDaPagina, AVISO, irNaLeitura, PAUSA_LEITURA } from '../../conectar/scripts/lib/navegador.mjs'
+import { deSalvosNoArgv, pastaDosSalvos, listarSalvos, abrirDoSalvo, abrirLeitorDeSalvos, recadoDosSalvos, faltouSalvo } from '../../mercado-livre/scripts/lib/salvos.mjs'
 import { tokenMl } from '../../mercado-livre/scripts/lib/tokens.mjs'
 import { mlGet } from '../../mercado-livre/scripts/lib/ml-api.mjs'
 import { gravarJson, dataLocal } from '../../mercado-livre/scripts/lib/pipeline.mjs'
@@ -40,7 +43,9 @@ export function argumentos(argv) {
     if (!Number.isInteger(n) || n < 1) throw new Error(`--${nome} precisa ser um numero inteiro maior que zero`)
     return n
   }
-  return { fornecedor, categoria, maxItens: inteiro('max-itens', 120), maxPaginas: inteiro('max-paginas', 2), semProcessar: argv.includes('--sem-processar'), retomar: argv.includes('--retomar') }
+  // modo assistido (5.96): a chave so aparece com a flag
+  const deSalvos = deSalvosNoArgv(argv)
+  return { fornecedor, categoria, maxItens: inteiro('max-itens', 120), maxPaginas: inteiro('max-paginas', 2), semProcessar: argv.includes('--sem-processar'), retomar: argv.includes('--retomar'), ...(deSalvos ? { deSalvos } : {}) }
 }
 
 // A entrada e escrita pelo agente; erro aqui aponta a linha, em vez de estourar no meio da coleta.
@@ -140,10 +145,12 @@ export function extrairCards() {
 
 // A barra de paginacao vem com href vazio (e href vazio resolve pra propria pagina), e montar a
 // URL na mao volta pra pagina 1. Entao clica em "Seguinte" como gente e so aceita se a URL mudar.
-export async function coletarBusca(page, termo, { maxItens = 120, maxPaginas = 2, espera = ms => page.waitForTimeout(ms) } = {}) {
+// No Chrome de leitura (5.96, D4) a busca abre pelo irNaLeitura e o clique no Seguinte espera a
+// mesma pausa de gente (PAUSA_LEITURA, de 2 a 4 s). `ir` e `sortear` so mudam no teste.
+export async function coletarBusca(page, termo, { maxItens = 120, maxPaginas = 2, espera = ms => page.waitForTimeout(ms), ir = irNaLeitura, sortear = Math.random } = {}) {
   const url = urlDaBusca(termo)
   const itens = []
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await ir(page, url, { waitUntil: 'domcontentloaded', timeout: 45000 })
   for (let pagina = 1; pagina <= maxPaginas && itens.length < maxItens; pagina++) {
     await espera(2500)
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.7))
@@ -157,7 +164,7 @@ export async function coletarBusca(page, termo, { maxItens = 120, maxPaginas = 2
       daPagina = await page.evaluate(extrairCards)
     }
     if (!daPagina.length) {
-      if (pagina === 1) return { total: 0, itens: [], url, erro: 'nenhum anuncio lido: a busca veio vazia ou a pagina mudou (olhe a janela do Chrome dedicado)' }
+      if (pagina === 1) return { total: 0, itens: [], url, erro: 'nenhum anuncio lido: a busca veio vazia ou a pagina mudou (olhe a janela do Chrome de leitura)' }
       break
     }
     itens.push(...daPagina)
@@ -165,12 +172,24 @@ export async function coletarBusca(page, termo, { maxItens = 120, maxPaginas = 2
     const seletor = 'a.andes-pagination__link[title="Seguinte"], li.andes-pagination__button--next a'
     const antes = page.url()
     if (!(await page.locator(seletor).count())) break
+    await espera(PAUSA_LEITURA.minMs + Math.floor(sortear() * (PAUSA_LEITURA.maxMs - PAUSA_LEITURA.minMs + 1)))
     try { await page.click(seletor) } catch { break }
     let andou = false
     for (let t = 0; t < 20 && !andou; t++) { await espera(400); andou = page.url() !== antes }
     if (!andou) break
   }
   const unicos = deduplicar(itens).slice(0, maxItens)
+  return { total: unicos.length, itens: unicos, url }
+}
+
+// Modo assistido (5.96, D6): a busca salva com Ctrl+S, so a pagina que a pessoa salvou, pelo mesmo
+// extrairCards. `abrir` e o abrirDoSalvo (falta vira erro com o nome do arquivo a salvar).
+export async function buscaDoSalvo(page, termo, abrir, { maxItens = 120 } = {}) {
+  const url = urlDaBusca(termo)
+  await abrir(url)
+  const cards = await page.evaluate(extrairCards)
+  if (!cards.length) return { total: 0, itens: [], url, erro: 'nenhum anuncio na busca salva: salve de novo com Ctrl+S depois que os anuncios aparecerem' }
+  const unicos = deduplicar(cards).slice(0, maxItens)
   return { total: unicos.length, itens: unicos, url }
 }
 
@@ -191,6 +210,10 @@ export async function consultarBuybox(idDoCatalogo, get) {
 // Falha de um produto vira erro na linha dele e a coleta segue: um termo ruim nao derruba a rodada.
 // `salvar` roda logo apos cada item terminar (antes do sono entre produtos), pra quem cair no
 // meio da coleta perder no maximo o produto que estava em andamento, nunca o que ja terminou.
+// Barrado ou logado (recado AVISO da lib) para a rodada, como o espionar (verificacao interna da 5.96
+// final): o produto fica com o erro e e salvo, nenhuma outra busca abre e nao ha o sono seguinte. O
+// recado volta em `aviso` na lista devolvida (fora da contagem dela), pra quem chama mostrar.
+const avisoEm = texto => Object.values(AVISO).find(m => typeof texto === 'string' && texto.endsWith(m)) || null
 export async function coletar({ produtos, buscar, get, dormir = ms => new Promise(r => setTimeout(r, ms)), log = () => {}, salvar = () => {}, hoje = dataLocal() }) {
   const saida = []
   for (const p of produtos) {
@@ -202,16 +225,20 @@ export async function coletar({ produtos, buscar, get, dormir = ms => new Promis
     const item = { ...p, catalogo, buybox, busca, coletado_em: hoje }
     saida.push(item)
     await salvar(item)
+    const aviso = avisoEm(busca.erro)
+    if (aviso) return Object.defineProperty(saida, 'aviso', { value: aviso })
     await dormir(2000 + Math.floor(Math.random() * 1500))
   }
   return saida
 }
 
 // Nova tentativa com poucos produtos nao pode apagar a categoria: quem tem o mesmo nome e
-// trocado no lugar, quem e novo entra no fim.
+// trocado no lugar, quem e novo entra no fim. No modo assistido, o produto cuja busca a pessoa nao
+// salvou (ela salva so as barradas) nao troca a busca que o robo ja tinha lido bem: fica a lida.
 export function mesclarBruto(existente, novos) {
   const porNome = new Map(novos.map(p => [p.nome, p]))
-  const saida = existente.map(p => (porNome.has(p.nome) ? porNome.get(p.nome) : p))
+  const fica = (velho, novo) => (faltouSalvo(novo.busca?.erro) && !velho.busca?.erro ? velho : novo)
+  const saida = existente.map(p => (porNome.has(p.nome) ? fica(p, porNome.get(p.nome)) : p))
   const jaTinha = new Set(existente.map(p => p.nome))
   return [...saida, ...novos.filter(p => !jaTinha.has(p.nome))]
 }
@@ -234,6 +261,7 @@ function chamadoDireto() {
 const ehCli = chamadoDireto()
 if (ehCli) {
   let browser = null
+  let salvos = null
   try {
     const a = argumentos(process.argv.slice(2))
     const pasta = join(RAIZ, 'fornecedores', a.fornecedor)
@@ -248,20 +276,37 @@ if (ehCli) {
       if (r.puladas) console.error(`--retomar: ${r.puladas} produto(s) ja coletado(s) hoje, pulando`)
     }
     const token = await tokenMl()
-    browser = await conectar()
-    const ctx = browser.contexts()[0] || (await browser.newContext())
-    const page = await ctx.newPage()
-    await coletar({
+    let page
+    let buscar
+    if (a.deSalvos) {
+      const lista = listarSalvos(pastaDosSalvos(a.deSalvos))
+      salvos = await abrirLeitorDeSalvos()
+      page = salvos.page
+      salvos.abrir = abrirDoSalvo(page, lista)
+      buscar = termo => buscaDoSalvo(page, termo, salvos.abrir, a)
+    } else {
+      browser = await conectarLeitura()
+      const ctx = browser.contexts()[0] || (await browser.newContext())
+      page = await ctx.newPage()
+      buscar = termo => coletarBusca(page, termo, a)
+    }
+    const lidos = await coletar({
       produtos,
-      buscar: termo => coletarBusca(page, termo, a),
+      buscar,
       get: caminho => mlGet(caminho, { token }),
       log: m => console.error(m),
       hoje,
       // grava (temporario + rename) assim que cada produto termina, pra cair no meio nao perder o que ja foi feito
       salvar: item => { atual = mesclarBruto(atual, [item]); gravarJson(bruto, atual) },
     })
-    await page.close().catch(() => {})
+    if (browser) await page.close().catch(() => {})
     console.error(`coleta gravada em ${bruto} (custo zero)`)
+    // barrado ou logado: a rodada parou (coletar); o que ja leu fica gravado, o recado sai inteiro e o
+    // processamento fica pra quando a coleta terminar
+    if (lidos.aviso) {
+      console.log(`${lidos.filter(x => !x.busca.erro).length} de ${produtos.length} buscas lidas antes de parar, gravadas em ${bruto}`)
+      throw new Error(`a leitura parou: ${lidos.aviso}`)
+    }
     if (!a.semProcessar) {
       const r = processar({ fornecedor: a.fornecedor, categoria: a.categoria })
       console.log(`${r.produtos} produtos: ${Object.entries(r.distribuicao).filter(([, n]) => n).map(([c, n]) => `${n} ${c}`).join(', ')}`)
@@ -271,7 +316,11 @@ if (ehCli) {
     console.error(e.message)
     process.exitCode = 1
   } finally {
-    // numa conexao por CDP, close so desconecta: o Chrome dedicado continua aberto
+    // numa conexao por CDP, close so desconecta: o Chrome de leitura continua aberto
     if (browser) await browser.close().catch(() => {})
+    if (salvos) {
+      if (salvos.abrir) for (const l of recadoDosSalvos(salvos.abrir)) console.log(l)
+      await salvos.fechar().catch(() => {})
+    }
   }
 }

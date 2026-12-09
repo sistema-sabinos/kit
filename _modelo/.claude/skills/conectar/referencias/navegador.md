@@ -1,8 +1,15 @@
 # Cuidados com o navegador
 
-> Vale pra toda skill que abre o Chrome dedicado: mercado-livre,
-> pesquisar-tendencia, espionar-concorrente, engenharia-reversa e o Degrau 5
-> do `/conectar`. Ler antes de clicar ou navegar.
+> Vale pra toda skill que abre o Chrome dedicado ou o Chrome de leitura:
+> mercado-livre, pesquisar-tendencia, espionar-concorrente, engenharia-reversa
+> e o Degrau 5 do `/conectar`. Ler antes de clicar ou navegar.
+>
+> No Mercado Livre vale a regra de
+> `.claude/skills/mercado-livre/referencias/regras-ml.md`, seção
+> "O que o kit faz no Mercado Livre, e o que nunca faz": a conta só se mexe pela API
+> oficial, concorrente só se lê no Chrome de leitura (sem login) ou no modo
+> assistido (Ctrl+S), o login é sempre da pessoa, e nada de proxy, captcha ou
+> navegador fingido. O simulador de custos segue no Chrome dedicado logado.
 
 - Abrir o Chrome dedicado **uma vez**, antes de despachar agentes em
   paralelo. Dois processos abrindo o mesmo perfil ao mesmo tempo se
@@ -60,13 +67,11 @@
   aviso da lib e não fechar nada sozinho.
 - O script avisa `sessao-caida` ou `captcha`: a página pediu login de verdade
   (o formulário de entrada na tela; a palavra "login" no endereço sozinha não
-  para) ou o site pediu verificação. Na `sessao-caida`: na conta em que a
-  pessoa ligou o relogin automático (`.claude/skills/conectar/referencias/relogar.md`),
-  rodar uma vez o `relogar.mjs` daquela conta; com `relogou`, rodar o script
-  de novo; com qualquer outra palavra, seguir pro passo abaixo. Com a senha
+  para) ou o site pediu verificação. Na `sessao-caida`: com a senha
   do site no `.env`, preencher o login como manda a regra da tela de login
   acima e rodar o script de novo. Sem a senha no `.env`, pedir pra pessoa
-  entrar de novo na janela do Chrome dedicado. No `captcha`: avisar e esperar
+  entrar de novo na janela do Chrome dedicado. No Mercado Livre o login é
+  sempre da pessoa: pedir pra ela entrar, mesmo com senha no `.env`. No `captcha`: avisar e esperar
   a pessoa resolver na janela, sem contornar.
 - A mesma ação falhou 2 vezes seguidas no mesmo item: parar esse item,
   anotar o motivo e seguir pro próximo, sem insistir.

@@ -48,7 +48,8 @@
   criativo pesa pouco. O que mostra a disputa real é
   `GET /products/<id-do-catalogo>/items?limit=100`.
 - **Anúncio de terceiro não se lê por API** (`GET /items/<id>` de outro
-  vendedor devolve 403). O que funciona é a página aberta no Chrome dedicado.
+  vendedor devolve 403). O que funciona é a página aberta no Chrome de leitura,
+  sem login, ou salva por você com Ctrl+S (modo assistido; regra abaixo).
   `GET /reviews/item/<id>` (avaliações) só responde pra anúncio da própria conta:
   medido em 2026-10-08, 403 em 5 anúncios de concorrente com token válido e 200 no
   anúncio próprio.
@@ -71,3 +72,34 @@
 - **Moderação de produto regulado (política 1072):** descrição precisa do número
   de registro ou da observação de que o órgão foi comunicado, e três quedas do
   mesmo anúncio queimam o anúncio. Detalhe na `/pode-vender`.
+
+## O que o kit faz no Mercado Livre, e o que nunca faz
+
+> Conferido em 2026-12-08 nos termos do programa de desenvolvedores do Mercado
+> Livre e no robots.txt do site. Vale pra toda skill e pra toda conversa.
+
+- **Mexer na sua conta, só pela API oficial.** Publicar, pausar, responder
+  pergunta, mudar preço: tudo pela porta oficial do Mercado Livre, com a
+  autorização que você deu no `/conectar`. Nenhum robô clica dentro da sua conta.
+- **Ler concorrente, só no Chrome de leitura ou no modo assistido.** O Chrome de
+  leitura é um Chrome à parte, sem login em conta nenhuma, que abre sozinho e
+  anda devagar, com pausa de gente entre uma página e outra. Se o Mercado Livre
+  barrar, entra o modo assistido: você abre a página no seu Chrome, salva com
+  Ctrl+S e a skill lê o arquivo. Pelo navegador logado da IA (o MCP `navegador`)
+  nenhuma página do Mercado Livre abre: a trava `barrar-mcp` barra. Se você
+  quiser ver o painel da sua conta, abra na mão.
+- **O login no Mercado Livre é sempre seu**, na janela, com a sua senha e o seu
+  código. O kit não guarda a senha do Mercado Livre e nunca entra na conta
+  sozinho.
+- **Nada de driblar o site**: sem proxy (trocar o endereço de internet pra
+  parecer outra pessoa), sem resolver captcha, sem fingir ser outro navegador.
+- **O simulador de custos fica no Chrome dedicado logado.** Ele é ferramenta do
+  próprio Mercado Livre pra sua conta e só lê o resultado da conta (escolha do
+  kit em 2026-12-08).
+- **Por quê.** Os termos de desenvolvedor do Mercado Livre proíbem robô e
+  raspagem do site (item 7.6), proíbem contornar limite da API (item 7.5) e
+  deixam o Mercado Livre cortar o seu acesso à API a qualquer hora, sem aviso
+  (item 14). O robots.txt do site pede pros robôs de IA ficarem de fora. Se o
+  Mercado Livre ligar uma leitura de robô à sua conta, pode cortar a API, e aí
+  caem junto publicar, responder e auditar. Por isso a leitura roda longe da
+  conta, e a conta só se mexe pela porta oficial.

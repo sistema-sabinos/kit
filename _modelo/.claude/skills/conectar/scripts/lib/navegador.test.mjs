@@ -12,9 +12,8 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import {
   FAIXA, SENTINELA, AVISO, perfilDedicado, portaDoProjeto, candidatosDeChrome, acharChrome, argumentosDoChrome,
-  guidDaPorta, portaLivre, esperarPorta, pidDoChrome, conferirPerfil, abrirChrome, conectar, sessaoCaiu, paginaPedeLogin, sessaoDaPagina, SINAL_LOGIN, estadoDaUrl,
-  relogar, receitaValida, abaDoSite, tentouHaPouco, marcarTentativa, desmarcarTentativa, JANELA_RELOGIN_MS,
-  travarRelogin, expressaoClique, RELIGAR, religar,
+  guidDaPorta, portaLivre, esperarPorta, pidDoChrome, conferirPerfil, abrirChrome, conectar, sessaoCaiu, paginaPedeLogin, sessaoDaPagina, SINAL_LOGIN,
+  RELIGAR, religar, perfilLeitura, conectarLeitura, irNaLeitura, PAUSA_LEITURA, MARCA_VISITANTE,
   SAIDA, apontarDownload, desminimizar, fecharChrome, opcoesDeAbrir, processoVivo, FOLGA_SEM_PID_MS,
   FECHAR_CHROME, avisosDeAbrir, saidaNoProjeto, baixarNaSaida, TRAVA_DOWNLOAD,
 } from './navegador.mjs'
@@ -22,7 +21,6 @@ import { randomUUID } from 'node:crypto'
 import { SAIDA_NAVEGADOR, dentroDaSaida } from '../../../../hooks/barrar-mcp.mjs'
 import { runInNewContext } from 'node:vm'
 import { RAIZ } from './raiz.mjs'
-import { codigo } from '../totp.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const P = FAIXA.inicio + 7
@@ -898,9 +896,12 @@ test('fecharChrome so volta com o processo do Chrome morto, depois da porta cair
 })
 
 test('opcoesDeAbrir: --sem-janela, --fechar, nada, e opcao desconhecida ou as duas juntas recusam', () => {
-  assert.deepEqual(opcoesDeAbrir([]), { headless: false, fechar: false })
-  assert.deepEqual(opcoesDeAbrir(['--sem-janela']), { headless: true, fechar: false })
-  assert.deepEqual(opcoesDeAbrir(['--fechar']), { headless: false, fechar: true })
+  assert.deepEqual(opcoesDeAbrir([]), { headless: false, fechar: false, leitura: false })
+  assert.deepEqual(opcoesDeAbrir(['--sem-janela']), { headless: true, fechar: false, leitura: false })
+  assert.deepEqual(opcoesDeAbrir(['--fechar']), { headless: false, fechar: true, leitura: false })
+  assert.deepEqual(opcoesDeAbrir(['--leitura']), { headless: false, fechar: false, leitura: true })
+  assert.deepEqual(opcoesDeAbrir(['--leitura', '--sem-janela']), { headless: true, fechar: false, leitura: true })
+  assert.deepEqual(opcoesDeAbrir(['--fechar', '--leitura']), { headless: false, fechar: true, leitura: true })
   assert.throws(() => opcoesDeAbrir(['--headless']), /opcao desconhecida: --headless/)
   assert.throws(() => opcoesDeAbrir(['--sem-janela', '--fechar']), /um de cada vez/)
 })
@@ -921,6 +922,11 @@ test('avisosDeAbrir: D24 so sem headless, pasta de saida so com perfil conferido
   assert.deepEqual(avisosDeAbrir({ ...aberto, perfilConferido: false, semPastaDeSaida: true }), [], 'sem perfil conferido, nada da pasta')
   assert.equal(avisosDeAbrir({ ...aberto, semJanela: true, semPastaDeSaida: true }).length, 2)
   assert.deepEqual(avisosDeAbrir({ jaEstavaAberto: false, perfilConferido: true, porta: P, pid: 4321, semJanela: true, semPastaDeSaida: true }), [], 'Chrome recem-aberto nao avisa')
+  // 5.96: o recado do Chrome de leitura fecha o de leitura
+  const leitura = avisosDeAbrir({ ...aberto, semJanela: true }, false, true)
+  assert.equal(leitura.length, 1)
+  assert.ok(leitura[0].includes(`${FECHAR_CHROME} --leitura`), leitura[0])
+  assert.ok(!semJanela[0].includes('--leitura'), 'o do dedicado fica sem o --leitura')
 })
 
 test('abrirChrome abre, espera a porta e grava a sentinela com o guid', async () => {
@@ -999,6 +1005,24 @@ test('abrirChrome soExistente: perfil que nao existe nao cria perfil (licao 262)
       abrirChrome({ ...MAC, raiz, perfil, porta: P, soExistente: true, existe: c => c !== perfil, fetchFn: ch.fetchFn, spawnFn: ch.spawnFn, perguntarPid: ch.perguntarPid }),
       e => e.estado === 'sem-perfil' && /perfil novo/.test(e.message),
     )
+    assert.equal(ch.abertos.length, 0)
+    assert.equal(existsSync(perfil), false)
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('abrirChrome soExistente no perfil de leitura: perfil que nao existe manda abrir com --leitura e nunca entrar numa conta', async () => {
+  const raiz = temp()
+  const ch = chromeFalso()
+  const perfil = perfilLeitura(raiz)
+  let msg = ''
+  try {
+    await assert.rejects(
+      abrirChrome({ ...MAC, raiz, perfil, porta: P, soExistente: true, existe: c => c !== perfil, fetchFn: ch.fetchFn, spawnFn: ch.spawnFn, perguntarPid: ch.perguntarPid }),
+      e => { msg = e.message; return e.estado === 'sem-perfil' },
+    )
+    assert.ok(msg.length > 0, 'canario: o recado veio')
+    assert.ok(msg.includes('Chrome de leitura') && msg.includes('abrir-chrome.mjs --leitura'), msg)
+    assert.doesNotMatch(msg, /entre na conta|verificacao de conta/, msg)
     assert.equal(ch.abertos.length, 0)
     assert.equal(existsSync(perfil), false)
   } finally { rmSync(raiz, { recursive: true, force: true }) }
@@ -1149,20 +1173,13 @@ test('sessaoCaiu: pagina pedindo login no Mercado Livre da sessao-caida', () => 
   assert.equal(sessaoCaiu({ url: 'https://www.mercadolivre.com.br/gz/account-verification', host: 'lista.mercadolivre.com.br', pedeLogin: true }), 'sessao-caida', 'subdominio do site conta')
   assert.equal(sessaoCaiu({ url: 'https://www.mercadolibre.com/x', host: 'mercadolibre.com', pedeLogin: true }), 'sessao-caida')
   assert.match(AVISO['sessao-caida'], /Entre de novo na conta/)
+  assert.equal(sessaoCaiu({ url: 'https://www.mercadolivre.com.br/gz/account-verification', host: 'mercadolivre.com.br', pedeLogin: true, leitura: true }), 'barrado', 'no Chrome de leitura o mesmo muro e barrado')
 })
 
 test('sessaoCaiu: login no endereco sem formulario na pagina nao para', () => {
   assert.equal(sessaoCaiu({ url: 'https://www.mercadolivre.com.br/login?x=1', host: 'mercadolivre.com.br', pedeLogin: false }), null)
   assert.equal(sessaoCaiu({ url: 'https://www.mercadolivre.com.br/registration?x=1', host: 'mercadolivre.com.br' }), null, 'sem o sinal da pagina, nao para')
   assert.equal(sessaoCaiu({ url: 'https://www.mercadolivre.com.br/login?x=1', host: 'mercadolivre.com.br', pedeLogin: 'sim' }), null, 'so o true da pagina conta')
-})
-
-test('estadoDaUrl: o relogin segue lendo o login pelo endereco', () => {
-  const receita = { host: 'mercadolivre.com.br' }
-  assert.equal(estadoDaUrl('https://www.mercadolivre.com.br/login?x=1', receita), 'sessao-caida')
-  assert.equal(estadoDaUrl('https://www.mercadolivre.com.br/login/captcha', receita), 'captcha')
-  assert.equal(estadoDaUrl('https://lista.mercadolivre.com.br/caneca', receita), null)
-  assert.equal(estadoDaUrl('https://exemplo.com/entrar', { host: 'exemplo.com', sessao: 'entrar' }), 'sessao-caida', 'sessao da receita')
 })
 
 // pagina falsa que roda a funcao do paginaPedeLogin contra um documento de mentira
@@ -1239,366 +1256,256 @@ test('porta.mjs imprime so a porta do projeto', () => {
   assert.ok(Number(saida) >= FAIXA.inicio && Number(saida) < FAIXA.inicio + FAIXA.tamanho, `porta ${saida} fora da faixa`)
 })
 
-// Relogin automatico (5.29, D15). Pagina falsa no molde da do Playwright (url, fill, click): o
-// clique no #entrar leva pra pagina logada, a nao ser que a pagina falsa mande ficar no login.
-const LOGIN = 'https://www.mercadolivre.com.br/login?go=vendas'
-const LOGADA = 'https://www.mercadolivre.com.br/vendas/omni/lista'
-const RECEITA = {
-  conta: 'ML',
-  host: 'mercadolivre.com.br',
-  passos: [
-    { campo: 'usuario', seletor: '#u' }, { clicar: '#seguir' },
-    { campo: 'senha', seletor: '#s' }, { clicar: '#seguir2' },
-    { campo: 'codigo', seletor: '#c' }, { clicar: '#entrar' },
-  ],
-}
-// iscas montadas em pedacos: nenhum literal do teste e o valor inteiro
-const ISCA = { usuario: ['vend', 'edor@', 'x.com'].join(''), senha: ['Se', 'nha', '-9', '!q'].join(''), semente: ['JBSW', 'Y3DP', 'EHPK', '3PXP'].join('') }
-const envDe = (sem = []) => new Map([['ML_USUARIO', ISCA.usuario], ['ML_SENHA', ISCA.senha], ['ML_TOTP', ISCA.semente]].filter(([n]) => !sem.includes(n)))
-const AGORA = 1_700_000_000_000
+// 5.96 (D1): o abrir-chrome do nucleo com --leitura fala do Chrome de leitura e da porta dele (o
+// --fechar com a porta fechada nao abre nem fecha nada)
+test('abrir-chrome.mjs --leitura --fechar olha a porta do Chrome de leitura', () => {
+  const pl = portaDoProjeto(RAIZ, { perfil: perfilLeitura(RAIZ) })
+  assert.notEqual(pl, portaDoProjeto(RAIZ), 'canario: as duas portas diferem')
+  const r = spawnSync(process.execPath, [join(AQUI, '..', 'abrir-chrome.mjs'), '--leitura', '--fechar'], { encoding: 'utf8', timeout: 30_000 })
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout.trim(), `O Chrome de leitura ja estava fechado (porta ${pl}).`)
+})
 
-function paginaFalsa({ inicio = LOGIN, depois = LOGADA, captchaApos = null, desvio = null } = {}) {
+// 5.96 (D1): o Chrome de leitura, sem login, com perfil e porta proprios
+test('perfilLeitura fica em dados/chrome-leitura, irmao do perfil dedicado', () => {
+  assert.equal(perfilLeitura('/raiz'), join('/raiz', 'dados', 'chrome-leitura'))
+  assert.notEqual(perfilLeitura('/raiz'), perfilDedicado('/raiz'))
+})
+
+test('portaDoProjeto da leitura: na faixa, e a base dela com os +10 do pulo nunca cruza a do dedicado', () => {
+  const b = String.fromCharCode(92)
+  let vistas = 0
+  for (let i = 0; i < 300; i++) {
+    const raiz = ['C:', 'Negocios', `Projeto-${i}`].join(b)
+    const logada = portaDoProjeto(raiz, { plataforma: 'win32' })
+    const leitura = portaDoProjeto(raiz, { plataforma: 'win32', perfil: perfilLeitura(raiz) })
+    assert.ok(leitura >= FAIXA.inicio && leitura < FAIXA.inicio + FAIXA.tamanho, `porta ${leitura} fora da faixa`)
+    assert.ok(Math.abs(leitura - logada) > 10, `${raiz}: dedicado ${logada} e leitura ${leitura} colidem nos +10`)
+    vistas += 1
+  }
+  assert.equal(vistas, 300, 'canario: mediu as 300 raizes')
+})
+
+test('portaDoProjeto: cada perfil le a propria sentinela, e a de um nao muda a porta do outro', () => {
+  const d = temp()
+  try {
+    const logada = portaDoProjeto(d)
+    const leitura = portaDoProjeto(d, { perfil: perfilLeitura(d) })
+    assert.notEqual(logada, leitura, 'canario: sem sentinela as duas portas ja diferem')
+    gravar(perfilLeitura(d), { porta: 30123, guid: 'g' })
+    assert.equal(portaDoProjeto(d, { perfil: perfilLeitura(d) }), 30123)
+    assert.equal(portaDoProjeto(d), logada, 'a sentinela da leitura nao mexe na porta do dedicado')
+    gravar(perfilDedicado(d), { porta: 30456, guid: 'g' })
+    assert.equal(portaDoProjeto(d), 30456)
+    assert.equal(portaDoProjeto(d, { perfil: perfilLeitura(d) }), 30123, 'a do dedicado nao mexe na da leitura')
+  } finally { rmSync(d, { recursive: true, force: true }) }
+})
+
+test('abrirChrome com o perfil de leitura abre na porta da leitura, sem apontar download, e o log nomeia o Chrome de leitura', async () => {
+  const raiz = temp()
+  const ch = chromeFalso()
+  const avisos = []
+  try {
+    const perfil = perfilLeitura(raiz)
+    // a porta da leitura antes de abrir (sem sentinela): depois, a sentinela gravada responderia qualquer uma
+    const esperada = portaDoProjeto(raiz, { perfil })
+    assert.notEqual(esperada, portaDoProjeto(raiz), 'canario: a da leitura nao e a do dedicado')
+    const r = await abrirChrome({ ...MAC, raiz, perfil, fetchFn: ch.fetchFn, spawnFn: ch.spawnFn, perguntarPid: ch.perguntarPid, log: m => avisos.push(m) })
+    assert.equal(ch.abertos.length, 1, 'canario: o Chrome abriu')
+    assert.equal(ch.abertos[0].porta, esperada)
+    assert.equal(r.porta, esperada)
+    assert.equal(portaDoProjeto(raiz, { perfil }), esperada, 'a sentinela gravada aponta a mesma porta')
+    assert.ok(ch.abertos[0].args.includes(`--user-data-dir=${perfil}`))
+    assert.equal(existsSync(join(perfil, 'Default', 'Preferences')), false, 'o de leitura nao baixa nada')
+    assert.match(readFileSync(join(perfil, '.gitignore'), 'utf8'), /^\*$/m, 'o perfil de leitura tambem nasce fora do backup')
+    assert.ok(avisos.some(m => m.includes('abrindo o Chrome de leitura')), avisos.join(' | '))
+    // reaberto, nao pede a pasta de saida que ele nunca teve
+    const de = await abrirChrome({ ...MAC, raiz, perfil, fetchFn: ch.fetchFn, spawnFn: ch.spawnFn, perguntarPid: ch.perguntarPid })
+    assert.equal(de.jaEstavaAberto, true)
+    assert.equal(de.semPastaDeSaida, false)
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('abrirChrome da leitura: o pulo de porta nao manda religar o navegador da IA', async () => {
+  const raiz = temp()
+  const perfil = perfilLeitura(raiz)
+  const base = portaDoProjeto(raiz, { perfil })
+  const ch = chromeFalso({ [base]: 'outro' })
+  const avisos = []
+  try {
+    const r = await abrirChrome({ ...MAC, raiz, perfil, fetchFn: ch.fetchFn, spawnFn: ch.spawnFn, perguntarPid: ch.perguntarPid, livre: async p => p !== base, log: m => avisos.push(m) })
+    assert.equal(r.porta, base + 1)
+    const pulo = avisos.find(m => m.includes(`passou pra porta ${base + 1}`))
+    assert.ok(pulo, 'canario: o log do pulo saiu: ' + avisos.join(' | '))
+    assert.ok(!pulo.includes('ligar-mcp.mjs'), pulo)
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('fecharChrome com o perfil de leitura fecha so o da porta da leitura', async () => {
+  const raiz = temp()
+  try {
+    const perfil = perfilLeitura(raiz)
+    const pl = portaDoProjeto(raiz, { perfil })
+    gravar(perfil, { porta: pl, guid: 'g-l' })
+    const ch = chromeFalso({ [pl]: 'g-l', [portaDoProjeto(raiz)]: 'g-d' })
+    const c = cdpFalso({})
+    const cdp = async (...a) => { const v = await c.cdp(...a); if (a[2] === 'Browser.close') delete ch.portas[a[0]]; return v }
+    const r = await fecharChrome({ raiz, perfil, fetchFn: ch.fetchFn, cdp, perguntarPid: async () => null, dormir: async () => {} })
+    assert.deepEqual(r, { fechado: true, estado: 'conferido', porta: pl })
+    assert.ok(ch.portas[portaDoProjeto(raiz)], 'o dedicado segue aberto')
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('conectar no perfil de leitura: fechado manda o abrir-chrome com --leitura e nomeia o Chrome de leitura', async () => {
+  const raiz = temp()
+  try {
+    const perfil = perfilLeitura(raiz)
+    await assert.rejects(
+      conectar({ perfil, carregar: async () => ({ chromium: {} }), skill: 'mercado-livre', fetchFn: async () => { throw new Error('recusou') } }),
+      e => e.estado === 'porta-fechada' && e.message.includes('Chrome de leitura') && e.message.includes('node .claude/skills/conectar/scripts/abrir-chrome.mjs --leitura') && !e.message.includes('mercado-livre/scripts/abrir-chrome'),
+    )
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('conectar no perfil de leitura sem porta liga na porta da sentinela da leitura', async () => {
+  const raiz = temp()
+  try {
+    const perfil = perfilLeitura(raiz)
+    const pl = FAIXA.inicio + 3
+    gravar(perfil, { porta: pl, guid: 'g-l' })
+    const ch = chromeFalso({ [pl]: 'g-l' })
+    const pw = playwrightFalso()
+    await conectar({ perfil, carregar: pw.carregar, fetchFn: ch.fetchFn })
+    assert.deepEqual(pw.ligou, [`http://127.0.0.1:${pl}`])
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('conectarLeitura: fechado abre o Chrome de leitura e liga nele; aberto so liga', async () => {
+  const raiz = temp()
+  const ch = chromeFalso()
+  try {
+    const perfil = perfilLeitura(raiz)
+    const pl = portaDoProjeto(raiz, { perfil })
+    const pw = playwrightFalso()
+    const opcoes = { ...MAC, raiz, carregar: pw.carregar, fetchFn: ch.fetchFn, spawnFn: ch.spawnFn, perguntarPid: ch.perguntarPid }
+    await conectarLeitura(opcoes)
+    assert.equal(ch.abertos.length, 1)
+    assert.ok(ch.abertos[0].args.includes(`--user-data-dir=${perfil}`), 'abriu o perfil de leitura')
+    assert.deepEqual(pw.ligou, [`http://127.0.0.1:${pl}`])
+    await conectarLeitura(opcoes)
+    assert.equal(ch.abertos.length, 1, 'aberto, nao abre outro')
+    assert.deepEqual(pw.ligou, [`http://127.0.0.1:${pl}`, `http://127.0.0.1:${pl}`])
+    assert.equal(existsSync(perfilDedicado(raiz)), false, 'o perfil logado nem se cria')
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+// pagina de mentira de um contexto: o seletor pedido no evaluate acha os elementos de dom[seletor]
+const VISIVEL = { offsetWidth: 10, offsetHeight: 10, getClientRects: () => [1] }
+function paginaDe(ctx, url, dom = {}) {
   const feitos = []
-  let url = inicio
   return {
     feitos,
+    context: () => ctx,
     url: () => url,
-    fill: async (seletor, valor) => { feitos.push(['fill', seletor, valor]) },
-    click: async seletor => {
-      feitos.push(['click', seletor])
-      if (desvio && seletor === desvio.apos) url = desvio.para
-      else if (seletor === captchaApos) url = 'https://www.mercadolivre.com.br/captcha?x=1'
-      else if (seletor === '#entrar') url = depois
+    goto: async (u, o) => { feitos.push(['goto', u, o]); return { status: () => 200 } },
+    evaluate: async (fn, sel) => {
+      globalThis.document = { querySelectorAll: s => (s === sel ? dom[s] || [] : []) }
+      try { return fn(sel) } finally { delete globalThis.document }
     },
-    voltarProLogin() { url = inicio },
-    irPara(u) { url = u },
-    ir: async u => { feitos.push(['ir', u]); url = u },
   }
 }
-const opcoesRelogar = extra => ({ conta: 'ML', receita: RECEITA, env: envDe(), tentadas: new Set(), agora: () => AGORA, dormir: async () => {}, ...extra })
 
-test('relogar: com as tres variaveis preenche usuario, senha e o codigo da hora e devolve relogou', async () => {
-  const pagina = paginaFalsa()
-  const r = await relogar({ pagina, ...opcoesRelogar() })
-  assert.equal(r.resultado, 'relogou')
-  assert.deepEqual(pagina.feitos, [
-    ['fill', '#u', ISCA.usuario], ['click', '#seguir'], ['fill', '#s', ISCA.senha], ['click', '#seguir2'],
-    ['fill', '#c', codigo(ISCA.semente, AGORA)], ['click', '#entrar'],
-  ])
-})
+async function contextoDeLeitura(raiz) {
+  const perfil = perfilLeitura(raiz)
+  const pl = portaDoProjeto(raiz, { perfil })
+  gravar(perfil, { porta: pl, guid: 'g-l' })
+  const ch = chromeFalso({ [pl]: 'g-l' })
+  const pw = playwrightFalso()
+  const b = await conectarLeitura({ ...MAC, raiz, carregar: pw.carregar, fetchFn: ch.fetchFn, spawnFn: ch.spawnFn, perguntarPid: ch.perguntarPid })
+  return b.contexts()[0]
+}
 
-test('relogar: faltando qualquer uma das tres variaveis devolve falta-variavel sem tocar na pagina', async () => {
-  for (const sem of ['ML_USUARIO', 'ML_SENHA', 'ML_TOTP']) {
-    const pagina = paginaFalsa()
-    const r = await relogar({ pagina, ...opcoesRelogar({ env: envDe([sem]) }) })
-    assert.equal(r.resultado, 'falta-variavel', sem)
-    assert.deepEqual(pagina.feitos, [], sem)
-  }
-})
-
-test('relogar: sem receita devolve sem-receita', async () => {
-  const pagina = paginaFalsa()
-  assert.equal((await relogar({ pagina, ...opcoesRelogar({ receita: null }) })).resultado, 'sem-receita')
-  assert.deepEqual(pagina.feitos, [])
-})
-
-test('relogar: com captcha nunca preenche, nem na entrada nem no meio dos passos', async () => {
-  const naEntrada = paginaFalsa({ inicio: 'https://www.mercadolivre.com.br/captcha?x=1' })
-  assert.equal((await relogar({ pagina: naEntrada, ...opcoesRelogar() })).resultado, 'captcha')
-  assert.deepEqual(naEntrada.feitos, [])
-  const noMeio = paginaFalsa({ captchaApos: '#seguir' })
-  assert.equal((await relogar({ pagina: noMeio, ...opcoesRelogar() })).resultado, 'captcha')
-  assert.deepEqual(noMeio.feitos, [['fill', '#u', ISCA.usuario], ['click', '#seguir']], 'parou antes da senha')
-})
-
-test('relogar: captcha na entrada nao gasta a tentativa; resolvido, o relogin ainda roda', async () => {
-  const tentadas = new Set()
-  const pagina = paginaFalsa({ inicio: 'https://www.mercadolivre.com.br/captcha?x=1' })
-  assert.equal((await relogar({ pagina, ...opcoesRelogar({ tentadas }) })).resultado, 'captcha')
-  assert.equal((await relogar({ pagina: paginaFalsa(), ...opcoesRelogar({ tentadas }) })).resultado, 'relogou')
-})
-
-test('relogar: uma tentativa por queda; caiu de novo no mesmo disparo, para sem preencher', async () => {
-  const tentadas = new Set()
-  const pagina = paginaFalsa()
-  assert.equal((await relogar({ pagina, ...opcoesRelogar({ tentadas }) })).resultado, 'relogou')
-  pagina.voltarProLogin()
-  const antes = pagina.feitos.length
-  const r = await relogar({ pagina, ...opcoesRelogar({ tentadas }) })
-  assert.equal(r.resultado, 'falhou')
-  assert.match(r.motivo, /caiu de novo/)
-  assert.equal(pagina.feitos.length, antes, 'a segunda queda nao preencheu nada')
-})
-
-test('relogar: receita de outra conta nao preenche nada (a senha do ML nunca vai pra outro site)', async () => {
-  const pagina = paginaFalsa()
-  const r = await relogar({ pagina, ...opcoesRelogar({ receita: { ...RECEITA, conta: 'LOJA' } }) })
-  assert.equal(r.resultado, 'falhou')
-  assert.match(r.motivo, /conta LOJA/)
-  assert.deepEqual(pagina.feitos, [])
-})
-
-test('relogar: pagina que sai do host da receita ou do https antes de um campo para sem preencher', async () => {
-  for (const para of ['https://outro.exemplo/login', 'http://www.mercadolivre.com.br/login']) {
-    const pagina = paginaFalsa({ desvio: { apos: '#seguir', para } })
-    const r = await relogar({ pagina, ...opcoesRelogar() })
-    assert.equal(r.resultado, 'falhou', para)
-    assert.match(r.motivo, /antes de preencher senha/, para)
-    assert.deepEqual(pagina.feitos, [['fill', '#u', ISCA.usuario], ['click', '#seguir']], para)
-  }
-  const naEntrada = paginaFalsa({ inicio: 'https://outro.exemplo/login' })
-  assert.equal((await relogar({ pagina: naEntrada, ...opcoesRelogar({ receita: { ...RECEITA, host: 'mercadolivre.com.br', sessao: 'login' } }) })).resultado, 'falhou')
-  assert.deepEqual(naEntrada.feitos, [], 'login de outro site na entrada nao recebe nada')
-})
-
-test('relogar: aoTentar roda uma vez quando o relogin comeca, e nao no captcha da entrada', async () => {
-  let vezes = 0
-  const aoTentar = () => { vezes += 1 }
-  await relogar({ pagina: paginaFalsa({ inicio: 'https://www.mercadolivre.com.br/captcha?x=1' }), ...opcoesRelogar({ aoTentar }) })
-  assert.equal(vezes, 0)
-  await relogar({ pagina: paginaFalsa(), ...opcoesRelogar({ aoTentar }) })
-  assert.equal(vezes, 1)
-})
-
-test('tentouHaPouco e marcarTentativa: a marca no perfil segura a segunda queda entre processos', () => {
-  const perfil = temp()
+// 5.96 (D4)
+test('irNaLeitura: pausa de 2 a 4 s antes de cada pagina, e pagina de outro Chrome nao passa', async () => {
+  const raiz = temp()
   try {
-    assert.equal(tentouHaPouco({ perfil, conta: 'ML', agora: AGORA }), false, 'sem marca')
-    marcarTentativa({ perfil, conta: 'ML', agora: AGORA })
-    marcarTentativa({ perfil, conta: 'LOJA', agora: AGORA - JANELA_RELOGIN_MS })
-    assert.equal(tentouHaPouco({ perfil, conta: 'ML', agora: AGORA + 60_000 }), true)
-    assert.equal(tentouHaPouco({ perfil, conta: 'ML', agora: AGORA + JANELA_RELOGIN_MS }), false, 'passou a janela')
-    assert.equal(tentouHaPouco({ perfil, conta: 'LOJA', agora: AGORA }), false, 'marca de outra conta, fora da janela')
-    assert.equal(tentouHaPouco({ perfil, conta: 'OUTRA', agora: AGORA }), false)
-    desmarcarTentativa({ perfil, conta: 'ML' })
-    assert.equal(tentouHaPouco({ perfil, conta: 'ML', agora: AGORA + 60_000 }), false, 'desmarcada')
-    writeFileSync(join(perfil, '.sabinos-relogin.json'), '{')
-    assert.equal(tentouHaPouco({ perfil, conta: 'ML', agora: AGORA }), false, 'marca quebrada nao derruba')
-  } finally {
-    rmSync(perfil, { recursive: true, force: true })
-  }
+    const ctx = await contextoDeLeitura(raiz)
+    const dormidas = []
+    const dormir = async ms => { dormidas.push(ms) }
+    const pagina = paginaDe(ctx, 'about:blank')
+    await irNaLeitura(pagina, 'https://lista.mercadolivre.com.br/a', { dormir, sortear: () => 0, waitUntil: 'domcontentloaded' })
+    await irNaLeitura(pagina, 'https://lista.mercadolivre.com.br/b', { dormir, sortear: () => 0.9999999 })
+    assert.deepEqual(dormidas, [PAUSA_LEITURA.minMs, PAUSA_LEITURA.maxMs])
+    assert.deepEqual(PAUSA_LEITURA, { minMs: 2000, maxMs: 4000 })
+    assert.deepEqual(pagina.feitos.map(f => f[1]), ['https://lista.mercadolivre.com.br/a', 'https://lista.mercadolivre.com.br/b'])
+    assert.deepEqual(pagina.feitos[0][2], { waitUntil: 'domcontentloaded' }, 'as opcoes do goto passam inteiras')
+    // a ordem: a pausa vem antes do goto
+    const ordem = []
+    const p2 = paginaDe(ctx, 'about:blank')
+    p2.goto = async () => { ordem.push('goto') }
+    await irNaLeitura(p2, 'https://x', { dormir: async () => { ordem.push('pausa') } })
+    assert.deepEqual(ordem, ['pausa', 'goto'])
+    // pagina do Chrome dedicado
+    const outra = paginaDe({}, 'about:blank')
+    await assert.rejects(irNaLeitura(outra, 'https://x', { dormir }), /so abre pagina do Chrome de leitura/)
+    assert.deepEqual(outra.feitos, [])
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
 
-test('travarRelogin: um relogin por conta de cada vez, e a trava velha sai', () => {
-  const perfil = temp()
+// 5.96 (D5)
+test('sessaoCaiu no Chrome de leitura: captcha e pedido de login viram barrado; sem a marca de visitante, logado', () => {
+  const busca = 'https://lista.mercadolivre.com.br/acme'
+  const h = 'mercadolivre.com.br'
+  assert.equal(sessaoCaiu({ url: busca, host: h, leitura: true, visitante: true }), null, 'canario: visitante le')
+  assert.equal(sessaoCaiu({ url: 'https://www.mercadolivre.com.br/captcha?x=1', host: h, leitura: true, visitante: true }), 'barrado')
+  assert.equal(sessaoCaiu({ url: busca, host: h, leitura: true, pedeLogin: true, visitante: true }), 'barrado')
+  assert.equal(sessaoCaiu({ url: busca, host: h, leitura: true }), 'logado', 'sem a marca, falha fechada')
+  assert.equal(sessaoCaiu({ url: busca, host: h, leitura: true, visitante: 'sim' }), 'logado', 'so o true conta')
+  const opinioes = 'https://www.mercadolivre.com.br/noindex/catalog/reviews/MLB1'
+  assert.equal(sessaoCaiu({ url: opinioes, host: h, leitura: true, jaVisitante: true }), null, 'pagina de opinioes (sem o topo) depois de uma com a marca')
+  assert.equal(sessaoCaiu({ url: opinioes, host: h, leitura: true }), 'logado', 'opinioes como primeira pagina da conexao')
+  assert.equal(sessaoCaiu({ url: busca, host: h, leitura: true, jaVisitante: true }), 'logado', 'busca sem a marca depois de outra com ela: entrou numa conta no meio')
+  assert.equal(sessaoCaiu({ url: 'https://produto.mercadolivre.com.br/MLB-1', host: h, leitura: true, jaVisitante: true }), 'logado', 'anuncio sem a marca depois de outra com ela')
+  assert.equal(sessaoCaiu({ url: busca + '?volta=/noindex/catalog/reviews/MLB1', host: h, leitura: true, jaVisitante: true }), 'logado', 'o caminho de opinioes so vale no caminho, nao na consulta')
+  assert.equal(sessaoCaiu({ url: 'https://exemplo.com/x', host: 'exemplo.com', leitura: true }), null, 'site fora da tabela')
+  assert.equal(sessaoCaiu({ url: busca, host: h }), null, 'no dedicado nada muda')
+})
+
+test('AVISO do Chrome de leitura: barrado manda pro modo assistido e nunca pra entrar numa conta; o do dedicado fica', () => {
+  assert.ok(AVISO.barrado.length > 50, 'canario: o aviso existe')
+  for (const t of ['modo assistido', 'Ctrl+S', 'dados/ml-salvo', '--de-salvos']) assert.ok(AVISO.barrado.includes(t), t)
+  assert.doesNotMatch(AVISO.barrado, /entr[ae]|login|logar/i)
+  assert.ok(AVISO.logado.includes('saia da conta') && AVISO.logado.includes('Chrome de leitura'), AVISO.logado)
+  assert.match(AVISO['sessao-caida'], /Entre de novo na conta/)
+  assert.match(AVISO.captcha, /Chrome dedicado/)
+})
+
+test('sessaoDaPagina no Chrome de leitura: a primeira pagina do ML precisa da marca; muro barra; o dedicado nao muda', async () => {
+  const raiz = temp()
   try {
-    const soltar = travarRelogin({ perfil, conta: 'ML', agora: AGORA })
-    assert.equal(typeof soltar, 'function', 'canario: o primeiro trava')
-    assert.equal(travarRelogin({ perfil, conta: 'ML', agora: AGORA + 1000 }), null, 'o segundo no meio fica de fora')
-    assert.equal(typeof travarRelogin({ perfil, conta: 'LOJA', agora: AGORA }), 'function', 'outra conta trava a dela')
-    soltar()
-    const de_novo = travarRelogin({ perfil, conta: 'ML', agora: AGORA + 2000 })
-    assert.equal(typeof de_novo, 'function', 'solta, trava de novo')
-    assert.equal(typeof travarRelogin({ perfil, conta: 'ML', agora: AGORA + 2000 + JANELA_RELOGIN_MS }), 'function', 'trava de processo morto sai depois da janela')
-    assert.equal(typeof travarRelogin({ perfil: join(perfil, 'nao-existe'), conta: 'ML' }), 'function', 'sem perfil nao lanca')
-    assert.ok(!existsSync(join(perfil, 'nao-existe')), 'sem perfil nao cria')
-    // criada e ainda sem a hora (o outro processo esta entre o wx e a escrita): segura
-    const vazia = join(perfil, '.sabinos-relogin-trava-VAZIA')
-    writeFileSync(vazia, '')
-    assert.equal(travarRelogin({ perfil, conta: 'VAZIA', agora: AGORA }), null, 'trava vazia e nova segura')
-    const velhaEm = new Date(2020, 0, 1)
-    utimesSync(vazia, velhaEm, velhaEm)
-    assert.equal(typeof travarRelogin({ perfil, conta: 'VAZIA', agora: AGORA }), 'function', 'trava vazia mais velha que a janela sai')
-  } finally {
-    rmSync(perfil, { recursive: true, force: true })
-  }
-})
-
-test('abaDoSite: servidor que aceita a conexao e nao responde o handshake nao prende', async () => {
-  const presos = []
-  const mudo = servidorTcp(s => presos.push(s))
-  await new Promise(r => mudo.listen(0, '127.0.0.1', r))
-  const lista = servidorHttp((req, res) => {
-    res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify([{ type: 'page', url: 'https://www.mercadolivre.com.br/login', webSocketDebuggerUrl: `ws://127.0.0.1:${mudo.address().port}/devtools/page/a` }]))
-  })
-  await new Promise(r => lista.listen(0, '127.0.0.1', r))
-  try {
-    const aba = await Promise.race([
-      abaDoSite({ porta: lista.address().port, hosts: ['mercadolivre.com.br'], timeoutMs: 300 }),
-      new Promise(r => setTimeout(() => r('preso'), 5000)),
-    ])
-    // o prazo da lib (300 ms) vence a corrida com o 'preso': sem ele a promessa nunca resolve
-    assert.equal(aba, null, 'saiu pelo prazo, sem ficar presa')
-    assert.ok(presos.length > 0, 'canario: a lib chegou a conectar no servidor mudo')
-  } finally {
-    for (const s of presos) s.destroy()
-    await new Promise(r => mudo.close(r))
-    await new Promise(r => lista.close(r))
-  }
-})
-
-test('relogar: captcha no meio devolve a tentativa; resolvido, roda de novo', async () => {
-  const tentadas = new Set()
-  let devolvidas = 0
-  const aoDesistir = () => { devolvidas += 1 }
-  assert.equal((await relogar({ pagina: paginaFalsa({ captchaApos: '#seguir' }), ...opcoesRelogar({ tentadas, aoDesistir }) })).resultado, 'captcha')
-  assert.equal(devolvidas, 1)
-  assert.equal((await relogar({ pagina: paginaFalsa(), ...opcoesRelogar({ tentadas, aoDesistir }) })).resultado, 'relogou')
-})
-
-test('relogar: espera a pagina assentar depois de todo clique e quando a url muda entre dois passos', async () => {
-  const pagina = paginaFalsa({ desvio: { apos: '#seguir', para: LOGIN + '/senha' } })
-  const dormir = async ms => { pagina.feitos.push(['dormir', ms]) }
-  const r = await relogar({ pagina, ...opcoesRelogar({ dormir, assentarMs: 1234 }) })
-  assert.equal(r.resultado, 'relogou')
-  const A = ['dormir', 1234]
-  assert.deepEqual(pagina.feitos, [
-    ['fill', '#u', ISCA.usuario], ['click', '#seguir'], A, A, ['fill', '#s', ISCA.senha], ['click', '#seguir2'], A,
-    ['fill', '#c', codigo(ISCA.semente, AGORA)], ['click', '#entrar'], A,
-  ], 'uma espera depois de cada clique e mais uma onde a url mudou (#seguir)')
-})
-
-test('relogar: aba parada no meio do login volta pra entrada antes do primeiro passo', async () => {
-  const receita = { ...RECEITA, entrada: LOGIN }
-  const meio = paginaFalsa({ inicio: 'https://www.mercadolivre.com.br/login/senha' })
-  assert.equal((await relogar({ pagina: meio, ...opcoesRelogar({ receita }) })).resultado, 'relogou')
-  assert.deepEqual(meio.feitos.slice(0, 2), [['ir', LOGIN], ['fill', '#u', ISCA.usuario]])
-  const naEntrada = paginaFalsa({ inicio: LOGIN })
-  await relogar({ pagina: naEntrada, ...opcoesRelogar({ receita }) })
-  assert.ok(!naEntrada.feitos.some(f => f[0] === 'ir'), 'ja na entrada, nao navega')
-  const semEntrada = paginaFalsa({ inicio: 'https://www.mercadolivre.com.br/login/senha' })
-  await relogar({ pagina: semEntrada, ...opcoesRelogar() })
-  assert.ok(!semEntrada.feitos.some(f => f[0] === 'ir'), 'receita sem entrada, nao navega')
-})
-
-test('abaDoSite: o clique que roda na pagina confere o endereco na mesma volta', () => {
-  const clicar = href => {
-    let clicou = false
-    const r = runInNewContext(expressaoClique(JSON.stringify('#ok'), 'mercadolivre.com.br'), {
-      URL, location: { href }, document: { querySelector: () => ({ click: () => { clicou = true } }) },
-    })
-    return { r, clicou }
-  }
-  assert.deepEqual(clicar('https://www.mercadolivre.com.br/login'), { r: true, clicou: true }, 'canario: no site, clica')
-  assert.deepEqual(clicar('http://127.0.0.1:9/login'), { r: false, clicou: false }, 'local fora do host da receita')
-  for (const href of ['https://outro.exemplo/confirmar', 'http://www.mercadolivre.com.br/login', 'https://mercadolivre.com.br.outro.exemplo/x']) {
-    assert.deepEqual(clicar(href), { r: false, clicou: false }, href)
-  }
-})
-
-test('relogar: clique em pagina de outro site nao acontece', async () => {
-  const receita = { ...RECEITA, passos: [{ campo: 'usuario', seletor: '#u' }, { clicar: '#seguir' }, { clicar: '#seguir2' }, { clicar: '#entrar' }] }
-  const pagina = paginaFalsa({ desvio: { apos: '#seguir', para: 'https://outro.exemplo/confirmar' } })
-  const r = await relogar({ pagina, ...opcoesRelogar({ receita }) })
-  assert.equal(r.resultado, 'falhou')
-  assert.match(r.motivo, /antes de clicar em #seguir2/)
-  assert.deepEqual(pagina.feitos, [['fill', '#u', ISCA.usuario], ['click', '#seguir']], 'o botao do outro site nao foi apertado')
-})
-
-test('relogar: pagina que sai do site durante a espera nao recebe o campo seguinte', async () => {
-  const pagina = paginaFalsa({ desvio: { apos: '#seguir', para: LOGIN + '/senha' } })
-  let n = 0
-  // a segunda espera e a da url mudada, antes do campo da senha: a pagina foge pra outro site nela
-  const dormir = async ms => { if (ms === 1234 && ++n === 2) pagina.irPara('https://outro.exemplo/login') }
-  const r = await relogar({ pagina, ...opcoesRelogar({ dormir, assentarMs: 1234 }) })
-  assert.equal(n >= 2, true, 'canario: a espera da url mudada rodou')
-  assert.equal(r.resultado, 'falhou')
-  assert.ok(!pagina.feitos.some(f => f[0] === 'fill' && f[1] === '#s'), 'a senha nao foi pro outro site')
-})
-
-test('relogar: fora do login mas fora do site, depois dos passos, nao conta como relogou', async () => {
-  const pagina = paginaFalsa({ depois: 'https://outro.exemplo/erro' })
-  const r = await relogar({ pagina, ...opcoesRelogar() })
-  assert.equal(r.resultado, 'falhou')
-  assert.match(r.motivo, /saiu de mercadolivre\.com\.br/)
-})
-
-test('abaDoSite: com duas abas do site vai na frente a do login e o log avisa da sobra, sem query', async () => {
-  const s = servidorHttp((req, res) => {
-    res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify([
-      { type: 'page', url: 'https://www.mercadolivre.com.br/vendas?tok=x', webSocketDebuggerUrl: 'ws://127.0.0.1:1/devtools/page/a' },
-      { type: 'page', url: 'https://www.mercadolivre.com.br/login?tok=y', webSocketDebuggerUrl: 'ws://127.0.0.1:1/devtools/page/b' },
-    ]))
-  })
-  await new Promise(r => s.listen(0, '127.0.0.1', r))
-  const linhas = []
-  try {
-    await abaDoSite({ porta: s.address().port, hosts: ['mercadolivre.com.br'], naFrente: u => /login/.test(u), log: m => linhas.push(m) })
-  } finally {
-    await new Promise(r => s.close(r))
-  }
-  assert.equal(linhas.length, 1)
-  assert.match(linhas[0], /^2 abas do site abertas; usando https:\/\/www\.mercadolivre\.com\.br\/login e deixando https:\/\/www\.mercadolivre\.com\.br\/vendas$/)
-})
-
-test('relogar: pagina que fica no login depois dos passos devolve falhou', async () => {
-  const pagina = paginaFalsa({ depois: LOGIN })
-  const r = await relogar({ pagina, ...opcoesRelogar() })
-  assert.equal(r.resultado, 'falhou')
-  assert.match(r.motivo, /continuou no login/)
-})
-
-test('relogar: pagina fora do login nao preenche nada', async () => {
-  const pagina = paginaFalsa({ inicio: LOGADA })
-  assert.equal((await relogar({ pagina, ...opcoesRelogar() })).resultado, 'falhou')
-  assert.deepEqual(pagina.feitos, [])
-})
-
-test('relogar: site fora da tabela usa o sessao e o captcha da receita', async () => {
-  const receita = { conta: 'ML', host: 'loja.exemplo', sessao: '/entrar', captcha: '/desafio', passos: [{ campo: 'usuario', seletor: '#u' }, { clicar: '#entrar' }] }
-  const pagina = paginaFalsa({ inicio: 'https://loja.exemplo/entrar', depois: 'https://loja.exemplo/painel' })
-  assert.equal((await relogar({ pagina, ...opcoesRelogar({ receita }) })).resultado, 'relogou')
-  const desafio = paginaFalsa({ inicio: 'https://loja.exemplo/desafio' })
-  const r = await relogar({ pagina: desafio, ...opcoesRelogar({ receita }) })
-  assert.equal(r.resultado, 'captcha')
-  assert.match(r.motivo, /o site loja\.exemplo pediu verificacao/, 'o aviso cita o site da receita, nao o Mercado Livre')
-})
-
-test('relogar: campo que nao aparece devolve falhou com o seletor, sem o valor', async () => {
-  const pagina = paginaFalsa()
-  pagina.fill = async () => { throw new Error(`timeout esperando #s com ${ISCA.senha}`) }
-  const r = await relogar({ pagina, ...opcoesRelogar() })
-  assert.equal(r.resultado, 'falhou')
-  assert.match(r.motivo, /#u/)
-  assert.ok(!r.motivo.includes(ISCA.senha), 'o recado nao repassa a mensagem de erro, que pode levar o valor')
-})
-
-test('relogar: nenhum valor do .env vai pro log nem pro resultado', async () => {
-  const linhas = []
-  const pagina = paginaFalsa()
-  const r = await relogar({ pagina, ...opcoesRelogar({ log: m => linhas.push(m) }) })
-  const tudo = linhas.join('|') + JSON.stringify(r)
-  assert.ok(linhas.length > 0, 'canario: o relogar escreveu no log')
-  assert.ok(`(${ISCA.senha})`.includes(ISCA.senha), 'canario: a busca da isca casa')
-  for (const v of [ISCA.usuario, ISCA.senha, ISCA.semente, codigo(ISCA.semente, AGORA)]) assert.ok(!tudo.includes(v), 'valor no log')
-})
-
-test('receitaValida: aceita a forma da receita e recusa o resto com o motivo', () => {
-  assert.equal(receitaValida(RECEITA), null)
-  assert.equal(receitaValida({ ...RECEITA, entrada: 'https://www.mercadolivre.com.br/vendas', sessao: 'login', captcha: 'captcha' }), null)
-  assert.match(receitaValida(null), /objeto/)
-  assert.match(receitaValida({ ...RECEITA, conta: undefined }), /conta/)
-  assert.match(receitaValida({ ...RECEITA, conta: 'ml' }), /conta/)
-  assert.match(receitaValida({ ...RECEITA, host: '' }), /host/)
-  assert.match(receitaValida({ ...RECEITA, passos: [] }), /passos/)
-  assert.match(receitaValida({ ...RECEITA, passos: [{ campo: 'cpf', seletor: '#x' }] }), /campo/)
-  assert.match(receitaValida({ ...RECEITA, passos: [{ campo: 'senha' }] }), /seletor/)
-  assert.match(receitaValida({ ...RECEITA, entrada: 'https://outro.site/login' }), /entrada/)
-  assert.match(receitaValida({ ...RECEITA, entrada: 'http://www.mercadolivre.com.br/' }), /entrada/)
-  assert.match(receitaValida({ ...RECEITA, sessao: '(' }), /sessao/)
-})
-
-// receita so entra com a prova ao vivo (a do ML no C3 de 2026-10-28); a data mora no relogar.md,
-// conferida pelo bancada/relogar-kit.test.mjs
-test('receitas-login.json: toda receita e valida e cada conta aparece uma vez', () => {
-  const lista = JSON.parse(readFileSync(join(AQUI, '..', 'receitas-login.json'), 'utf8'))
-  assert.ok(Array.isArray(lista) && lista.length > 0, 'canario: a lista veio')
-  assert.deepEqual(lista.map(receitaValida).filter(Boolean), [])
-  assert.equal(new Set(lista.map(r => r.conta)).size, lista.length, 'conta repetida na lista')
-})
-
-test('abaDoSite: sem aba no site e sem abrir devolve null; porta morta tambem', async () => {
-  const s = servidorHttp((req, res) => {
-    res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify([{ type: 'page', url: 'https://outro.site/x', webSocketDebuggerUrl: 'ws://127.0.0.1:1/devtools/page/a' }]))
-  })
-  await new Promise(r => s.listen(0, '127.0.0.1', r))
-  try {
-    assert.equal(await abaDoSite({ porta: s.address().port, hosts: ['mercadolivre.com.br'] }), null)
-  } finally {
-    await new Promise(r => s.close(r))
-  }
-  assert.equal(await abaDoSite({ porta: await portaMorta(), hosts: ['mercadolivre.com.br'] }), null)
+    const busca = 'https://lista.mercadolivre.com.br/acme'
+    const h = 'mercadolivre.com.br'
+    const comMarca = { [MARCA_VISITANTE]: [VISIVEL] }
+    const escondida = { [MARCA_VISITANTE]: [{ offsetWidth: 0, offsetHeight: 0, getClientRects: () => [] }] }
+    // conexao nova: sem a marca na primeira pagina, logado
+    const ctx1 = await contextoDeLeitura(raiz)
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, busca, {}), h), 'logado')
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, busca, escondida), h), 'logado', 'marca escondida nao conta')
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, 'https://lista.mercadolivre.com.br/captcha', comMarca), h), 'barrado')
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, busca, { ...comMarca, [SINAL_LOGIN]: [VISIVEL] }), h), 'barrado', 'muro com a marca segue barrado')
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, 'https://anvisa.gov.br/x', comMarca), 'anvisa.gov.br'), null, 'outro site')
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, busca, {}), h), 'logado', 'a marca vista em outro site nao vale pro ML: a pagina do ML sem a marca segue logado')
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, busca, comMarca), h), null)
+    // depois da marca, a pagina de opinioes (topo reduzido, sem a marca) passa
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, 'https://www.mercadolivre.com.br/noindex/catalog/reviews/MLB1', {}), h), null)
+    // as outras paginas conferem a marca toda vez: sumiu no meio da conexao (entrou numa conta), logado
+    assert.equal(await sessaoDaPagina(paginaDe(ctx1, busca, {}), h), 'logado', 'busca sem a marca depois de uma com ela')
+    // outra conexao comeca do zero
+    const ctx2 = await contextoDeLeitura(raiz)
+    assert.notEqual(ctx1, ctx2, 'canario: conexao nova')
+    assert.equal(await sessaoDaPagina(paginaDe(ctx2, busca, {}), h), 'logado')
+    // pagina do Chrome dedicado (contexto que nao veio da leitura) segue a regra de antes
+    assert.equal(await sessaoDaPagina(paginaDe({}, busca, {}), h), null)
+    assert.equal(await sessaoDaPagina(paginaDe({}, busca, { [SINAL_LOGIN]: [VISIVEL] }), h), 'sessao-caida')
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
 })

@@ -43,6 +43,7 @@
    passo (desligar troca pela manual, entrada `regra5-com-stop`).
 8. Cada entrada abre com **Desde** (a versão do kit em que ela chegou; `próxima` enquanto essa
    versão não saiu) e **Pra você** (a frase que se mostra à pessoa), antes do **O que é**.
+   Entrada com **Saiu** no fim é histórico de recurso que saiu do kit: o `pendentes` não lista.
 
 ## aviso-backup-falhou
 
@@ -954,8 +955,8 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 ## regra-senha-de-site
 
 **Desde:** 5.26
-**Pra você:** Sua chave fica no arquivo de chaves, e a senha de site só fica guardada se você ligar o login automático daquela conta.
-**O que é:** a regra "Chave no `.env`." separa chave de API de senha de site: a chave fica no `.env`, e a senha de site não se guarda, salvo na conta em que você ligar o relogin automático (o `/conectar` explica).
+**Pra você:** Sua chave fica no arquivo de chaves, e a senha de site ganha uma regra própria, que o `/conectar` explica.
+**O que é:** a regra "Chave no `.env`." separa chave de API de senha de site: a chave fica no `.env`, e a senha de site passa a seguir o `/conectar`. As entradas `regra-senha-no-env` e `senha-ml-login-da-pessoa`, que vêm depois, trazem a regra de hoje.
 **Por quê:** a regra antiga mandava guardar senha no `.env` junto da chave, e quem pega o `.env` leva a conta.
 **Te afeta se:** o `AGENTS.md` do projeto tem o texto "Chave e senha só em arquivo `.env`".
 **Como aplicar:** no `AGENTS.md` do projeto (arquivo misto), achar a regra pelo título **Chave no `.env`.** e trocar só a frase dela por "Chave de API só no `.env`, nunca no chat; senha de site: ver `/conectar`.", sem mudar o número da regra. Mostrar a troca e gravar com o sim.
@@ -970,6 +971,7 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto não tem `.claude/skills/conectar/scripts/relogar.mjs`.
 **Como aplicar:** nada no projeto; o motor traz.
 **Como testar:** `node .claude/skills/conectar/scripts/relogar.mjs ML` responde `falta-variavel` num projeto sem as três linhas do `ML` no `.env`.
+**Saiu:** 5.72. O login automático saiu do kit (no Mercado Livre o login é sempre da pessoa); a entrada fica só como histórico e o `pendentes` nunca a oferece. Quem tinha recebe a `ml-chrome-de-leitura`.
 
 ## porteiro-do-perfil
 
@@ -1399,3 +1401,23 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** `node "<kit>/_ferramentas/atualizar-projeto.mjs" conferir .` imprime uma linha que começa com `Aviso do backup:`.
 **Como aplicar:** mostrar o aviso à pessoa e fazer a pergunta dele. Com a resposta, seguir o conserto daquele lado, mostrando o antes e o depois e gravando só com o sim: quer o automático e a regra é a manual, trocar essa regra, pelo número que o aviso diz, pela **Auto-sync** do `_modelo/AGENTS.md` do kit com o mesmo número; não quer e tem o `Stop`, tirar do `Stop` do `.claude/settings.json` só o comando do backup (o que cita `auto-sync.mjs` ou `auto-sync:`) e manter os outros, e o bloco `Stop` só sai inteiro se ficar vazio; quer e falta o `Stop`, acrescentar ao `Stop` do `.claude/settings.json` o comando do backup (o do `_modelo/.claude/settings.json`, que chama o `auto-sync.mjs`) e manter os outros, criando o bloco `Stop` só se ele não existir (e o `.claude/hooks/auto-sync.mjs`, se faltar); não quer e a regra é a do auto-sync, trocar essa regra, pelo número que o aviso diz, pelo texto manual que o aviso traz.
 **Como testar:** o `conferir` rodado de novo não imprime nenhuma linha `Aviso do backup:`, e o `settings.json` continua JSON válido.
+
+## senha-ml-login-da-pessoa
+
+**Desde:** 5.72
+**Pra você:** No Mercado Livre o login passa a ser sempre seu, na janela: a IA não usa senha guardada pra entrar lá. Nos outros sites segue igual.
+**O que é:** a regra **Chave no `.env`.** do `AGENTS.md` ganha a exceção "no Mercado Livre o login é sempre da pessoa", e o aviso do topo do `_contexto/infra.md` também. Nos outros sites a senha segue podendo ficar no `.env`, e a IA lê de lá pra entrar, sem mostrar.
+**Por quê:** os termos de desenvolvedor do Mercado Livre proíbem robô no site, e entrar na conta com senha guardada é o que o antifraude procura; com o login sempre seu, a conta de vendedor fica longe do robô.
+**Te afeta se:** a regra com o título **Chave no `.env`.** do `AGENTS.md` do projeto tem "a IA lê pra usar, nunca mostra" e não tem "Mercado Livre", ou o `_contexto/infra.md` tem "Senha de site também vai no `.env`" e não tem "Mercado Livre".
+**Como aplicar:** no `AGENTS.md`, achar a regra pelo título **Chave no `.env`.** e trocar o trecho "nunca mostra (`/conectar`)." por "nunca mostra; no Mercado Livre o login é sempre da pessoa (`/conectar`).", sem mudar o número. No `_contexto/infra.md` (arquivo da pessoa), trocar só "a IA lê de lá pra fazer o login e nunca mostra no chat." por "a IA lê de lá pra fazer o login e nunca mostra no chat, menos no Mercado Livre, onde o login é sempre seu, na janela.", sem mexer no resto do que a pessoa escreveu. Mostrar o antes e o depois e gravar com o sim.
+**Como testar:** a regra **Chave no `.env`.** do `AGENTS.md` contém "no Mercado Livre o login é sempre da pessoa", e o `_contexto/infra.md` contém "menos no Mercado Livre".
+
+## ml-chrome-de-leitura
+
+**Desde:** 5.72
+**Pra você:** A pesquisa de concorrente no Mercado Livre passa a rodar num Chrome à parte, sem login em conta nenhuma, que abre sozinho: a sua conta de vendedor fica longe do robô. O login no Mercado Livre passa a ser sempre seu, na janela. Se o Mercado Livre barrar a leitura, você salva a página com Ctrl+S e o sistema lê o arquivo.
+**O que é:** quatro mudanças juntas. 1) O Chrome de leitura: a `/pesquisar-tendencia`, a `/espionar-concorrente`, a `/engenharia-reversa` e o gate de marca da `/pode-vender` leem num Chrome à parte, com perfil em `dados/chrome-leitura/`, sem login, que abre sozinho e espera de 2 a 4 segundos entre uma página e outra, como gente. O Chrome dedicado logado (`dados/chrome-perfil/`) fica pro simulador de custos. 2) Saiu o login automático do Mercado Livre: o sistema não usa mais `ML_USUARIO`, `ML_SENHA` nem `ML_TOTP`; se a sessão cair, ele avisa e você entra na mão. 3) O modo assistido: quando o Mercado Livre barra o robô, você abre a página no seu Chrome de sempre, salva com Ctrl+S em `dados/ml-salvo/` e a skill lê de lá (`--de-salvos`). 4) O navegador logado da IA (o servidor `navegador`) não abre mais página do Mercado Livre: a trava `barrar-mcp` barra.
+**Por quê:** os termos de desenvolvedor do Mercado Livre proíbem robô no site (item 7.6) e deixam o Mercado Livre cortar o seu acesso à API sem aviso (item 14). Com a leitura rodando logada, uma punição chegaria direto na conta de vendedor e levaria junto publicar e responder. E a senha com o código do 2FA no `.env` era risco: quem pegasse o `.env` levava a conta, sem precisar do celular.
+**Te afeta se:** o projeto tem `.claude/skills/espionar-concorrente/` e o `.gitignore` não tem `dados/chrome-leitura/` ou não tem `dados/ml-salvo/`; ou `node .claude/skills/conectar/scripts/chave.mjs tem ML_USUARIO`, `tem ML_SENHA` ou `tem ML_TOTP` responde `tem`.
+**Como aplicar:** rodar o `aplicar` antes, que traz as skills novas e sugere remover os arquivos do login automático que saíram do `/conectar` (`scripts/relogar.mjs`, `scripts/totp.mjs`, `scripts/receitas-login.json` e `referencias/relogar.md`): aprovar a remoção. No `.gitignore` do projeto, acrescentar `dados/chrome-leitura/` e `dados/ml-salvo/` no bloco "Bloqueio de proposito" (sem ele, no fim do arquivo, depois de toda linha que começa com `!`). Se o `chave.mjs` respondeu `tem` pra `ML_USUARIO`, `ML_SENHA` ou `ML_TOTP`: pedir pra pessoa apagar essas linhas do `.env` pelo editor (a IA não mexe no `.env`), e explicar que, por segurança, vale cadastrar o 2FA de novo na conta do Mercado Livre (tirar o app autenticador antigo e pôr de novo), porque a semente antiga ficou guardada no `.env`. Contar que a pesquisa de concorrente agora abre sozinha um Chrome novo, sem login, e que nesse Chrome não se entra em conta nenhuma.
+**Como testar:** o `.gitignore` tem `dados/chrome-leitura/` e `dados/ml-salvo/`, e `node .claude/skills/conectar/scripts/chave.mjs tem ML_USUARIO`, `tem ML_SENHA` e `tem ML_TOTP` respondem `falta`.

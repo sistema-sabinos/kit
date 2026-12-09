@@ -164,15 +164,16 @@ sai do produto (`mei-ocupacao`). Com o dinheiro e as horas da etapa 0:
 
 1. Conversar 3 a 5 ideias de nicho (gosto dela, o que ela conhece, ticket que
    cabe no investimento).
-2. Rodar `/pode-vender` em cada finalista. Reprovado sai. Antes, o gate de
-   marca precisa do Chrome dedicado com sessão (o Mercado Livre pede login
-   depois de poucas buscas sem conta, medido em 2026-10-08): rodar
-   `npm install --prefix .claude/skills/mercado-livre` e
-   `node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs`; na janela,
-   entrar com qualquer conta de comprador do Mercado Livre (a pessoal serve;
-   criar é grátis). INCONCLUSIVO por login ou leitura nesta etapa não reprova o
-   finalista: entrar e rodar de novo; persistindo, seguir pela busca manual da
-   seção 3 da `/pode-vender` e revalidar na etapa 8.
+2. Rodar `/pode-vender` em cada finalista. Reprovado sai. O gate de marca roda
+   no Chrome de leitura, um Chrome à parte, sem login em conta nenhuma, que
+   abre sozinho; antes, uma vez, rodar
+   `npm install --prefix .claude/skills/mercado-livre`. Não precisa entrar em
+   conta nenhuma (numa sonda de 2026-12-08, o Chrome sem login abriu 5 buscas e
+   2 anúncios sem muro, volume pequeno). INCONCLUSIVO por bloqueio ou leitura
+   nesta etapa não reprova o finalista: se o Mercado Livre barrou, usar o modo
+   assistido da `/pode-vender` (a pessoa salva a busca com Ctrl+S e a skill lê
+   o arquivo); persistindo, seguir pela busca manual da seção 3 da
+   `/pode-vender` e revalidar na etapa 8.
 3. Medir a demanda dos que sobraram pela busca aberta do Mercado Livre, no
    navegador comum dela, guiada por print: quantos anúncios
    aparecem, a faixa de preço dos primeiros resultados e quantos vendidos eles
@@ -259,7 +260,9 @@ No dropshipping, marcar esta etapa como "não se aplica" e pular pra 8.
    (baixa o Playwright, que o simulador usa pra comandar o Chrome dedicado; leva uns minutos).
 2. Simular a margem de cada candidato:
    `node .claude/skills/montar-anuncio/scripts/simular.mjs --termo "<produto>" --preco <X,XX> --tipo classico --frete gratis --custo <C>`
-   (precisa do Chrome dedicado do pacote: `node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs`).
+   (precisa do Chrome dedicado do pacote, logado na conta da empresa criada na
+   etapa 6: `node .claude/skills/mercado-livre/scripts/abrir-chrome.mjs` e, na
+   primeira vez, a pessoa entra na conta, na janela).
    Com o `imposto_pct` ainda vazio (a etapa 6 deixou pro contador), o `--custo`
    para com erro e o próprio recado diz o caminho: rodar sem ele e fazer a
    conta à mão, "Você recebe" menos o custo,
@@ -276,10 +279,12 @@ No dropshipping, marcar esta etapa como "não se aplica" e pular pra 8.
    muda pra `bling` se ela usar.
 2. Seguir a seção "Primeira vez" do `/mercado-livre`, inclusive o item 4
    (autorizar a conta do Mercado Livre), que pra quem vem da trilha acontece
-   aqui, com a conta da etapa 6 criada e antes da esteira. No Chrome dedicado,
-   sair da conta de comprador da etapa 2 e entrar na conta da empresa criada
-   na etapa 6. Finalista que ficou INCONCLUSIVO na etapa 2 roda a `/pode-vender`
-   de novo agora.
+   aqui, com a conta da etapa 6 criada e antes da esteira. O Chrome dedicado
+   fica com a conta da empresa criada na etapa 6 (quem pulou a etapa 7 entra
+   nela agora, na janela, pelo `abrir-chrome.mjs` do pacote): ele serve ao
+   simulador de custos e ao painel, e a pesquisa de concorrente segue no
+   Chrome de leitura, sem login. Finalista que ficou INCONCLUSIVO na etapa 2
+   roda a `/pode-vender` de novo agora.
 3. Fotos: produto próprio, a pessoa fotografa (`ml-fotos`); dropshipping, as
    fotos do fornecedor, com a autorização de uso dele.
 4. Código de barras (`ml-gtin`): o do fabricante, nunca inventado.

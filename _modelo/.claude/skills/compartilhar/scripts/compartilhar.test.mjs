@@ -181,9 +181,10 @@ test('varrer acusa arquivo de sessao pelo nome', () => {
   comProjeto({
     'acme/storage-state.json': '{}', 'acme/rede.har': '{}', 'acme/.auth/s.json': '{}', 'acme/dados/sessao/a.md': 'x',
     'acme/dados/chrome-perfil/Default/Prefs': 'x', 'acme/.playwright-mcp/p.yml': 'x', 'acme/notas.md': 'nada aqui\n',
+    'acme/dados/chrome-leitura/Default/Prefs': 'x', 'acme/dados/ml-salvo/garrafa.html': 'x',
   }, raiz => {
     const r = varrer(join(raiz, 'acme'))
-    assert.deepEqual(r.sessoes, ['.auth/', '.playwright-mcp/', 'dados/chrome-perfil/', 'dados/sessao/', 'rede.har', 'storage-state.json'])
+    assert.deepEqual(r.sessoes, ['.auth/', '.playwright-mcp/', 'dados/chrome-leitura/', 'dados/chrome-perfil/', 'dados/ml-salvo/', 'dados/sessao/', 'rede.har', 'storage-state.json'])
     assert.throws(() => execFileSync('node', [SCRIPT, 'varrer', 'acme'], { cwd: raiz, stdio: 'pipe' }), e => e.status === 2)
   })
   // a varredura de segredo pula pasta sessao em qualquer lugar; o nome tem de pegar o que ela nao le

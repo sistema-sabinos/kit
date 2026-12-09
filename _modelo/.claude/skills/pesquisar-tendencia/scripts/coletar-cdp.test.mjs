@@ -3,11 +3,11 @@
 // barra as letras seguidas de 6 ou mais digitos em qualquer arquivo do kit.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { argumentos, lerEntrada, urlDaBusca, chaveDoAnuncio, tipoDoLink, deduplicar, coletarBusca, coletar, mesclarBruto, oQueFalta } from './coletar-cdp.mjs'
-import { SINAL_LOGIN } from '../../conectar/scripts/lib/navegador.mjs'
+import { SINAL_LOGIN, MARCA_VISITANTE, AVISO, PAUSA_LEITURA, SENTINELA, irNaLeitura, conectar, perfilLeitura, portaDoProjeto } from '../../conectar/scripts/lib/navegador.mjs'
 
 const L = 'MLB'
 const id = n => L + n
@@ -86,56 +86,116 @@ test('deduplicar acrescenta tipo e vendidos (os formatos que a busca mostra) e t
 // Pagina falsa: cada "tela" e o que extrairCards devolveria; clicar em Seguinte anda uma tela.
 // vaziasAntes: quantas leituras da primeira tela voltam vazias antes dos cards aparecerem.
 // pedeLogin: a pagina mostra o formulario de entrada (o sinal que o paginaPedeLogin le).
-function paginaFalsa(telas, { urlDoLogin = null, pedeLogin = false, travarNoSeguinte = false, vaziasAntes = 0 } = {}) {
+// visitante: a pagina mostra a marca de visitante do topo (5.96, o Chrome de leitura confere).
+// ctx: o contexto da pagina (o do Chrome de leitura de mentira, ou outro). feitos anota goto e click.
+function paginaFalsa(telas, { ctx, urlDoLogin = null, pedeLogin = false, visitante = true, travarNoSeguinte = false, vaziasAntes = 0 } = {}) {
   let atual = 0
   let url = ''
   let vazias = vaziasAntes
+  const feitos = []
   return {
-    goto: async u => { url = urlDoLogin || u },
+    feitos,
+    context: () => ctx,
+    goto: async u => { feitos.push('goto'); url = urlDoLogin || u },
     url: () => url,
     evaluate: async (f, arg) => {
       if (arg === SINAL_LOGIN) return pedeLogin
+      if (arg === MARCA_VISITANTE) return visitante
       if (f.name !== 'extrairCards') return undefined
       if (vazias > 0) { vazias--; return [] }
       return telas[atual]
     },
     locator: () => ({ count: async () => (atual < telas.length - 1 ? 1 : 0) }),
-    click: async () => { if (!travarNoSeguinte) { atual++; url = `${url.split('#')[0]}#p${atual + 1}` } },
+    click: async () => { feitos.push('click'); if (!travarNoSeguinte) { atual++; url = `${url.split('#')[0]}#p${atual + 1}` } },
   }
 }
 const card = (t, n) => ({ titulo: t, url: `https://produto.mercadolivre.com.br/${L}-${n}-x`, preco: 10 })
-const semEspera = { espera: async () => {} }
+
+// Contexto do Chrome de leitura de mentira (5.96): a lib so trata como de leitura o contexto que o
+// conectar ligou no perfil dados/chrome-leitura, entao o teste liga por ela, com Chrome e Playwright
+// falsos. O irNaLeitura e o de verdade, com a pausa anotada (pausas) em vez de dormida.
+async function leitura() {
+  const raiz = mkdtempSync(join(tmpdir(), 'leitura-'))
+  try {
+    const perfil = perfilLeitura(raiz)
+    const porta = portaDoProjeto(raiz, { perfil })
+    mkdirSync(perfil, { recursive: true })
+    writeFileSync(join(perfil, SENTINELA), JSON.stringify({ porta, guid: 'g-l', perfil }))
+    const ctx = { pages: () => [], on: () => {}, newCDPSession: async () => ({ send: async () => {} }) }
+    const fetchFn = async () => ({ ok: true, json: async () => ({ webSocketDebuggerUrl: `ws://127.0.0.1:${porta}/devtools/browser/g-l` }) })
+    await conectar({ perfil, porta, fetchFn, carregar: async () => ({ chromium: { connectOverCDP: async () => ({ contexts: () => [ctx] }) } }) })
+    const pausas = []
+    const ir = (page, url, opcoes) => irNaLeitura(page, url, { ...opcoes, dormir: async ms => { pausas.push(ms) } })
+    return { ctx, pausas, opcoes: { espera: async () => {}, ir } }
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+}
 
 test('coletarBusca junta duas paginas clicando em Seguinte e tira o repetido', async () => {
-  const page = paginaFalsa([[card('a', '1000001'), card('b', '1000002')], [card('b', '1000002'), card('c', '1000003')]])
-  const r = await coletarBusca(page, 'bala', semEspera)
+  const l = await leitura()
+  const page = paginaFalsa([[card('a', '1000001'), card('b', '1000002')], [card('b', '1000002'), card('c', '1000003')]], { ctx: l.ctx })
+  const r = await coletarBusca(page, 'bala', l.opcoes)
   assert.equal(r.total, 3)
   assert.equal(r.erro, undefined)
+  assert.equal(l.pausas.length, 1, 'a busca abriu pelo irNaLeitura, com a pausa de gente')
+})
+
+// 5.96 (D4): o clique no Seguinte tambem espera a pausa de gente, antes de clicar
+test('coletarBusca: o clique no Seguinte espera a PAUSA_LEITURA antes', async () => {
+  const l = await leitura()
+  const page = paginaFalsa([[card('a', '1000001')], [card('c', '1000003')]], { ctx: l.ctx })
+  const ordem = []
+  page.click = (clicar => async (...x) => { ordem.push('click'); return clicar(...x) })(page.click)
+  const espera = async ms => { ordem.push(ms) }
+  await coletarBusca(page, 'bala', { ...l.opcoes, espera, sortear: () => 0 })
+  const i = ordem.indexOf('click')
+  assert.ok(i > 0, `canario: clicou (${JSON.stringify(ordem)})`)
+  assert.equal(ordem[i - 1], PAUSA_LEITURA.minMs, `a pausa vem logo antes do clique: ${JSON.stringify(ordem)}`)
+  const ordem2 = []
+  const page2 = paginaFalsa([[card('a', '1000001')], [card('c', '1000003')]], { ctx: l.ctx })
+  page2.click = (clicar => async (...x) => { ordem2.push('click'); return clicar(...x) })(page2.click)
+  await coletarBusca(page2, 'bala', { ...l.opcoes, espera: async ms => { ordem2.push(ms) }, sortear: () => 0.9999999 })
+  assert.equal(ordem2[ordem2.indexOf('click') - 1], PAUSA_LEITURA.maxMs)
+})
+
+test('coletarBusca: sem o ir do teste, a busca so abre em pagina do Chrome de leitura', async () => {
+  const page = paginaFalsa([[card('a', '1000001')]], { ctx: {} })
+  await assert.rejects(coletarBusca(page, 'bala', { espera: async () => {} }), /so abre pagina do Chrome de leitura/)
+  assert.deepEqual(page.feitos, [], 'nao chegou a ir')
 })
 
 test('coletarBusca para na pagina 1 quando o Seguinte nao muda a URL, sem recoletar a mesma', async () => {
-  const page = paginaFalsa([[card('a', '1000001')], [card('z', '1000009')]], { travarNoSeguinte: true })
-  const r = await coletarBusca(page, 'bala', semEspera)
+  const l = await leitura()
+  const page = paginaFalsa([[card('a', '1000001')], [card('z', '1000009')]], { ctx: l.ctx, travarNoSeguinte: true })
+  const r = await coletarBusca(page, 'bala', l.opcoes)
   assert.deepEqual(r.itens.map(i => i.titulo), ['a'])
 })
 
 // 5.49 (bloco C, 2026-11-03): cair no login se le na pagina (formulario de entrada), nao
 // mais pelo login no endereco; o endereco com login e sem formulario segue coletando.
-test('coletarBusca devolve erro (e lista vazia, nunca preco inventado) quando cai no login', async () => {
-  const r = await coletarBusca(paginaFalsa([[card('a', '1000001')]], { urlDoLogin: 'https://www.mercadolivre.com.br/login?x', pedeLogin: true }), 'bala', semEspera)
-  assert.match(r.erro, /login/)
+// 5.96 (D5): no Chrome de leitura o formulario e barrado (manda pro modo assistido) e a pagina sem a
+// marca de visitante e logado (manda sair da conta), nunca "entre de novo na conta".
+test('coletarBusca devolve erro (e lista vazia, nunca preco inventado) quando o Chrome de leitura e barrado ou esta logado', async () => {
+  const l = await leitura()
+  const r = await coletarBusca(paginaFalsa([[card('a', '1000001')]], { ctx: l.ctx, urlDoLogin: 'https://www.mercadolivre.com.br/login?x', pedeLogin: true }), 'bala', l.opcoes)
+  assert.equal(r.erro, AVISO.barrado)
+  assert.match(r.erro, /modo assistido/)
+  assert.doesNotMatch(r.erro, /entre de novo na conta/i)
   assert.deepEqual(r.itens, [])
-  const soEndereco = await coletarBusca(paginaFalsa([[card('a', '1000001')]], { urlDoLogin: 'https://www.mercadolivre.com.br/login?x' }), 'bala', semEspera)
+  const logado = await coletarBusca(paginaFalsa([[card('a', '1000001')]], { ctx: l.ctx, visitante: false }), 'bala', l.opcoes)
+  assert.equal(logado.erro, AVISO.logado)
+  assert.deepEqual(logado.itens, [])
+  const soEndereco = await coletarBusca(paginaFalsa([[card('a', '1000001')]], { ctx: l.ctx, urlDoLogin: 'https://www.mercadolivre.com.br/login?x' }), 'bala', l.opcoes)
   assert.equal(soEndereco.erro, undefined, 'login so no endereco nao para')
   assert.deepEqual(soEndereco.itens.map(i => i.titulo), ['a'])
-  const vazio = await coletarBusca(paginaFalsa([[]]), 'bala', semEspera)
+  const vazio = await coletarBusca(paginaFalsa([[]], { ctx: l.ctx }), 'bala', l.opcoes)
   assert.match(vazio.erro, /nenhum anuncio/)
 })
 
 // Prova com login de 2026-10-31: na primeira busca depois de abrir o Chrome os cards demoraram
 // mais que a espera fixa e a coleta desistiu com a busca ja na tela.
 test('coletarBusca espera os cards da primeira pagina que demoram a aparecer', async () => {
-  const r = await coletarBusca(paginaFalsa([[card('a', '1000001')]], { vaziasAntes: 3 }), 'bala', semEspera)
+  const l = await leitura()
+  const r = await coletarBusca(paginaFalsa([[card('a', '1000001')]], { ctx: l.ctx, vaziasAntes: 3 }), 'bala', l.opcoes)
   assert.equal(r.erro, undefined)
   assert.deepEqual(r.itens.map(i => i.titulo), ['a'])
 })
@@ -157,11 +217,49 @@ test('coletar consulta o buybox do primeiro produto de catalogo e segue quando u
   assert.equal(pedidos.filter(p => p.includes('/items')).length, 1)
 })
 
+// verificacao interna da 5.96 final: barrado ou logado para a rodada, como o espionar
+test('coletar: barrado ou logado na busca para a rodada, sem abrir a busca seguinte nem dormir', async () => {
+  const produtos = [{ nome: 'A', termo: 'a' }, { nome: 'B', termo: 'b' }]
+  const get = async () => ({ paging: { total: 0 }, results: [] })
+  for (const recado of [AVISO.barrado, AVISO.logado]) {
+    const abertas = []
+    const salvos = []
+    let sonos = 0
+    const buscar = async termo => { abertas.push(termo); return { total: 0, itens: [], url: urlDaBusca(termo), erro: recado } }
+    const r = await coletar({ produtos, buscar, get, dormir: async () => { sonos++ }, salvar: item => salvos.push(item.nome) })
+    assert.deepEqual(abertas, ['a'])
+    assert.equal(sonos, 0)
+    assert.deepEqual(salvos, ['A'], 'o produto barrado e salvo')
+    assert.equal(r.length, 1)
+    assert.equal(r[0].busca.erro, recado)
+    assert.equal(r.aviso, recado)
+    assert.deepEqual(JSON.parse(JSON.stringify(r)).length, 1, 'o aviso fica fora da lista gravada')
+  }
+  // canario: erro comum na busca segue pro produto seguinte, sem aviso
+  const abertas = []
+  const buscar = async termo => { abertas.push(termo); return { total: 0, itens: [], url: urlDaBusca(termo), erro: 'nenhum anuncio lido: a busca veio vazia' } }
+  const r = await coletar({ produtos, buscar, get, dormir: async () => {} })
+  assert.deepEqual(abertas, ['a', 'b'])
+  assert.equal(r.aviso, undefined)
+})
+
 test('mesclarBruto troca pelo nome, mantem a ordem e poe o novo no fim', () => {
   const existente = [{ nome: 'A', busca: { total: 5 } }, { nome: 'B', busca: { total: 0 } }, { nome: 'C', busca: { total: 9 } }]
   const r = mesclarBruto(existente, [{ nome: 'B', busca: { total: 40 } }, { nome: 'D', busca: { total: 3 } }])
   assert.deepEqual(r.map(p => `${p.nome}${p.busca.total}`), ['A5', 'B40', 'C9', 'D3'])
   assert.deepEqual(mesclarBruto([], [{ nome: 'X' }]), [{ nome: 'X' }])
+})
+
+test('5.96 B: no modo assistido, busca que a pessoa nao salvou nao troca a que o robo ja leu', async () => {
+  // o erro de verdade, pelo coletar com o buscar do modo assistido que lanca a falta
+  const [faltou] = await coletar({ produtos: [{ nome: 'A', termo: 'a' }], buscar: async () => { throw new Error('falta a pagina salva de https://lista.mercadolivre.com.br/a (salve com Ctrl+S como busca-a.html)') }, get: async () => ({}), dormir: async () => {} })
+  assert.match(faltou.busca.erro, /falta a pagina salva/, 'canario: o erro e o da falta')
+  const bom = { nome: 'A', busca: { total: 30, itens: [] } }
+  assert.deepEqual(mesclarBruto([bom], [faltou]), [bom], 'fica a lida')
+  const velhoComErro = { nome: 'A', busca: { total: 0, erro: 'nenhum anuncio lido' } }
+  assert.deepEqual(mesclarBruto([velhoComErro], [faltou]), [faltou], 'erro velho cede')
+  const outroErro = { nome: 'A', busca: { total: 0, erro: AVISO.barrado } }
+  assert.deepEqual(mesclarBruto([bom], [outroErro]), [outroErro], 'fora do modo assistido segue trocando')
 })
 
 test('oQueFalta pula so quem foi coletado hoje; de outro dia ou nunca, recoleta', () => {

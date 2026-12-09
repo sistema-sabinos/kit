@@ -68,11 +68,50 @@ const UPLOAD = new Set(Object.keys(CAMPO_DO_UPLOAD))
 export const SAIDA_NAVEGADOR = 'dados/navegador-saida'
 // onde as skills de app guardam o print (app-construir, app-comparar, app-visual, app-testar)
 export const PASTAS_DE_PRINT = ['app/telas-minhas', 'app/prints', 'app/defeitos', 'app/visual']
-// sobre o caminho com / e em minusculas: no Windows .ENV abre o mesmo arquivo que .env
-const SEGREDO_NO_CAMINHO = /(^|\/)\.env|(^|\/)dados\/(sessao|chrome-perfil)\/|\.har$|storage-state[^/]*\.json$|(^|\/)\.auth\/|(^|\/)\.?secrets\/|(^|\/)[^/]*totp[^/]*\.json$/
+// sobre o caminho com / e em minusculas: no Windows .ENV abre o mesmo arquivo que .env. O ml-salvo (5.96)
+// guarda as paginas salvas com Ctrl+S no Chrome de sempre da pessoa, logado na conta dela
+const SEGREDO_NO_CAMINHO = /(^|\/)\.env|(^|\/)dados\/(sessao|chrome-perfil|chrome-leitura|ml-salvo)\/|\.har$|storage-state[^/]*\.json$|(^|\/)\.auth\/|(^|\/)\.?secrets\/|(^|\/)[^/]*totp[^/]*\.json$/
 
 // em portugues desde o chat 7 da 5.28: o servidor do Bling do kit (cadastrar-bling/mcp) e so leitura
 export const VERBO_LEITURA = /^(get|list|search|read|query|find|describe|view|listar|buscar|consultar|ler|obter|ver|saldo)(_|[A-Z]|$)/
+
+// 5.96 (bloco C, D9): o MCP navegador e o Chrome dedicado, logado na conta de vendedor (ligar-mcp.mjs, pelo
+// cdp). Por ele nenhuma chamada leva endereco do Mercado Livre, em campo nenhum (navegar, aba nova, codigo na
+// pagina, texto digitado): leitura de concorrente vai pelas skills, no Chrome de leitura sem login, e o painel
+// da conta a pessoa abre na mao. O MCP playwright (isolado, sem sessao) fica como esta. Furo que fica
+// (bancada, T41): chegar no ML clicando num link a partir de outro site, que nao leva o endereco na chamada.
+export const MCP_LOGADO = 'navegador'
+// meli.la e o encurtador de link do proprio ML, que leva pro site
+export const DOMINIOS_ML = ['mercadolivre.com', 'mercadolibre.com', 'meli.la']
+// o Chrome le %2E como ponto, o ponto ideografico (U+3002, U+FF0E, U+FF61) como ponto no dominio e letra larga
+// como letra comum: compara depois de desfazer os tres (verificacao interna da 5.96). Percent quebrado no meio
+// do texto nao derruba a decodificacao do resto (TRECHO_CODIFICADO, abaixo)
+const PONTO_IDEOGRAFICO = new RegExp('[' + String.fromCharCode(0x3002, 0xff0e, 0xff61) + ']', 'g')
+// o Chrome tambem joga fora do dominio o caractere invisivel (hifen invisivel, largura zero, seletor de
+// variacao): sai antes de comparar (Codex comum do bloco C)
+const INVISIVEL = /\p{Default_Ignorable_Code_Point}/gu
+// o leitor de endereco (WHATWG, o do Chrome e o do new URL) tira tabulacao, LF e CR de qualquer ponto do
+// endereco: saem antes de comparar (Codex final da 5.96). Saem tambem antes de desfazer o percent, que o
+// leitor so le depois de tirar: %6, tab e 9 viram %69 (verificacao interna da 5.96 final)
+const TAB_E_QUEBRA = /[\t\n\r]/g
+// cada trecho de bytes %XX se desfaz sozinho, como UTF-8 sem travar (byte invalido vira o caractere de
+// substituicao): um escape quebrado em outro ponto do texto nao segura o resto codificado (Codex final da 5.96)
+const TRECHO_CODIFICADO = /(?:%[0-9a-f]{2})+/gi
+const UTF8 = new TextDecoder('utf-8')
+const desfazerTrecho = trecho => UTF8.decode(Uint8Array.from(trecho.slice(1).split('%'), h => parseInt(h, 16)))
+export function semDisfarce(t) {
+  let s = t.replace(TAB_E_QUEBRA, '')
+  for (let i = 0; i < 3; i++) {
+    const d = s.replace(TRECHO_CODIFICADO, desfazerTrecho)
+    if (d === s) break
+    s = d
+  }
+  return s.normalize('NFKC').replace(INVISIVEL, '').replace(TAB_E_QUEBRA, '').replace(PONTO_IDEOGRAFICO, '.').toLowerCase()
+}
+const levaMercadoLivre = entrada => textosDe(entrada).some(t => { const n = semDisfarce(t); return DOMINIOS_ML.some(d => n.includes(d)) })
+const MERCADO_LIVRE_LOGADO = 'endereço do Mercado Livre no navegador logado na sua conta de vendedor. ' +
+  'Pesquisa de concorrente vai pelas skills (/espionar-concorrente, /engenharia-reversa, /pesquisar-tendencia, ' +
+  '/pode-vender), que usam o Chrome de leitura sem login; o painel da sua conta você abre na mão'
 
 const LEITURA_FALHOU = 'a trava não conseguiu ler esta chamada'
 const passa = () => ({ decisao: 'passa', motivo: '', regra: '' })
@@ -197,6 +236,7 @@ function julgar(tool_name, tool_input, cwd, estrito) {
     return barra('formato', 'ferramenta fora do formato mcp__<servidor>__<ferramenta>')
   if (tool_input !== undefined && (tool_input === null || typeof tool_input !== 'object' || Array.isArray(tool_input)))
     return barra('erro-interno', LEITURA_FALHOU)
+  if (servidor === MCP_LOGADO && levaMercadoLivre(tool_input)) return barra('mercado-livre-logado', MERCADO_LIVRE_LOGADO)
   const ehNavegador = servidor === CHROME_IA || sufixo.startsWith('browser_') || sufixo.startsWith('webmcp_')
   if (ehNavegador) {
     if (sufixo === 'browser_batch') {

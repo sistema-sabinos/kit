@@ -6,6 +6,7 @@ import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { mediana, semOutliers, metricas, nota, gerarCsv, gerarMd, processar, argumentos, COLUNAS } from './pesquisar.mjs'
+import { AVISO } from '../../conectar/scripts/lib/navegador.mjs'
 
 const itens = precos => precos.map((preco, i) => ({ titulo: `Anuncio ${i + 1}`, url: `https://exemplo.com/${i}`, preco }))
 // A: barato de comprar, pouca concorrencia, catalogo sem loja oficial
@@ -108,6 +109,18 @@ test('md ordena por nota, explica o sem dado e lembra que a nota e heuristica', 
   assert.ok(md.indexOf('## Produto B') < md.indexOf('## Produto "D"'))
   assert.match(md, /Sem dado: a busca pediu login/)
   assert.match(md, /heurística/)
+})
+
+test('md com busca barrada ou logada no Chrome de leitura nao manda tentar outro termo', () => {
+  for (const chave of ['barrado', 'logado']) {
+    const G = { nome: 'Produto G', custo: 5, termo: 'produto g', busca: { total: 0, itens: [], erro: AVISO[chave] } }
+    const md = gerarMd([G], { fornecedor: 'fornecedor-exemplo', categoria: 'doces', hoje: '2026-09-23' })
+    assert.ok(md.includes(`Sem dado: ${AVISO[chave]}`), chave)
+    assert.doesNotMatch(md, /Tentar outro termo/, chave)
+  }
+  // canario: erro comum segue mandando tentar outro termo
+  const md = gerarMd([D], { fornecedor: 'fornecedor-exemplo', categoria: 'doces', hoje: '2026-09-23' })
+  assert.match(md, /a busca pediu login\. Tentar outro termo\./)
 })
 
 test('processar grava md, csv e a etapa da categoria; sem coleta, explica o que rodar', () => {

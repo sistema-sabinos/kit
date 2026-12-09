@@ -90,8 +90,13 @@ playwright-report/
 .agents/
 # copia do projeto que o app do Claude cria com o Worktree ligado
 .claude/worktrees/
+# perfil do Chrome de leitura (5.96), sem login: guarda os cookies de visitante
+dados/chrome-leitura/
 # perfil do Chrome dedicado do pacote Mercado Livre: guarda o login da conta
 dados/chrome-perfil/
+# paginas do Mercado Livre salvas com Ctrl+S (modo assistido, 5.96): saem do Chrome logado da pessoa e
+# levam o nome e dados da conta no topo e nos scripts da pagina
+dados/ml-salvo/
 # sessao de navegador (storageState, HAR, cookie exportado) e saida do Playwright MCP: guardam login
 dados/sessao/
 dados/navegador-saida/

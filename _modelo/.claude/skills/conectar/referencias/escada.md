@@ -55,7 +55,9 @@ conta uma vez.
 - **Hoje ou depois:** hoje. Caminho já testado no Mercado Livre (testada por quem faz
   o SabinOS em 2026-10-28) e no Gmail (testada por quem faz o SabinOS em 2026-10-29);
   em outro site, o seu primeiro uso já é o teste: se algo não bater, o robô para e te
-  avisa.
+  avisa. No Mercado Livre o Chrome logado fica só pro simulador de custos: a leitura
+  de concorrente roda no Chrome de leitura, sem login, e o servidor `navegador` não
+  abre página do Mercado Livre (a trava `barrar-mcp` barra).
 - **Com que frequência:** tarefa que se repete toda semana ou mais vira script
   aprendido uma vez, com um exemplo real: o script confere se a página ainda tem o
   formato de antes e, se mudou, o script para; na conversa, o robô investiga, conserta
@@ -70,11 +72,11 @@ conta uma vez.
   Claude, e nunca se marca a opção "Enabled by default".
 - **Trava:** captcha e código por SMS são seus: o robô te avisa e você resolve essa
   etapa na janela, sem ele contornar. Senha do site que você pôs no `.env` o robô lê
-  de lá e preenche o login, sem mostrar no chat. Sem senha no `.env`, se a página pedir
-  login de verdade (o formulário de entrada na tela), o robô para e te avisa, salvo na
-  conta em que você ligar o relogin automático
-  (`.claude/skills/conectar/referencias/relogar.md`). Robô que roda sozinho pode abrir
-  o Chrome logado quando a tarefa pedir. O código de verificação que o
+  de lá e preenche o login, sem mostrar no chat; no Mercado Livre, não: lá o login é
+  sempre seu, na janela. Sem senha no `.env`, se a página pedir
+  login de verdade (o formulário de entrada na tela), o robô para e te avisa. Robô que roda sozinho pode abrir
+  o Chrome logado quando a tarefa pedir, menos no Mercado Livre, onde a leitura roda
+  só no Chrome de leitura, sem login. O código de verificação que o
   site manda pro seu email o robô lê pelo conector do Gmail, quando ele está ligado:
   só na conversa, só o email do próprio site, chegado depois que a tela pediu o código
   e há no máximo 10 minutos; digita só na página do site e não grava em arquivo. Fora

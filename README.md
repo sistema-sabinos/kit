@@ -1,6 +1,6 @@
 # SabinOS
 
-Versão 5.71 (2026-12-07)
+Versão 5.72 (2026-12-08)
 
 Um sistema de trabalho com IA pro seu negócio, rodando no Claude Code, pelo VS Code ou pelo app do Claude.
 
@@ -76,7 +76,7 @@ O kit também funciona com o Codex (CLI da OpenAI, login pela sua conta ChatGPT)
 
 ## Uma regra de ouro
 
-Chave de API vai sempre num arquivo chamado `.env` na raiz da pasta certa. Ele já vem protegido e nunca sobe pro GitHub. Nunca cole chave dentro de outro arquivo ou na conversa. Senha de site também vai no `.env`: a IA lê de lá pra entrar no site por você e nunca mostra a senha na conversa. Captcha e código por SMS você resolve na tela.
+Chave de API vai sempre num arquivo chamado `.env` na raiz da pasta certa. Ele já vem protegido e nunca sobe pro GitHub. Nunca cole chave dentro de outro arquivo ou na conversa. Senha de site também vai no `.env`: a IA lê de lá pra entrar no site por você e nunca mostra a senha na conversa, menos no Mercado Livre, onde o login é sempre seu, na janela. Captcha e código por SMS você resolve na tela.
 
 ---
 
