@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { montarFichas, hashDaFicha, arquivoFichas, CAMPOS_FICHA } from './ficha-ml.mjs'
-import { CAMPOS } from '../../auditar-conta/scripts/coletar.mjs'
+import { CAMPOS, atributosDoBulk } from '../../auditar-conta/scripts/coletar.mjs'
 
 function apiFalsa(rotas = {}) {
   const chamadas = []
@@ -27,11 +27,11 @@ const ITEM = (id, extra = {}) => ({ id, status: 'active', title: `Moedor ${id}`,
 
 const ROTAS = {
   'GET /users/7/items/search': { results: ['MLB1', 'MLB2', 'MLB3', 'MLB4'] },
-  'GET /items?ids=': [
-    { code: 200, body: ITEM('MLB1') },
-    { code: 200, body: ITEM('MLB2', { attributes: [{ id: 'COLOR', name: 'Cor', value_name: 'Preto' }] }) },
-    { code: 200, body: ITEM('MLB3', { catalog_listing: true, catalog_product_id: 'MLBP9' }) },
-    { code: 200, body: ITEM('MLB4', { status: 'paused' }) },
+  'GET /items/bulk?ids=': [
+    { id: 'MLB1', status_code: 200, body: ITEM('MLB1') },
+    { id: 'MLB2', status_code: 200, body: ITEM('MLB2', { attributes: [{ id: 'COLOR', name: 'Cor', value_name: 'Preto' }] }) },
+    { id: 'MLB3', status_code: 200, body: ITEM('MLB3', { catalog_listing: true, catalog_product_id: 'MLBP9' }) },
+    { id: 'MLB4', status_code: 200, body: ITEM('MLB4', { status: 'paused' }) },
   ],
   'GET /items/MLB1/description': { plain_text: 'Moedor com 3 velocidades.' },
   'GET /items/MLB2/description': { plain_text: '' },
@@ -60,8 +60,9 @@ test('ficha-ml: monta so anuncio ativo, com hash, fontes e o motivo da ficha inc
     assert.deepEqual(r.fichas.MLB3.incompleto, [])
     assert.equal(r.fichas.MLB3.fontes.catalogo, 'Moedor de catalogo.')
     assert.deepEqual(JSON.parse(readFileSync(arquivoFichas(raiz), 'utf8')).fichas.MLB1, f1)
-    // a multiget pede last_updated e sale_terms, e o CAMPOS da auditoria fica como estava
-    assert.ok(api.chamadas.some(c => c.includes(`attributes=${CAMPOS_FICHA}`)))
+    // o bulk pede last_updated e sale_terms, e o CAMPOS da auditoria fica como estava
+    assert.ok(api.chamadas.some(c => c.startsWith('GET /items/bulk?ids=') && c.endsWith(`attributes=${atributosDoBulk(CAMPOS_FICHA)}`)), JSON.stringify(api.chamadas))
+    assert.ok(atributosDoBulk(CAMPOS_FICHA).includes('body.last_updated') && atributosDoBulk(CAMPOS_FICHA).includes('body.sale_terms'))
     assert.ok(!CAMPOS.includes('last_updated') && !CAMPOS.includes('sale_terms'))
   } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
@@ -77,10 +78,10 @@ test('ficha-ml: leitura que falhou deixa a ficha incompleta com o motivo', async
   } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
 
-test('ficha-ml: anuncio que a multiget nao devolveu fica com ficha incompleta e o motivo', async () => {
+test('ficha-ml: anuncio que o bulk nao devolveu fica com ficha incompleta e o motivo', async () => {
   const raiz = mkdtempSync(join(tmpdir(), 'ficha-ml-'))
   try {
-    const rotas = { ...ROTAS, 'GET /users/7/items/search': { results: ['MLB1', 'MLB2'] }, 'GET /items?ids=': [{ code: 200, body: ITEM('MLB1') }, { code: 500, body: { message: 'erro' } }] }
+    const rotas = { ...ROTAS, 'GET /users/7/items/search': { results: ['MLB1', 'MLB2'] }, 'GET /items/bulk?ids=': [{ id: 'MLB1', status_code: 200, body: ITEM('MLB1') }, { id: 'MLB2', status_code: 404, error: 'not_found' }] }
     const r = await montarFichas({ get: apiFalsa(rotas).get, uid: '7', raiz, dormir: async () => {} })
     assert.deepEqual(r.fichas.MLB2?.incompleto, ['leitura que falhou: anuncio'])
     assert.equal(r.fichas.MLB2.hash, hashDaFicha(r.fichas.MLB2))

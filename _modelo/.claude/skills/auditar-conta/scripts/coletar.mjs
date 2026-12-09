@@ -9,6 +9,11 @@
 // batendo com o codigo. Unico ponto sem confirmacao independente: o campo short_description.content
 // em /products/<id> (so achei mencao ao endpoint, nao ao formato do campo) -- conferir na fumaca do
 // plano D.
+// 2026-12-09 (rodada 5.97): a multiget /items?ids= saiu (403 ResourceDeprecated; a doc BR de
+// 2026-08-31 mandava migrar ate 25/10/2026). A leitura vai pelo /items/bulk?ids=, medido ao vivo:
+// code virou status_code; o attributes pede id e status_code na raiz e cada campo com body. (so
+// com body. a resposta perde id e status_code, e o anuncio que falhou vem {} calado); o lote inteiro
+// leva 400 com id repetido ou acima de 50 ids.
 import { join } from 'node:path'
 import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
 
@@ -31,14 +36,19 @@ export async function idsDaConta(uid, get) {
     scroll = d.scroll_id
     if (!scroll || !d.results?.length) break
   }
-  return ids
+  // o scan pode devolver o mesmo id em duas paginas
+  return [...new Set(ids)]
 }
+
+// 20 e o numero que a doc cita; o teto medido do bulk e 50
+export const LOTE_BULK = 20
+export const atributosDoBulk = campos => ['id', 'status_code', ...campos.split(',').map(c => `body.${c}`)].join(',')
 
 // campos: a ficha do atendimento (ficha-ml.mjs) pede tambem last_updated e sale_terms, sem mudar o CAMPOS da auditoria
 export async function itensDaConta(ids, get, dormir = esperar, campos = CAMPOS) {
   const itens = []
-  for (const grupo of pedacos(ids, 20)) {
-    for (const r of await get(`/items?ids=${grupo.join(',')}&attributes=${campos}`)) if (r.code === 200 && r.body) itens.push(r.body)
+  for (const grupo of pedacos([...new Set(ids)], LOTE_BULK)) {
+    for (const r of await get(`/items/bulk?ids=${grupo.join(',')}&attributes=${atributosDoBulk(campos)}`)) if (r.status_code === 200 && r.body) itens.push(r.body)
     await dormir(250)
   }
   return itens

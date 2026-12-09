@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { pedacos, idsDaConta, visitasDaJanela, vendasDaJanela, enriquecerQualidade, skuDoItem, custoDoBling, coletar } from './coletar.mjs'
+import { pedacos, idsDaConta, itensDaConta, atributosDoBulk, LOTE_BULK, CAMPOS, visitasDaJanela, vendasDaJanela, enriquecerQualidade, skuDoItem, custoDoBling, coletar } from './coletar.mjs'
 import { argumentos, snapshotAnterior } from './rodar.mjs'
 
 const nada = async () => {}
@@ -17,6 +17,75 @@ test('pedacos divide a lista no tamanho pedido', () => {
 test('idsDaConta segue o scroll ate a lista acabar', async () => {
   const get = async c => (c.includes('scroll_id=s2') ? { results: ['c'], scroll_id: 's3' } : c.includes('scroll_id=s3') ? { results: [], scroll_id: 's4' } : { results: ['a', 'b'], scroll_id: 's2' })
   assert.deepEqual(await idsDaConta(1, get), ['a', 'b', 'c'])
+})
+
+test('idsDaConta devolve cada id uma vez so, na ordem em que veio', async () => {
+  // o scan ja devolveu id repetido numa conta real, e o /items/bulk recusa o lote com 400
+  // fora da ordem alfabetica, pra ordenar no lugar de manter a ordem reprovar
+  const paginas = [{ results: ['c', 'a'], scroll_id: 's1' }, { results: ['a', 'b', 'c'], scroll_id: 's2' }, { results: [] }]
+  let i = 0
+  const get = async () => paginas[i++]
+  assert.deepEqual(await idsDaConta(1, get), ['c', 'a', 'b'])
+})
+
+// bulk falso: responde como o /items/bulk medido em 2026-12-09 e recusa o lote com id repetido ou acima de 50
+function bulkFalso(respostas = {}) {
+  const chamadas = []
+  const get = async c => {
+    chamadas.push(c)
+    const ids = new URL(c, 'https://x').searchParams.get('ids').split(',')
+    if (new Set(ids).size !== ids.length) throw Object.assign(new Error('400 Duplicate item id'), { status: 400 })
+    if (ids.length > 50) throw Object.assign(new Error('400 Too many IDs'), { status: 400 })
+    return ids.map(id => respostas[id] ?? { id, status_code: 200, body: { id, status: 'active' } })
+  }
+  return { chamadas, get }
+}
+
+test('itensDaConta le pelo /items/bulk com id e status_code na raiz e cada campo com body.', async () => {
+  const api = bulkFalso()
+  await itensDaConta(['MLB1', 'MLB2'], api.get, nada, 'id,title,price')
+  assert.equal(api.chamadas.length, 1)
+  assert.equal(api.chamadas[0], '/items/bulk?ids=MLB1,MLB2&attributes=id,status_code,body.id,body.title,body.price')
+  assert.equal(atributosDoBulk(CAMPOS).split(',').length, CAMPOS.split(',').length + 2)
+  assert.ok(atributosDoBulk(CAMPOS).split(',').slice(2).every(c => c.startsWith('body.')))
+  assert.ok(!api.chamadas.some(c => c.startsWith('/items?ids=')))
+})
+
+test('itensDaConta: id repetido nao vai pro bulk', async () => {
+  const api = bulkFalso()
+  const itens = await itensDaConta(['MLB3', 'MLB1', 'MLB3', 'MLB2', 'MLB1'], api.get, nada)
+  assert.deepEqual(itens.map(i => i.id), ['MLB3', 'MLB1', 'MLB2'])
+  assert.equal(api.chamadas.length, 1)
+  assert.match(api.chamadas[0], /ids=MLB3,MLB1,MLB2&/)
+  // repetido em lotes diferentes (posicao 0 e 20): tira repeticao da lista inteira, nao so dentro do lote
+  const ids = Array.from({ length: 20 }, (_, i) => `MLB${i + 1}`).concat('MLB1')
+  const api2 = bulkFalso()
+  const itens2 = await itensDaConta(ids, api2.get, nada)
+  assert.equal(itens2.filter(i => i.id === 'MLB1').length, 1)
+  assert.equal(itens2.length, 20)
+  assert.equal(api2.chamadas.length, 1)
+})
+
+test('itensDaConta: so entra o elemento com status_code 200, e o code antigo sozinho nao vale', async () => {
+  const api = bulkFalso({
+    MLB2: { id: 'MLB2', status_code: 404, error: 'not_found' },
+    MLB3: { id: 'MLB3', status_code: 403, body: { id: 'MLB3', status: 'active' } },
+    MLB4: { code: 200, body: { id: 'MLB4', status: 'active' } },
+    MLB5: {},
+  })
+  const itens = await itensDaConta(['MLB1', 'MLB2', 'MLB3', 'MLB4', 'MLB5'], api.get, nada)
+  assert.deepEqual(itens.map(i => i.id), ['MLB1'])
+})
+
+test('itensDaConta: lista acima do lote se divide em chamadas de ate 20', async () => {
+  assert.equal(LOTE_BULK, 20)
+  const ids = Array.from({ length: 45 }, (_, i) => `MLB${i + 1}`)
+  const api = bulkFalso()
+  const itens = await itensDaConta(ids, api.get, nada)
+  assert.equal(itens.length, 45)
+  const tamanhos = api.chamadas.map(c => new URL(c, 'https://x').searchParams.get('ids').split(',').length)
+  assert.deepEqual(tamanhos, [20, 20, 5])
+  assert.deepEqual(await itensDaConta([], bulkFalso().get, nada), [])
 })
 
 test('visitas: lote que falha vai item por item, e o que falha de novo fica null', async () => {
@@ -69,7 +138,7 @@ test('coletar exige a conta e monta os totais', async () => {
   await assert.rejects(coletar({ get: async () => ({}), uid: null }), /ML_USER_ID/)
   const get = async c => {
     if (c.includes('/items/search')) return { results: ['a', 'b'] }
-    if (c.startsWith('/items?ids=')) return [{ code: 200, body: { id: 'a', status: 'active' } }, { code: 200, body: { id: 'b', status: 'paused' } }]
+    if (c.startsWith('/items/bulk?ids=')) return [{ id: 'a', status_code: 200, body: { id: 'a', status: 'active' } }, { id: 'b', status_code: 200, body: { id: 'b', status: 'paused' } }]
     if (c.startsWith('/items/visits')) return [{ item_id: 'a', total_visits: 3 }]
     if (c.startsWith('/orders/search')) return { paging: { total: 0 }, results: [] }
     if (c.startsWith('/users/')) return { seller_reputation: { level_id: '5_green' } }

@@ -38,7 +38,7 @@ export async function montarFichas({ get, uid, raiz = RAIZ, agora = new Date(), 
   const itens = lidos.filter(it => it.status === 'active')
   const obrigatorios = new Map()
   const fichas = {}
-  // anuncio que a multiget nao devolveu (code diferente de 200) ganha ficha incompleta, pra o aluno ver na saida
+  // anuncio que o /items/bulk nao devolveu (status_code diferente de 200) ganha ficha incompleta, pra o aluno ver na saida
   const vieram = new Set(lidos.map(it => it.id))
   for (const id of ids.filter(id => !vieram.has(id))) {
     const ficha = { item_id: id, last_updated: null, fontes: {}, incompleto: ['leitura que falhou: anuncio'] }
