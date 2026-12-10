@@ -171,6 +171,15 @@ Rodar a escada acima. Abrir `../_modelo/templates/ferramentas/catalogo.md`, seç
 
 É o `/syncar`, que guia a conta e o cofre privado.
 
+### 12. Antigravity (revisor de outra empresa)
+
+- **O que te deixa fazer:** a `/segunda-opiniao` ganha um segundo revisor, de outra empresa (o Google). Outra IA olha a proposta antes do seu ok e pega furo que a daqui deixa passar.
+- **Grátis ou pago:** grátis com a sua conta Google pessoal, com uma cota por semana. O Google não publica o tamanho dela, mas eu mostro quanto sobra. Nos planos pagos do Google (AI Pro e Ultra) existe a opção "AI Credit Overages", que gasta crédito quando a cota acaba: deixar em Never.
+- **Precisa de quê:** eu instalo pelo comando oficial da página do Antigravity (antigravity.google), conferindo na hora se ele mudou: no Windows, `irm https://antigravity.google/cli/install.ps1 | iex` no PowerShell; no Mac, `curl -fsSL https://antigravity.google/cli/install.sh | bash`. Depois abro o programa numa janela própria (no Windows, `Start-Process` com o caminho do `agy.exe` que o instalador mostrou; no Mac, `open -a Terminal` com o caminho do `agy`). A janela abre o navegador: você entra na conta Google e clica em Permitir. Se aparecer um código, copie e cole na janela do programa (nunca aqui no chat) e aperte Enter. Depois pode fechar a janela.
+- **O que vai pra fora:** o texto revisado vai pro Google, pode ser lido por gente de lá e usado pra treinar a IA deles. Por isso ele só manda com a sua permissão, perguntada na primeira revisão, e nunca leva dado de cliente, dinheiro ou senha.
+- **Hoje ou depois:** quando quiser. Sem ele, tudo segue igual.
+- **Conferir que ligou:** `node .claude/skills/segunda-opiniao/scripts/outra-empresa.mjs --estado` tem que dizer "ligado".
+
 ## Orçamento (no fim, não no começo)
 
 Depois de apresentar o que interessou:

@@ -70,6 +70,7 @@ Rodar os comandos de leitura e classificar cada item em verde, amarelo ou vermel
 - Skill ativa que depende de ferramenta ainda pendente (a própria skill diz o que precisa)?
 - **Amarelo:** skill esperando conexão. Conserto: `/conectar`.
 - **Amarelo:** ferramenta conectada sem leitura barata feita agora. Texto: "não dá pra testar daqui, nada a consertar"; nunca "Conserto: /conectar", porque ela já está ligada.
+- **Revisor de outra empresa** (o Antigravity da `/segunda-opiniao`, opcional e nunca vermelho): rodar `node .claude/skills/segunda-opiniao/scripts/outra-empresa.mjs --estado`, que não manda nada pra fora. "ligado" é verde, com a cota da semana que sobra; "ausente" é verde, com o texto "não instalado (opcional)". **Amarelo:** "deslogado" (conserto: `/conectar`, item do Antigravity, que é só refazer o login) ou "sem cota" (nada a consertar: a cota volta na semana seguinte, e até lá a revisão segue com o revisor daqui).
 - **Lib do Chrome em dia** (amarelo quando falha): cada `.claude/skills/*/scripts/lib/chrome.mjs` do projeto cita `conectar/scripts/lib/navegador.mjs`. O que não cita é a lib velha, que abre o Chrome em outra porta e briga pelo mesmo perfil. Conferência: `grep -L "conectar/scripts/lib/navegador.mjs" .claude/skills/*/scripts/lib/chrome.mjs`. Saída vazia é verde, e projeto sem nenhum `chrome.mjs` (nenhum pacote com navegador) também. Conserto: rodar a `/atualizar-sabinos` e aceitar a troca desse arquivo. Se ele foi mexido de propósito, refazer a mudança em cima da casca nova.
 
 ### 7. Padrão AGENTS.md

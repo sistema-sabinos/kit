@@ -28,7 +28,7 @@
 //                         definido_em: string | null, definido_por: string | null, frase: string | null } },
 //     problemas: [{ area: string | null, codigo: string, mensagem: string }] }
 
-export const AREAS_AUTONOMIA = ['gasto-ia', 'verba-meta', 'verba-google', 'verba-ml-ads', 'anuncio-ml', 'atendimento-ml', 'apagar']
+export const AREAS_AUTONOMIA = ['gasto-ia', 'verba-meta', 'verba-google', 'verba-ml-ads', 'anuncio-ml', 'atendimento-ml', 'apagar', 'revisor-outra-empresa']
 // areas de dinheiro: so elas aceitam teto e por_vez
 export const AREAS_DE_DINHEIRO = ['gasto-ia', 'verba-meta', 'verba-google', 'verba-ml-ads']
 // areas que existem como nome mas nunca recebem permissao escrita (decisoes 6 e 7 do plano)
@@ -41,6 +41,8 @@ export const ACOES_POR_AREA = {
   apagar: ['apagar'],
   'anuncio-ml': ['decidir', 'fotos', 'criar-pausado'],
   'atendimento-ml': ['responder-pergunta'],
+  // 5.98: mandar o pacote da /segunda-opiniao pro Antigravity, do Google (o texto pode treinar o modelo)
+  'revisor-outra-empresa': ['enviar'],
 }
 export const MOEDAS_AUTONOMIA = ['USD', 'BRL']
 export const PERIODOS_AUTONOMIA = ['dia', 'semana', 'mes']

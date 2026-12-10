@@ -102,7 +102,35 @@ completa, sai.
 > PROPOSTA: ...
 > ARQUIVOS: ...
 
-**No Codex, ou onde não houver subagente:** fazer a revisão no próprio chat.
+**Revisor de outra empresa (opcional, só dentro de um projeto):** na pasta-mãe, que não
+tem o script nem o `_contexto/autonomia.md`, pular este item. No projeto, antes de abrir o
+revisor, rodar `node .claude/skills/segunda-opiniao/scripts/outra-empresa.mjs --estado`.
+Com "ligado", dá pra somar um segundo revisor, de outra empresa (o Antigravity, do Google):
+outra IA, treinada de outro jeito, pega furo que a daqui deixa passar. Sem ele, nada muda.
+
+- Só com a permissão gravada. Na primeira vez, perguntar em palavra simples: "Posso
+  mandar também pra um revisor do Google? É grátis, mas o texto vai pra lá, pode ser lido
+  por gente do Google e usado pra treinar a IA deles. Dado de cliente, dinheiro e senha
+  nunca vão." O sim é permissão nova: passa uma vez por esta skill, na dose completa, e
+  grava no bloco `autonomia` do `_contexto/autonomia.md` (pela ferramenta de editar), uma
+  linha por campo: `area: revisor-outra-empresa`, `pode: enviar`, `definido_em: <hoje>`,
+  `definido_por: <o .origem da raiz, ou dono>` e `frase: <o sim da pessoa>`. Tirar é só
+  ela dizer: gravar a área de novo com `pode:` vazio.
+- Fica de fora quando o pacote tem dado de cliente (nome, telefone, endereço), dinheiro
+  da pessoa (faturamento, margem, conta) ou senha, e em rotina sem gente na frente.
+- Como mandar: gravar o pacote num arquivo em `dados/` (o texto do revisor acima, o
+  PEDIDO, a PROPOSTA e uma seção `ARQUIVOS:` com um caminho do projeto por linha) e rodar
+  `node .claude/skills/segunda-opiniao/scripts/outra-empresa.mjs --revisar <arquivo>`.
+  Esse revisor não abre arquivo nenhum: o script põe o texto de cada arquivo da lista
+  dentro do pacote e recusa `.env`, `dados/sessao` e perfil do Chrome. Apagar o arquivo
+  do pacote depois.
+- Saída 0 traz a revisão, e os achados dela passam pelo Passo 4 como os do outro revisor.
+  Saída 1 é recusa (falta a permissão, arquivo que não pode sair): dizer o motivo. Saída 2
+  é que ele não rodou (sem login, sem cota, fora do ar): seguir com o revisor daqui e
+  avisar em uma linha.
+
+**No Codex, ou onde não houver subagente:** com o revisor de outra empresa ligado e a
+permissão gravada, ele é o revisor separado: seguir o item acima. Sem ele, fazer a revisão no próprio chat.
 Reescrever o pacote como se fosse a primeira vez que o lê, seguir as quatro
 perguntas acima e avisar a pessoa numa linha: "a segunda opinião foi feita aqui
 mesmo, sem um revisor separado, então é menos independente".

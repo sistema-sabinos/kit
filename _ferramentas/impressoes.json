@@ -1,5 +1,5 @@
 {
- "versao": "5.73",
+ "versao": "5.74",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -1065,6 +1065,7 @@
    "cb33936284c027dd": "anterior-5.71",
    "e0247e6d5b773be4": "anterior-5.45",
    "e3b9acc8664f6320": "anterior-3.7",
+   "e4f84ded55a622fb": "5.74",
    "e7e010a5844ef001": "anterior-5.43",
    "ea7cb1f99b0863e4": "4.3",
    "ea9831dbe049a148": "5.20",
@@ -1402,6 +1403,7 @@
    "ccf3cc9aa8fd0883": "anterior-5.45",
    "cd9b1de6a860745d": "3.11",
    "cf6c2654215b51df": "3.6",
+   "e28fb805500826aa": "5.74",
    "ed46f6d4ed840b4e": "5.32",
    "edb935dd12dc6bba": "anterior-5.7",
    "efe7a9ebdef10214": "anterior-5.72",
@@ -1469,6 +1471,7 @@
    "fd61c881492c505c": "anterior-5.25"
   },
   ".claude/skills/conectar/scripts/lib/autonomia.mjs": {
+   "30fcb9ff6fab929f": "5.74",
    "3d8621c7cc1c4648": "5.42",
    "3e32fb5f0bae6756": "5.66",
    "64d88ab2a376509b": "anterior-5.42",
@@ -3659,6 +3662,7 @@
    "e249962087a5e942": "5.12"
   },
   ".claude/skills/segunda-opiniao/SKILL.md": {
+   "059013571b61ffb1": "5.74",
    "144de5c122ab5e8a": "anterior-4.3",
    "8108961e0ac55102": "anterior-5.70",
    "a69eb1399eae4a57": "anterior-4.5",
@@ -3669,7 +3673,21 @@
    "d1f038b977bc6ec8": "4.3",
    "d333931d1e48f303": "anterior-5.46",
    "d410fb5efbc68214": "4.5",
-   "d8df5b3a197749d6": "anterior-4.3"
+   "d8df5b3a197749d6": "anterior-4.3",
+   "e1c6f81d4eae09db": "5.74"
+  },
+  ".claude/skills/segunda-opiniao/scripts/lib/agy.mjs": {
+   "2e3aecf89fe2f482": "5.74",
+   "5c204626b7712d15": "5.74",
+   "da63ae6f4b03341a": "5.74"
+  },
+  ".claude/skills/segunda-opiniao/scripts/outra-empresa.mjs": {
+   "384727a1f341f560": "5.74",
+   "60b58b6d4c873193": "5.74",
+   "655692b11b85698f": "5.74",
+   "7f36967ba628502c": "5.74",
+   "98051b2002f11136": "5.74",
+   "99acf766b031540a": "5.74"
   },
   ".claude/skills/setup/SKILL.md": {
    "2b4b146ff8277214": "anterior-3.0"
@@ -4286,6 +4304,7 @@
    "14cf4e58dd927b75": "5.70"
   },
   ".claude/skills/segunda-opiniao/SKILL.md": {
+   "059013571b61ffb1": "5.74",
    "b87616141d5772d1": "5.7",
    "bad439e379f7e07e": "5.70",
    "bafd8cb09706d421": "5.46",
@@ -4453,6 +4472,7 @@
    "03270e27810d43df": "5.62",
    "058db98d523fff38": "5.22",
    "05be77632b53a860": "4.3",
+   "06d35e2557820d21": "5.74",
    "076376b0bbf3550b": "5.44",
    "076c13e2010d0db3": "5.21",
    "08753eac17d72035": "5.36",
@@ -4562,6 +4582,7 @@
    "245f6e67cffaa862": "5.39",
    "2633b735e2a5a87c": "5.10",
    "2b7f86ff4a37ec15": "5.11",
+   "2d38c72cecb73cb9": "5.74",
    "2e5d3cf3acb0a8d0": "4.9",
    "2f7c548c279cb18d": "5.60",
    "3332ee6c635375ad": "5.8",
@@ -5716,6 +5737,12 @@
    "4e21ffef81f5c783": "5.41",
    "6eca7ed7ba3d255a": "4.1",
    "c79a3fdae1f666ae": "5.14"
+  },
+  "_modelo/.claude/skills/segunda-opiniao/scripts/lib/agy.test.mjs": {
+   "efaad18c281e09a3": "5.74"
+  },
+  "_modelo/.claude/skills/segunda-opiniao/scripts/outra-empresa.test.mjs": {
+   "7200637df370b721": "5.74"
   },
   "_modelo/.claude/skills/trafego/scripts/faixas.test.mjs": {
    "cce9ef8f7c8a5912": "3.3",
