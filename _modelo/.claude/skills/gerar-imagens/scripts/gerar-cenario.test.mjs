@@ -73,6 +73,15 @@ test('escolherModeloImagem prefere o nano-banana ao nome antigo nas duas ordens,
   assert.equal(escolherModeloImagem(Object.keys(familia), familia), 'gemini-nano-banana-3-preview', 'a versao mais nova da familia vai na frente')
 })
 
+test('5.99: com a tabela real, o nano-banana-3 vence o 2.1 nas duas ordens, e o 2.1 segue de reserva', () => {
+  const tres = 'gemini-nano-banana-3'
+  const dois = 'gemini-nano-banana-2.1'
+  assert.ok(PRECO_IMAGEM[tres] && PRECO_IMAGEM[dois], 'canario: os dois na tabela de preco')
+  assert.equal(escolherModeloImagem([dois, tres, 'gemini-3.1-flash-image']), tres)
+  assert.equal(escolherModeloImagem([tres, dois]), tres)
+  assert.equal(escolherModeloImagem([dois, 'gemini-3.1-flash-image']), dois, 'chave sem o 3: o 2.1 vale')
+})
+
 test('erroSemModelo: lista sem modelo de imagem fala de faturamento; modelo de imagem de nome desconhecido manda atualizar o kit', () => {
   const semImagem = erroSemModelo(['gemini-2.5-pro', 'gemini-3.7-flash'])
   assert.ok(semImagem.length > 0, 'mensagem vazia')

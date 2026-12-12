@@ -1,5 +1,5 @@
 {
- "versao": "5.74",
+ "versao": "5.75",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -2515,6 +2515,7 @@
    "58172e0c0fac2cda": "4.9"
   },
   ".claude/skills/gerar-imagens/scripts/gerar-cenario.mjs": {
+   "032654b547f157a9": "5.75",
    "085d57aa995d0e75": "5.14",
    "0c45e792e0ba36c8": "5.23",
    "122fb92a0205d93f": "anterior-3.9",
@@ -3674,20 +3675,20 @@
    "d333931d1e48f303": "anterior-5.46",
    "d410fb5efbc68214": "4.5",
    "d8df5b3a197749d6": "anterior-4.3",
-   "e1c6f81d4eae09db": "5.74"
+   "e1c6f81d4eae09db": "anterior-5.74"
   },
   ".claude/skills/segunda-opiniao/scripts/lib/agy.mjs": {
    "2e3aecf89fe2f482": "5.74",
-   "5c204626b7712d15": "5.74",
-   "da63ae6f4b03341a": "5.74"
+   "5c204626b7712d15": "anterior-5.74",
+   "da63ae6f4b03341a": "anterior-5.74"
   },
   ".claude/skills/segunda-opiniao/scripts/outra-empresa.mjs": {
-   "384727a1f341f560": "5.74",
-   "60b58b6d4c873193": "5.74",
+   "384727a1f341f560": "anterior-5.74",
+   "60b58b6d4c873193": "anterior-5.74",
    "655692b11b85698f": "5.74",
-   "7f36967ba628502c": "5.74",
-   "98051b2002f11136": "5.74",
-   "99acf766b031540a": "5.74"
+   "7f36967ba628502c": "anterior-5.74",
+   "98051b2002f11136": "anterior-5.74",
+   "99acf766b031540a": "anterior-5.74"
   },
   ".claude/skills/setup/SKILL.md": {
    "2b4b146ff8277214": "anterior-3.0"
@@ -4561,6 +4562,7 @@
    "ec0b4c66e3ef895b": "3.9",
    "f027a71839559478": "4.7",
    "f0c1c47c332c66fd": "4.5",
+   "f2dad162685980fa": "5.75",
    "f353f1567dfed9e0": "5.59",
    "f8c13a82213dbd39": "5.66",
    "f9050ff00ecd156e": "4.1",
@@ -4568,6 +4570,7 @@
   },
   "VERSAO": {
    "0045b6cde803730c": "5.64",
+   "01c44fc5b4faedb5": "5.75",
    "01d0b2eba879dda9": "5.2",
    "054af1562309074f": "5.41",
    "088038870ec91f8e": "5.37",
@@ -5469,6 +5472,7 @@
   },
   "_modelo/.claude/skills/gerar-imagens/scripts/gerar-cenario.test.mjs": {
    "5d3615c035230d7e": "5.23",
+   "70c5e234e70e5312": "5.75",
    "8dbaa24cea95ab9d": "5.21",
    "b1eb00b75b4ce6a0": "5.20",
    "c0455b90a46fed81": "4.1",

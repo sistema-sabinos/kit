@@ -64,7 +64,8 @@ export function cotaEstourou(texto) {
   return /usage limit|rate limit|quota|too many requests|\b429\b|limite de uso/i.test(String(texto))
 }
 
-// Familia nova primeiro (gemini-nano-banana-2.1, a recomendada pelo Google desde 2026-10-06), a
+// Familia nova primeiro (gemini-nano-banana-3, a recomendada pelo Google pra projeto novo desde
+// 2026-12-08; o 2.1 fica de reserva pra chave que ainda nao lista o 3), a
 // mais nova dela na frente; o nome antigo (gemini-3.1-flash-image) fica de reserva, pra chave
 // que ainda nao lista o novo. O lite fica fora das duas. So entra modelo com preco na tabela
 // PRECO_IMAGEM: sem o preco conferido, a trava de gasto (avisoDePreco) nao tem com o que
@@ -102,6 +103,7 @@ export function erroSemModelo(ids) {
 // menor, e a cobranca de verdade sairia maior. Preco muda: conferir na pagina e trocar aqui,
 // com a data nova.
 export const PRECO_IMAGEM = {
+  'gemini-nano-banana-3': { usd: 0.0336, conferido_em: '2026-12-11' },
   'gemini-nano-banana-2.1': { usd: 0.0336, conferido_em: '2026-10-20' },
   'gemini-3.1-flash-image': { usd: 0.067, conferido_em: '2026-10-20' },
 }
