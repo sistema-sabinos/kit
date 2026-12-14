@@ -154,6 +154,9 @@ function deixarRecado(dir, origem, dia, hora, conflitos) {
 }
 
 const MOTIVO_ENV = 'é o arquivo das chaves (.env)'
+// 5.100 (D10 b): dado do banco do /extrato se segura pelo caminho, sem ler, mesmo com o .gitignore mexido
+const MOTIVO_BANCO = 'é dado do banco (dados/extrato/)'
+export const ehDadoDoBanco = rel => /^dados\/extrato\//i.test(rel)
 // sem caixa: no Windows e no Mac .ENV e o mesmo arquivo que .env, e o .gitignore barra os dois
 export function ehArquivoDeChave(nome) {
   const n = nome.toLowerCase()
@@ -204,6 +207,7 @@ export function conferirPreparados(dir, limite = LIMITE_BYTES) {
     // Texto de qualquer tamanho abaixo do limite e lido: so o que mudou passa por aqui.
     const nome = basename(rel)
     if (ehArquivoDeChave(nome)) { segurados.push({ rel, motivo: MOTIVO_ENV }); continue }
+    if (ehDadoDoBanco(rel)) { segurados.push({ rel, motivo: MOTIVO_BANCO }); continue }
     if (rel.endsWith('.test.mjs')) continue
     let buf
     try { buf = readFileSync(join(dir, rel)) } catch { continue }
@@ -236,7 +240,7 @@ function avisarSegurados(dir, origem, dia, segurados) {
   }
   const nome = existente || `${dia}${fim}`
   // 5.49 (bloco C, 2026-11-03): o recado abre no formato das travas do kit, com a regra que segurou
-  const regra = s => (s.motivo.startsWith('passa de ') ? 'arquivo-grande' : s.motivo === MOTIVO_ENV ? 'arquivo-de-chave' : 'cara-de-chave')
+  const regra = s => (s.motivo.startsWith('passa de ') ? 'arquivo-grande' : s.motivo === MOTIVO_ENV ? 'arquivo-de-chave' : s.motivo === MOTIVO_BANCO ? 'dado-do-banco' : 'cara-de-chave')
   const regras = [...new Set(segurados.map(regra))].sort()
   const texto = [
     `de: ${origem}`,
@@ -251,6 +255,7 @@ function avisarSegurados(dir, origem, dia, segurados) {
     'Cara de chave: tirar a chave do arquivo e guardar no `.env`, deixando no texto só o nome dela. Se esse arquivo já tinha subido antes com a chave, trocar a chave no serviço: apagar o arquivo não apaga o histórico do GitHub.',
     'Arquivo das chaves (`.env`): ele nunca vai pro backup. Rodar o `/checar`, que mostra o que falta no `.gitignore` e tira o `.env` do backup se ele já estava lá; se ele já tinha subido antes, trocar as chaves no serviço.',
     'Arquivo grande: guardar fora da pasta do projeto (Drive, HD) e deixar aqui só o link.',
+    'Dado do banco (`dados/extrato/`): ele nunca vai pro backup. Rodar o `/checar`, que mostra o que falta no `.gitignore`; se ele já tinha subido antes, o histórico do GitHub ainda guarda a cópia.',
     'Este recado some sozinho quando não sobrar nada segurado.',
     '',
   ].join('\n')

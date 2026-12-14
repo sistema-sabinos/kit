@@ -97,6 +97,9 @@ dados/chrome-perfil/
 # paginas do Mercado Livre salvas com Ctrl+S (modo assistido, 5.96): saem do Chrome logado da pessoa e
 # levam o nome e dados da conta no topo e nos scripts da pagina
 dados/ml-salvo/
+# conta do banco do /extrato (5.100): o que veio do banco, o caderno, as regras (texto tirado da
+# descricao do banco, com nome e documento de quem pagou) e o estado ficam so neste computador
+dados/extrato/
 # sessao de navegador (storageState, HAR, cookie exportado) e saida do Playwright MCP: guardam login
 dados/sessao/
 dados/navegador-saida/

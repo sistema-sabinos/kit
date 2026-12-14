@@ -393,6 +393,26 @@ test('foraDoBackup: com o .gitignore do _modelo, as paginas de dados/ml-salvo/ f
   })
 })
 
+// 5.100: com o .gitignore de verdade do _modelo, a conta do banco do /extrato fica fora de proposito;
+// sem isso a faxina ofereceria liberar o extrato pro backup
+test('foraDoBackup: com o .gitignore do _modelo, o dado do banco em dados/extrato/ fica fora de proposito', () => {
+  const gitignore = readFileSync(fileURLToPath(new URL('../../../../.gitignore', import.meta.url)), 'utf8')
+  assert.match(gitignore, /^dados\/extrato\/$/m, 'canario: o .gitignore do _modelo tira o extrato')
+  comProjeto({
+    '.gitignore': gitignore,
+    'a.md': 'x', 'video.mp4': 'x',
+    'dados/extrato/caderno.csv': 'x', 'dados/extrato/regras.csv': 'x', 'dados/extrato/estado.json': 'x',
+    'dados/extrato/bruto/2026-12-14T090000.000-a.json': 'x', 'dados/extrato/contas.json': 'x',
+  }, raiz => {
+    execFileSync('git', ['init', '-q', raiz])
+    const bruto = execFileSync('git', ['-C', raiz, 'status', '--ignored=matching', '--porcelain=v1'], { encoding: 'utf8' })
+    for (const p of ['dados/extrato/', 'video.mp4']) assert.ok(bruto.includes('!! ' + p), `canario: o git nao ignorou ${p}`)
+    const r = foraDoBackup(raiz)
+    assert.deepEqual(r.arquivos, ['video.mp4'], 'canario: o video ignorado continua aparecendo')
+    assert.deepEqual(r.pastas, [])
+  })
+})
+
 // chat 7 da 5.28: a semente de 2FA (*totp*.json) espelha o _modelo/.gitignore; sem ela a faxina
 // oferece liberar a semente pro backup
 test('foraDoBackup: semente de 2FA fica fora de proposito', () => {

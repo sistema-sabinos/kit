@@ -766,6 +766,26 @@ test('.env ja rastreado e mudado: o resto sobe e o .env fica segurado, com a reg
   } finally { rmSync(r.raiz, { recursive: true, force: true }) }
 })
 
+// 5.100 (D10 b): com o .gitignore mexido, o dado do banco do /extrato e segurado pelo caminho, sem ler
+test('dado do banco em dados/extrato/ fica segurado mesmo sem a linha do .gitignore, com a regra dado-do-banco', () => {
+  const r = montar()
+  try {
+    mkdirSync(join(r.a, 'dados', 'extrato', 'bruto'), { recursive: true })
+    writeFileSync(join(r.a, 'dados', 'extrato', 'caderno.csv'), 'conta;centavos\nx;-1050\n')
+    writeFileSync(join(r.a, 'dados', 'extrato', 'bruto', 'a.json'), '{"t":1}\n')
+    writeFileSync(join(r.a, 'dados', 'extratos-antigos.md'), 'pasta vizinha com nome parecido sobe\n')
+    writeFileSync(join(r.a, 'notas.md'), 'linha 1\n')
+    assert.equal(autoSync(r.a, AGORA), 'enviado')
+    assert.ok(temNoRemoto(r, 'notas.md') && temNoRemoto(r, 'dados/extratos-antigos.md'), 'canario: o resto subiu')
+    assert.ok(!temNoRemoto(r, 'dados/extrato/caderno.csv'), 'o caderno nao subiu')
+    assert.ok(!temNoRemoto(r, 'dados/extrato/bruto/a.json'), 'o bruto nao subiu')
+    const texto = readFileSync(join(r.a, '_memoria', 'recados', '2026-10-05-dono-auto-sync-segurou.md'), 'utf8')
+    assert.match(texto, /regra dado-do-banco:/)
+    assert.match(texto, /- dados\/extrato\/caderno\.csv: é dado do banco \(dados\/extrato\/\)/)
+    assert.equal(readFileSync(join(r.a, 'dados', 'extrato', 'caderno.csv'), 'utf8'), 'conta;centavos\nx;-1050\n', 'o arquivo continua no disco, intacto')
+  } finally { rmSync(r.raiz, { recursive: true, force: true }) }
+})
+
 test('conferirPreparados segura o .env pelo nome exato; .envrc e .envio passam pela varredura', () => {
   const r = montar()
   try {

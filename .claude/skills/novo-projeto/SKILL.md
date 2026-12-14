@@ -135,7 +135,7 @@ Onde cada resposta mora no projeto novo (resumo de no máximo duas linhas por ga
 ## Passo 2, descoberta de skills
 
 Antes de escolher as skills, fazer as ofertas de pacote do Passo 3, na ordem em que
-aparecem lá: Anúncio pago, Venda em marketplace, Vídeo, Mídia social, Loja e Criar app.
+aparecem lá: Anúncio pago, Venda em marketplace, Vídeo, Mídia social, Loja, Extrato do banco e Criar app.
 Aqui só se pergunta e se anota a resposta; a cópia continua no Passo 3. A escolha das 3 a
 6 skills considera o que entrou: com o pacote de mídia social aceito, `publicar-instagram`
 e `roteiro-post` da biblioteca ficam fora (o pacote já posta, e a `/pauta` faz roteiro e
@@ -254,6 +254,10 @@ Leia agora `.claude/skills/setup/referencias/pacote-midia-social.md` e siga.
 Quando as respostas do Passo 1 ou o `empresa.md` lido no Passo 0 cita venda direta ao cliente: WhatsApp, encomenda, Pix, sinal,
 cardápio, loja física, delivery ou "vendo pelo Instagram".
 Leia agora `.claude/skills/setup/referencias/pacote-loja.md` e siga.
+
+Quando as respostas do Passo 1, a pergunta do regime (no bloco da loja) ou o `empresa.md` lido no Passo 0 mostram
+que o negócio tem CNPJ, ou citam banco, extrato, saldo, fluxo de caixa ou fechar o mês.
+Leia agora `.claude/skills/setup/referencias/pacote-extrato.md` e siga.
 
 Quando as respostas do Passo 1 ou o `empresa.md` lido no Passo 0 cita app, aplicativo,
 sistema, plataforma, SaaS, site com login ou "quero vender assinatura de um programa".

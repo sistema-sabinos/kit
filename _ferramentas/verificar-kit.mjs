@@ -252,7 +252,7 @@ const OBRIGATORIOS = [
   '.claude/skills/setup/SKILL.md', '.claude/skills/novo-projeto/SKILL.md',
   // 5.92: o setup e o novo-projeto partidos leem cada referencia no ponto do ponteiro
   ...['programas', 'outra-ia', 'conversa', 'pacote-trafego', 'pacote-marketplace', 'pacote-video', 'pacote-video-produto',
-    'pacote-midia-social', 'pacote-loja', 'pacote-criar-app', 'copiar', 'ponte-codex', 'bem-vindo']
+    'pacote-midia-social', 'pacote-loja', 'pacote-extrato', 'pacote-criar-app', 'copiar', 'ponte-codex', 'bem-vindo']
     .map(r => `.claude/skills/setup/referencias/${r}.md`),
   '.claude/skills/novo-projeto/referencias/rota-leve.md', '.claude/skills/novo-projeto/referencias/copiar.md',
   '.claude/skills/find-skills/SKILL.md', '.claude/skills/syncar/SKILL.md',

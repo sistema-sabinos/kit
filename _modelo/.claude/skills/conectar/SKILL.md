@@ -165,7 +165,7 @@ O passo a passo, uma conta por vez, está em `.claude/skills/midia-social/refere
 
 ### 10. Os outros assuntos (agenda, tarefa e prazo, dinheiro, ficha do cliente, reunião)
 
-Rodar a escada acima. Abrir `../_modelo/templates/ferramentas/catalogo.md`, seção "Conectar com plataformas (MCPs)" (rota oficial primeiro: Google Calendar pelo conector do claude.ai), conferir na internet o estado atual e responder as mesmas 4 coisas. Projeto fora da pasta-mãe (compartilhado ou movido), sem esse arquivo: pular o catálogo e buscar direto na internet a rota oficial da ferramenta que a pessoa usa. Dinheiro sem ferramenta: o `/caixa` do pacote loja. `só você` quando você prefere fazer na mão ou nenhum degrau da escada serve, e aí o robô te guia passo a passo na tela.
+Rodar a escada acima. Abrir `../_modelo/templates/ferramentas/catalogo.md`, seção "Conectar com plataformas (MCPs)" (rota oficial primeiro: Google Calendar pelo conector do claude.ai), conferir na internet o estado atual e responder as mesmas 4 coisas. Projeto fora da pasta-mãe (compartilhado ou movido), sem esse arquivo: pular o catálogo e buscar direto na internet a rota oficial da ferramenta que a pessoa usa. Dinheiro sem ferramenta: o `/caixa` do pacote loja; a conta do banco da empresa, o `/extrato` (item 13). `só você` quando você prefere fazer na mão ou nenhum degrau da escada serve, e aí o robô te guia passo a passo na tela.
 
 ### 11. Backup no GitHub
 
@@ -179,6 +179,16 @@ Rodar a escada acima. Abrir `../_modelo/templates/ferramentas/catalogo.md`, seç
 - **O que vai pra fora:** o texto revisado vai pro Google, pode ser lido por gente de lá e usado pra treinar a IA deles. Por isso ele só manda com a sua permissão, perguntada na primeira revisão, e nunca leva dado de cliente, dinheiro ou senha.
 - **Hoje ou depois:** quando quiser. Sem ele, tudo segue igual.
 - **Conferir que ligou:** `node .claude/skills/segunda-opiniao/scripts/outra-empresa.mjs --estado` tem que dizer "ligado".
+
+### 13. Banco da empresa pelo Open Finance (pra quem instalou o pacote extrato)
+
+Só aparece se o projeto tem `.claude/skills/extrato/`. Sem o pacote, pular.
+
+- **O que te deixa fazer:** o `/extrato` puxa as movimentações da conta do banco da empresa, só pra ler, confere o saldo com o banco e fecha o mês por categoria.
+- **Grátis ou pago:** grátis, pelo Meu Pluggy, no seu nome. O painel de desenvolvedor da Pluggy dá 15 dias de teste, mas o Meu Pluggy não vence com ele; o plano pago deles é pra empresa que vende Open Finance e não precisa. Se alguma tela pedir cartão, parar.
+- **Precisa de quê:** conta no Meu Pluggy com o banco conectado, uma aplicação de desenvolvimento no painel da Pluggy e três linhas no `.env` (`PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e `PLUGGY_ITENS`). O passo a passo, clique a clique, está na "Primeira vez" do `/extrato`.
+- **Hoje ou depois:** quando quiser. A autorização de cada banco vale 1 ano e se renova na Demo.
+- **Conferir que ligou:** `node .claude/skills/extrato/scripts/extrato.mjs sonda` responde `cnpj-ok`.
 
 ## Orçamento (no fim, não no começo)
 

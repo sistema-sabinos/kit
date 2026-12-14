@@ -376,6 +376,8 @@ const BLOQUEIO_DE_PROPOSITO = [
   // paginas do ML salvas com Ctrl+S (modo assistido, 5.96): espelho do dados/ml-salvo/ do _modelo/.gitignore,
   // levam o nome e dados da conta (Codex final da 5.96)
   /^dados\/ml-salvo\//,
+  // conta do banco do /extrato (5.100): espelho do dados/extrato/ do _modelo/.gitignore
+  /^dados\/extrato\//,
 ]
 
 export function foraDoBackup(raiz) {

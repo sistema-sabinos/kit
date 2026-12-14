@@ -20,7 +20,9 @@ const eol = txt => ((txt.match(/\r\n/g) || []).length * 2 > (txt.match(/\n/g) ||
 // sessao e navegador-saida em qualquer lugar, como o chrome-perfil e o chrome-leitura (5.96): a varredura da faxina pula as quatro
 // pelo nome, e o que ela nao le sai daqui pelo nome (Codex comum, achado 4). O ml-salvo (5.96, modo
 // assistido) guarda pagina salva do Chrome logado da pessoa, com o nome e dados da conta.
-export const SESSAO_PASTA = /(^|\/)(sessao|navegador-saida|chrome-perfil|chrome-leitura|ml-salvo|\.auth|\.playwright-mcp)\//
+// 5.100: dados/extrato/ (conta do banco do /extrato) sai pelo caminho inteiro, porque "extrato"
+// sozinho pegaria pasta comum de documentos
+export const SESSAO_PASTA = /(^|\/)(sessao|navegador-saida|chrome-perfil|chrome-leitura|ml-salvo|dados\/extrato|\.auth|\.playwright-mcp)\//
 export const SESSAO_ARQUIVO = /(^|\/)storage-state[^/]*\.json$|\.har$/i
 
 export function varrer(pasta) {

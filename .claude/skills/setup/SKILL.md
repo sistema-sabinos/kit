@@ -237,7 +237,7 @@ caracteres (`node _ferramentas/medir-mesa.mjs` mede depois de gravado).
 ## Passo 4, descoberta de skills
 
 Antes de escolher as skills, fazer as ofertas de pacote do Passo 5, na ordem em que
-aparecem lá: Anúncio pago, Venda em marketplace, Vídeo, Mídia social, Loja e Criar app.
+aparecem lá: Anúncio pago, Venda em marketplace, Vídeo, Mídia social, Loja, Extrato do banco e Criar app.
 Aqui só se pergunta e se anota a resposta; a cópia continua no Passo 5. A escolha das 3 a
 6 skills considera o que entrou: com o pacote de mídia social aceito, `publicar-instagram`
 e `roteiro-post` da biblioteca ficam fora (o pacote já posta, e a `/pauta` faz roteiro e
@@ -365,6 +365,10 @@ Leia agora `.claude/skills/setup/referencias/pacote-midia-social.md` e siga.
 Quando a pergunta 4, 6, 11, 14 ou 17 do questionário cita venda direta ao cliente: WhatsApp, encomenda, Pix, sinal,
 cardápio, loja física, delivery ou "vendo pelo Instagram".
 Leia agora `.claude/skills/setup/referencias/pacote-loja.md` e siga.
+
+Quando a pergunta 4 ou a do regime (no bloco da loja) mostra que o negócio tem CNPJ, ou a 11 ou a 17
+cita banco, extrato, saldo, fluxo de caixa ou fechar o mês.
+Leia agora `.claude/skills/setup/referencias/pacote-extrato.md` e siga.
 
 Quando a pergunta 4 ou a 6 do questionário cita app, aplicativo, sistema, plataforma,
 SaaS, site com login ou "quero vender assinatura de um programa".
