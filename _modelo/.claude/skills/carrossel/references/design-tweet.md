@@ -99,7 +99,7 @@ Mesmo sendo "tweet", variar o conteúdo visual pra não ficar 8 slides idêntico
 
 No setup, perguntar ao usuário:
 
-> "Pra o estilo tweet, preciso de uma foto de perfil. Joga o arquivo na pasta `marca/` (ex: marca/foto-perfil.jpg). Se não tiver agora, uso as iniciais do teu nome."
+> "Pra o estilo tweet, preciso de uma foto de perfil. Joga o arquivo na pasta `marca/` (ex: marca/foto-perfil.jpg). Se não tiver agora, uso as iniciais do seu nome."
 
 - Guardar como `marca/foto-perfil.jpg` ou `.png`
 - Referenciar no HTML com caminho relativo

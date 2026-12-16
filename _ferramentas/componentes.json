@@ -53,7 +53,7 @@
       ".claude/skills/carrossel/",
       ".claude/agents/pauta-leitor.md"
     ] },
-    "loja": { "depende": ["nucleo"], "caminhos": [".claude/skills/atendimento/", ".claude/skills/caixa/", ".claude/skills/cobrar/"] },
+    "loja": { "depende": ["nucleo", "transcribe"], "caminhos": [".claude/skills/atendimento/", ".claude/skills/caixa/", ".claude/skills/cobrar/"] },
     "mei": { "depende": ["nucleo", "loja"], "caminhos": [".claude/skills/mei/"] },
     "extrato": { "depende": ["nucleo", "loja"], "caminhos": [".claude/skills/extrato/"] },
     "criar-app": { "depende": ["nucleo"], "caminhos": [".claude/skills/app-estudar/",

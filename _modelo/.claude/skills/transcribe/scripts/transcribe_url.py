@@ -15,6 +15,26 @@ import tempfile
 from pathlib import Path
 
 
+def check_python():
+    """Recusa Python abaixo do 3.11 com o recado pra IA instalar."""
+    # o yt-dlp pede o 3.11 desde a 2026.10.26; num Python mais velho o pip fica numa versao antiga,
+    # que o YouTube recusa, e o erro aparece longe da causa
+    if sys.version_info[:2] >= (3, 11):
+        return
+    print(f"ERROR: Python {sys.version_info[0]}.{sys.version_info[1]} e velho demais: o yt-dlp de hoje pede o Python 3.11 ou mais novo.", file=sys.stderr)
+    print("Quem le esta mensagem e a IA: diga ao usuario em uma frase o que falta, peca o sim e instale voce mesma; nunca passe o comando pra ele.", file=sys.stderr)
+    print("O jeito de instalar, com o que fazer depois no Windows, esta no Passo 1 da SKILL.md da /transcribe.", file=sys.stderr)
+    print("", file=sys.stderr)
+    print("  winget install --id Python.Python.3.12 -e --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity  # Windows", file=sys.stderr)
+    print("  brew install python3  # macOS", file=sys.stderr)
+    print("  sudo apt install python3 python3-pip  # Ubuntu/Debian", file=sys.stderr)
+    sys.exit(1)
+
+
+# antes das funcoes de baixo: Python velho demais quebraria nelas antes de chegar no recado
+check_python()
+
+
 def check_dependencies():
     """Check all required dependencies and print install instructions if missing."""
     missing = []
@@ -41,6 +61,8 @@ def check_dependencies():
         if "yt-dlp" in missing or "faster-whisper" in missing:
             pip_pkgs = [p for p in missing if p != "ffmpeg"]
             if pip_pkgs:
+                # com o [default] vem junto o que o yt-dlp usa no desafio de JavaScript do YouTube
+                pip_pkgs = ['"yt-dlp[default]"' if p == "yt-dlp" else p for p in pip_pkgs]
                 print(f"  pip3 install {' '.join(pip_pkgs)}", file=sys.stderr)
         if "ffmpeg" in missing:
             print("  brew install ffmpeg  # macOS", file=sys.stderr)
@@ -79,6 +101,9 @@ def download_audio(url: str, output_dir: str) -> tuple[str, dict]:
         # link de aula copiado de dentro da playlist (&list=) baixaria a playlist inteira e depois
         # procuraria o .wav com o id da playlist, que nao existe
         "noplaylist": True,
+        # o YouTube pede um motor de JavaScript; o Deno e o padrao do yt-dlp e o Node ja esta em toda
+        # maquina do kit. Opcao que o yt-dlp antigo nao conhece fica parada no dicionario, sem erro
+        "js_runtimes": {"deno": {}, "node": {}},
     }
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:

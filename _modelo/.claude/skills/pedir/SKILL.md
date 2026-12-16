@@ -21,7 +21,7 @@ quê, e como sabe que ficou bom**.
    de pastas de `.claude/skills/`. Nunca responder "não consigo" sem olhar os dois
 2. Usar o `_contexto/` que já chegou na conversa (produto, canal, foco, o que está em
    andamento). Não reler o que já foi lido
-3. Ler `cardapio.md`, nesta pasta: 6 pares de pedido vago e pedido bom, com a skill que
+3. Ler `cardapio.md`, nesta pasta: 9 pares de pedido vago e pedido bom, com a skill que
    atende cada um. O par mais parecido serve de molde
 
 ## Modo 1: "a IA consegue X?"

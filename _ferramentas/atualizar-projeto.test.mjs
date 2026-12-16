@@ -565,6 +565,21 @@ test('projeto 5.32 com o video antigo segue com video-produto e gerar-imagens, s
   assert.ok(!resumo(plano).includes('video-produto,') && !/ainda nao tem:.*(video-produto|gerar-imagens)/.test(resumo(plano)))
 }))
 
+// 5.101 (Bloco D): a /atendimento le a conversa exportada do WhatsApp e manda os audios pro transcritor em lote
+// da /transcribe; no kit de verdade, so o pacote loja escolhido num projeto vazio traz o transcritor junto
+test('5.101 D: so o pacote loja escolhido puxa a /transcribe, com o transcritor em lote', () => comPasta(raiz => {
+  const kit = fileURLToPath(new URL('../', import.meta.url))
+  const projeto = montarProjeto(raiz, {})
+  const plano = montarPlano({ kit, projeto, escolhidos: ['loja'] })
+  assert.equal(plano.componentes.loja, 'escolhido')
+  assert.equal(plano.componentes.transcribe, 'puxado')
+  assert.equal(plano.puxadoPor.transcribe, 'loja')
+  assert.equal(plano.componentes.video, 'disponivel', 'canario: o que a loja nao pede fica de fora')
+  for (const rel of ['.claude/skills/atendimento/scripts/whatsapp.mjs', '.claude/skills/transcribe/scripts/transcrever_zip.py', '.claude/skills/transcribe/SKILL.md'])
+    assert.equal(plano.itens.find(i => i.caminho === rel)?.acao, 'adicionar', rel)
+  assert.match(resumo(plano), /Entra junto por dependencia: transcribe \(exigido por loja\)/)
+}))
+
 test('componente video depende do assistir-video (o olho final do editar-video usa ele)', () => {
   const real = JSON.parse(readFileSync(fileURLToPath(new URL('./componentes.json', import.meta.url)), 'utf8'))
   assert.deepEqual(real.componentes.video.depende, ['nucleo', 'assistir-video', 'gerar-imagens'])

@@ -33,7 +33,21 @@
   Elétrico" e Modelo "Triturador de Grãos". Nunca a marca de outro fabricante
   no Modelo.
 - **Título com até 60 caracteres** (conferido em 2026-09-24). O que não
-  coube vai pra descrição, que também ranqueia.
+  coube vai pra descrição, que também ranqueia. O limite exato é o da
+  categoria e muda de uma pra outra (`max_title_length` na API, conferido em
+  2026-12-15); 60 fica de alvo quando a categoria ainda não está em mão.
+- **O que fica fora do título** (Ajuda e Central de Vendedores, conferido em
+  2026-12-15): cor e tamanho (viram variação ou ficha), novo, usado ou
+  recondicionado, pontuação e símbolo (as palavras se separam só por espaço),
+  frete grátis, devolução, parcelamento, desconto e promoção. A palavra
+  "estoque" no título leva o anúncio à moderação.
+- **Contato nenhum no anúncio** (Ajuda e Central de Vendedores, conferido em
+  2026-12-15): telefone, e-mail, usuário de rede social ou de mensagem
+  (WhatsApp, arroba), link e link encurtado e endereço exato, no título, na
+  descrição, nas
+  fotos e nas perguntas e respostas, nem do fabricante. O anúncio pode ser
+  pausado, e a reincidência pode levar à suspensão da conta. A zona onde o
+  vendedor está e o horário de atendimento podem.
 - **Campos do Bling que chegam no anúncio** (conferido em 2026-09-24). A
   descrição que o Bling manda pro Mercado Livre é a do campo de descrição
   curta, com `<br>` nas quebras de linha; a condição vai marcada como

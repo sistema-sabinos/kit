@@ -17,9 +17,9 @@ Antes de criar qualquer carrossel, checar 5 coisas. Se tudo estiver OK, pular di
 
 Ler o guia visual da marca (linha "a marca" do Mapa no `AGENTS.md`; pasta de projeto com `marca/` própria usa a dela). Se os campos estiverem vazios (template padrão):
 
-> "Pra criar o carrossel com a tua cara, preciso de algumas coisas. Me conta:
-> 1. Qual a cor principal da tua marca? (hex tipo #FF5C35, ou descreve: "azul escuro", "laranja quente")
-> 2. Tem preferência de fonte? (Se não, eu escolho uma que combine com o teu negócio)
+> "Pra criar o carrossel com a sua cara, preciso de algumas coisas. Me conta:
+> 1. Qual a cor principal da sua marca? (hex tipo #FF5C35, ou descreve: "azul escuro", "laranja quente")
+> 2. Tem preferência de fonte? (Se não, eu escolho uma que combine com o seu negócio)
 > 3. Tem logo? Se sim, joga o arquivo na pasta `marca/` e me diz o nome"
 
 Com as respostas, preencher a parte de identidade do guia visual da marca (logo, cores, fontes). O visual dos slides se escolhe no passo 2. A partir da cor principal, gerar variações claras e escuras pra usar nos slides (uma versão mais clara pro destaque sutil, uma mais escura pra fundos). Escolher um fundo escuro e um fundo claro que combinem com o tom da cor (cores quentes pedem fundos mais aconchegantes, cores frias pedem fundos mais neutros).
@@ -30,7 +30,7 @@ Se o usuário disser "não sei" ou "escolhe pra mim": propor uma cor principal e
 
 Ler `references/design-carrossel.md`. Se o arquivo contiver a linha `<!-- estilo: pendente -->`, significa que o usuário ainda não escolheu o estilo. Perguntar:
 
-> "Como tu quer o visual dos slides?
+> "Como você quer o visual dos slides?
 > 1. **Minimalista:** limpo, muito espaço em branco, layouts simples. Elegante e clean
 > 2. **Elaborado:** texturas, composições ousadas, layouts variados. Impactante e marcante no feed
 > 3. **Tweet:** simula um tweet/post do Twitter. Fundo branco, foto de perfil e @handle no topo, texto grande embaixo. Ultra-limpo e familiar"
@@ -44,9 +44,9 @@ Se `design-carrossel.md` NÃO contiver `<!-- estilo: pendente -->`, o estilo já
 
 Se escolher **tweet**, perguntar também:
 > "Pra o estilo tweet, preciso de algumas coisas:
-> 1. Teu nome (como quer que apareça no slide)
-> 2. Teu @ do Instagram
-> 3. Uma foto de perfil: abro a pasta `marca/` pra ti, e tu copia a foto pra lá com o nome `foto-perfil.jpg` (não arrasta pro chat). Se não tiver agora, uso as iniciais do teu nome
+> 1. Seu nome (como quer que apareça no slide)
+> 2. Seu @ do Instagram
+> 3. Uma foto de perfil: abro a pasta `marca/` pra você, e você copia a foto pra lá com o nome `foto-perfil.jpg` (não arrasta pro chat). Se não tiver agora, uso as iniciais do seu nome
 > 4. Quer o badge azul de verificado ao lado do nome? (sim/não)"
 
 Pra foto de perfil, criar e abrir a pasta com `node .claude/skills/conectar/scripts/abrir-pasta.mjs marca` antes de mandar a pergunta.
@@ -70,7 +70,7 @@ O usuário pode trocar depois a qualquer momento: "muda o estilo do carrossel pr
 
 Ler a voz da marca (Mapa do `AGENTS.md`) e as proibições de escrita do `_contexto/preferencias.md`. Se a voz da marca estiver vazia:
 
-> "Como tu prefere que eu escreva os textos dos slides?
+> "Como você prefere que eu escreva os textos dos slides?
 > - Informal e direto (papo de colega)?
 > - Profissional mas acessível?
 > - Técnico e denso?
@@ -82,9 +82,9 @@ Salvar na voz da marca. O que incomoda em texto de IA vai pras proibições de e
 
 Ler `_contexto/empresa.md`. Se ainda tiver `<!-- NOT CONFIGURED -->` ou a seção "Quem é" estiver no texto entre colchetes do molde, perguntar ali mesmo, uma pergunta por mensagem, no formato de 4 partes da casa (pergunta simples, por que pergunto, exemplos, repergunta se vier vago):
 
-> "O que tu vende ou faz, e pra quem?
+> "O que você vende ou faz, e pra quem?
 >
-> Pergunto porque carrossel que fala com todo mundo não prende ninguém: o texto precisa da dor de quem compra de ti.
+> Pergunto porque carrossel que fala com todo mundo não prende ninguém: o texto precisa da dor de quem compra de você.
 >
 > Tipo: 'vendo moedor de café manual pra quem toma café em casa', ou 'faço consultoria de Mercado Livre pra loja pequena'."
 
@@ -137,14 +137,14 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
    - **Links do X/Twitter (x.com ou twitter.com):** substituir o domínio por `api.fxtwitter.com` e usar WebFetch (ex: `https://x.com/user/status/123` vira `https://api.fxtwitter.com/user/status/123`). Funciona também pra `x.com/i/status/ID`. Retorna texto, mídia e links do tweet sem precisar de login
    - **Links do Instagram:** WebFetch não funciona. Avisar o usuário pra copiar o texto do post e colar direto
    - **Links de YouTube:** usar a `/transcribe`, que tenta antes a legenda pronta, de graça. Se ela falhar, tentar WebFetch na página
-4. **Se o usuário mencionar algo que tu não conhece ou não tem certeza do que é** (nome de produto, ferramenta, evento, pessoa, termo técnico): pesquisar antes de escrever. Usar WebSearch, WebFetch ou qualquer ferramenta disponível. Nunca chutar, corrigir o usuário ou assumir que ele errou. Se ele citou uma ferramenta ou termo que tu não conhece, vai atrás pra descobrir o que é. O usuário sabe do que tá falando, tu é que pode não saber
+4. **Se o usuário mencionar algo que você não conhece ou não tem certeza do que é** (nome de produto, ferramenta, evento, pessoa, termo técnico): pesquisar antes de escrever. Usar WebSearch, WebFetch ou qualquer ferramenta disponível. Nunca chutar, corrigir o usuário ou assumir que ele errou. Se ele citou uma ferramenta ou termo que você não conhece, vai atrás pra descobrir o que é. O usuário sabe do que tá falando, você é que pode não saber
 5. Definir o ângulo do carrossel: educacional, oportunidade, contrário, provocativo ou inspiracional
 
 6. **Briefing rápido**, perguntar ao usuário (numa mensagem só):
    > "Antes de escrever, me confirma:
    > - Quantos slides? (padrão: 6 a 9; teto de 10, o limite do agendador)
-   > - Vai querer imagem na capa ou dentro dos slides? Se sim, quantas imagens tu tem?
-   >   - Se tiver imagens: abro a pasta `producao/<slug>/imagens/` pra ti; copia as fotos pra ela e me diz os nomes (não arrasta pro chat)
+   > - Vai querer imagem na capa ou dentro dos slides? Se sim, quantas imagens você tem?
+   >   - Se tiver imagens: abro a pasta `producao/<slug>/imagens/` pra você; copia as fotos pra ela e me diz os nomes (não arrasta pro chat)
    >   - Se não tiver: faço um design visual que funciona bem sem foto
    >   - Se quiser, posso gerar imagens por IA (ver seção Geração de Imagens abaixo)
    > - CTA do último slide? (ex: 'segue pra mais', 'link na bio', 'comenta X')
@@ -175,11 +175,11 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
    > D: [título] / [subtítulo]
    > E: [título] / [subtítulo]
    >
-   > Qual capa tu prefere? E a narrativa tá no caminho certo ou quer ajustar algo?
+   > Qual capa você prefere? E a narrativa tá no caminho certo ou quer ajustar algo?
 
    **CHECKPOINT 1:** Esperar o usuário escolher a capa e aprovar a direção narrativa. Se ele quiser mudar o ângulo, ajustar a espinha dorsal antes de escrever. Só avançar quando a narrativa estiver alinhada.
 
-   Cada opção de capa deve ter título (max 8 palavras) + subtítulo próprio. Nunca o mesmo subtítulo pra todas. Precisa criar tensão ou curiosidade. Nunca descritivo ("5 dicas de X"), sempre com ângulo ("por que X não funciona como tu pensa").
+   Cada opção de capa deve ter título (max 8 palavras) + subtítulo próprio. Nunca o mesmo subtítulo pra todas. Precisa criar tensão ou curiosidade. Nunca descritivo ("5 dicas de X"), sempre com ângulo ("por que X não funciona como você pensa").
 
 8. **Escrever os slides com base na espinha dorsal e capa aprovadas.** Seguir o arco narrativo:
 
@@ -215,7 +215,7 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
 - Sem estruturas binárias: "não é X, é Y" ou "X diminui, Y acelera" (parece IA)
 - Sem cacoetes: "e isso muda tudo", "no fim das contas", "a pergunta que fica", "de forma X", "cada vez mais", "em um mundo onde", "é preciso", "simplesmente", "basicamente"
 - Sem jargão corporativo: "ecossistema", "mindset", "sinergia", "potencializar", "alavancagem", "disruptivo"
-- Sem aberturas genéricas: "hoje vamos falar sobre", "neste carrossel tu vai", "muitas pessoas perguntam"
+- Sem aberturas genéricas: "hoje vamos falar sobre", "neste carrossel você vai", "muitas pessoas perguntam"
 - Sem fechamentos fracos: "continue no próximo", "swipe pra ver mais", "não para por aí"
 - Sem CTA cordial: "espero que tenha gostado", "se esse conteúdo te ajudou", "não esqueça de seguir"
 - Sem travessões, a menos que o preferencias.md diga o contrário
@@ -261,7 +261,7 @@ Após finalizar o Instagram, perguntar:
 
 Se sim:
 - Adaptar os HTMLs: height 1920px, aumentar padding, ajustar espaçamento
-- **Bottom safe zone:** deixar 230px livres embaixo (UI do TikTok sobrepõe)
+- **Bottom safe zone:** deixar 484px livres embaixo (UI do TikTok sobrepõe; é a mesma folga de baixo que o sistema usa no vídeo em pé, o nível duro da régua de zona segura)
 - Salvar os HTMLs em `producao/<slug>/html-916/` e renderizar (1080x1920):
   ```bash
   node .claude/skills/midia-social/scripts/slides.mjs --pasta producao/<slug> --916

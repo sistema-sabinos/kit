@@ -91,6 +91,86 @@ function atributoDeGtin({ copy, decisao, atributosDaCategoria }) {
   return valor ? { id: 'EMPTY_GTIN_REASON', value_id: valor.id } : null
 }
 
+// 5.101 (C2): dado de contato no titulo e na descricao. O Mercado Livre proibe telefone, e-mail,
+// usuario de rede ou de mensagem, link e link encurtado em qualquer parte do anuncio, e o anuncio que
+// tiver pode ser pausado (Ajuda, dados-de-contato-e-pessoais_1018, e Central de Vendedores, como-
+// gerenciar-os-anuncios-com-eficiencia, conferido em 2026-12-15). Molde do gate do video-produto
+// (lib/gate.mjs): lista de { nome, re } e a barrada diz o trecho. A lista de la fica la: a fala do
+// video barra "telefone", "instagram" e ".com" soltos, e aqui "Suporte para telefone" e produto.
+// Telefone so com cara de telefone: medida (10x20 cm, 1.5 m), voltagem (127V, 110-220V), modelo
+// (iPhone 15, ref. 12345), CEP (01310-100), EAN de 13 digitos, ISBN e ano (2024) passam; dois anos com traco
+// (2019-2023) e faixa com unidade logo depois (3000-4000 rpm) tambem.
+const TELEFONE = new RegExp([
+  /\(\s?\d{2}\s?\)\s?(?:9[\s.-]?)?\d{4}[\s.-]?\d{4}(?!\d)/.source, // (11) 98765-4321
+  /\+\s?55[\s.-]?\(?\d{2}\)?[\s.-]?(?:9[\s.-]?)?\d{4}[\s.-]?\d{4}(?!\d)/.source, // +55 11 98765-4321
+  /(?<![\d.,])\d{2}[\s.-](?:9[\s.-]?\d{4}|[2-8]\d{3})[\s.-]\d{4}(?!\d|[.,]\d)/.source, // 11 98765-4321, 11.3333.4444
+  /(?<![\d.,])9[\s.]?\d{4}[\s.-]\d{4}(?!\d|[.,]\d)/.source, // 98765-4321, 98765 4321, 9 8765-4321
+  /(?<![\d.,])[2-8]\d{3}-\d{4}(?!\d|[.,]\d)/.source, // 3333-4444 (fixo sem DDD, so com traco)
+  /(?<![\d.,])[1-9]{2}9\d{8}(?!\d|[.,]\d)/.source, // 11987654321 (celular com DDD, colado)
+  /(?<![\d.,])[1-9]{2}[\s.-](?:9\d{8}|[2-8]\d{7})(?!\d|[.,]\d)/.source, // 11 987654321, 11 33334444 (DDD separado, numero colado)
+  /(?<![\d.,])[1-9]{2}[2-5]\d{7}(?!\d|[.,]\d)/.source, // 1133334444 (fixo com DDD, colado)
+  /(?<!\d)0[358]00[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/.source, // 0800 123 4567
+  /(?<![a-z])(?:tel|fone|telefone|celular)(?![a-z])\.?[\s:.-]*\(?\d[\d\s().-]{6,}\d/.source, // Fone: 3333 4444
+].join('|'), 'gi')
+const UNIDADE_DEPOIS = /^\s?(?:mah|rpm|lm|lumens?|w|watts?|v|volts?|ml|l|litros?|g|kg|mg|mm|cm|m|km|hz|khz|btu|psi|pcs|pecas|unidades|un)(?![a-z\d])/i
+const DOIS_ANOS = /^(?:19|20)\d{2}[\s.-](?:19|20)\d{2}$/
+// ISBN-10 de livro brasileiro (85...) tem a forma do fixo com DDD colado
+const ISBN_ANTES = /isbn[\s:-]*(?:1[03])?[\s:-]*$/i
+const pareceMedidaOuAno = (trecho, depois, antes) => DOIS_ANOS.test(trecho) || UNIDADE_DEPOIS.test(depois) || ISBN_ANTES.test(antes)
+
+// Regularizacao de produto regulado (5.101, decisao do coordenador): roda no texto normalizado (sem acento, minusculo)
+const REGULARIZACAO = /\b(?:fabricante|fabricad[oa] por|importador|importad[oa] por|distribuidor|distribuid[oa] por|registro|notifica(?:cao|d[oa])|anvisa|ms|inmetro|regulariza(?:cao|d[oa]))\b/
+// A linha do CNPJ e o titulo do bloco: o paragrafo de uma linha so, curto, logo antes do paragrafo do CNPJ
+function cnpjDaRegularizacao(trecho, depois, antes, texto, indice) {
+  const linha = texto.slice(texto.lastIndexOf('\n', indice) + 1, texto.indexOf('\n', indice) < 0 ? texto.length : texto.indexOf('\n', indice))
+  if (REGULARIZACAO.test(normalizar(linha))) return true
+  const quebras = [...texto.slice(0, indice).matchAll(/\n[ \t]*\n/g)]
+  if (!quebras.length) return false
+  const ultima = quebras[quebras.length - 1]
+  const anterior = quebras.length > 1 ? quebras[quebras.length - 2] : null
+  const titulo = texto.slice(anterior ? anterior.index + anterior[0].length : 0, ultima.index).trim()
+  return !titulo.includes('\n') && titulo.length <= 80 && REGULARIZACAO.test(normalizar(titulo))
+}
+
+const CONTATO = [
+  { nome: 'telefone', re: TELEFONE, fora: pareceMedidaOuAno },
+  { nome: 'e-mail', re: /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi },
+  { nome: 'link', re: /https?:\/\/\S+|www\.\S+/gi },
+  { nome: 'link', re: /(?<![a-z0-9.-])(?:bit\.ly|goo\.gl|tinyurl\.com|cutt\.ly|is\.gd|ow\.ly|rebrand\.ly|shorturl\.at|t\.co|t\.me|wa\.me|linktr\.ee|encurtador\.com\.br)(?![a-z])\S*/gi },
+  // dominio solto, sem diferenciar maiuscula ("loja.Com.Br" barra). Ponto sem espaco antes de "Com"
+  // ("cabo.Com garantia") tambem barra: e erro de digitacao, e a barrada mostra o trecho pra corrigir
+  { nome: 'link', re: /(?<![a-z0-9@.-])[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|br|shop|store|site|online)(?:\.br)?(?![a-z0-9])/gi },
+  { nome: 'WhatsApp com numero', re: /(?<![a-z])(?:whats\s?app|whats|wpp|zap(?:\s?zap)?)(?![a-z])[\s:.,-]*\(?\+?\d[\d\s().-]{6,}\d/gi },
+  { nome: 'arroba de rede social', re: /(?<![a-z0-9._%+-])@[a-z0-9_](?:[a-z0-9_.]*[a-z0-9_])?/gi },
+  // endereco exato, que a Ajuda do ML poe junto dos dados de contato (pagina "Dados de contato e identificacao",
+  // conferido em 2026-12-15). So com cara de endereco: logradouro com nome em maiuscula e virgula ou "nº" antes
+  // do numero. "Tenis Corrida De Rua Leve 42", "Bicicleta Estrada Aro 29" e "corrida de rua, 3 vezes" passam;
+  // "Rua Augusta 1500", sem virgula, fica pro ml-auditor, que le o texto.
+  // documento formatado, que a mesma pagina da Ajuda tira do anuncio. CPF 123.456.789-01 barra sempre. CNPJ
+  // 12.345.678/0001-90 barra, menos o do fabricante ou importador na regularizacao de produto regulado, que e
+  // exigido: passa quando a linha dele ou o titulo do bloco cita fabricante, registro, ANVISA e afins
+  { nome: 'documento (CNPJ ou CPF)', re: /(?<![\d.])\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g },
+  { nome: 'documento (CNPJ ou CPF)', re: /(?<![\d.])\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)/g, fora: cnpjDaRegularizacao },
+  { nome: 'endereco', re: /(?<![A-Za-zÀ-ÿ])(?:Rua|RUA|Avenida|AVENIDA|Av\.|AV\.|Travessa|TRAVESSA|Alameda|ALAMEDA)\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ý0-9][\wÀ-ÿ'.-]*(?:\s+(?:d[aeo]s?|[A-ZÀ-Ý0-9][\wÀ-ÿ'.-]*)){0,5}(?:,\s*(?:(?:n[º°]|n\.|n[úu]mero)\s*)?|\s+(?:n[º°]|n\.|n[úu]mero)\s*)\d{1,5}(?:\.\d{3})?(?!\d)/g },
+]
+
+// Devolve [{ nome, trecho }], um por tipo de contato achado, na ordem da lista.
+export function contatoNoTexto(texto) {
+  const t = String(texto ?? '')
+  const achados = []
+  for (const c of CONTATO) {
+    if (achados.some(a => a.nome === c.nome)) continue
+    for (const m of t.matchAll(c.re)) {
+      if (c.fora?.(m[0].trim(), t.slice(m.index + m[0].length), t.slice(Math.max(0, m.index - 20), m.index), t, m.index)) continue
+      achados.push({ nome: c.nome, trecho: m[0].trim() })
+      break
+    }
+  }
+  return achados
+}
+
+const barradaDeContato = (onde, c) => `${onde} tem ${c.nome} ("${c.trecho}"): o Mercado Livre proibe contato no anuncio e pausa o anuncio que tiver. Tire do copy.json, rode o ml-auditor de novo e monte outra vez`
+
 const temVariacao = ({ linha, decisao }) =>
   Boolean(String(linha?.variacoes ?? '').trim()) || (Array.isArray(decisao?.variacoes) && decisao.variacoes.length > 0)
 
@@ -107,6 +187,7 @@ export function montarItem({ copy, decisao, auditoria, imagens, linha, categoria
   const limite = Number(categoria?.max_title_length) || 60
   if (!titulo) pendencias.push('o copy.json nao tem titulo')
   else if (titulo.length > limite) pendencias.push(`o titulo tem ${titulo.length} caracteres e a categoria aceita ${limite}: encurte no copy.json, rode o ml-auditor de novo e monte outra vez`)
+  for (const c of contatoNoTexto(titulo)) pendencias.push(barradaDeContato('o titulo', c))
 
   const modalidade = auditoria?.modalidade_escolhida
   const listingType = modalidadeDoML(modalidade)
@@ -130,6 +211,7 @@ export function montarItem({ copy, decisao, auditoria, imagens, linha, categoria
   if (ficha.semCasa.length) avisos.push(`campos da ficha que a categoria nao tem e ficaram de fora: ${ficha.semCasa.join(', ')}`)
 
   if (!String(copy?.descricao ?? '').trim()) pendencias.push('o copy.json nao tem descricao')
+  for (const c of contatoNoTexto(copy?.descricao)) pendencias.push(barradaDeContato('a descricao', c))
 
   const pacote = embalagem({ linha, embalagemFlag, pesoFlag })
   if (pacote.pendencia) pendencias.push(pacote.pendencia)

@@ -64,6 +64,8 @@ npx playwright screenshot --viewport-size=1080,1350 --full-page "file:///caminho
 ### Post for Me API
 **O que faz:** Publica posts no Instagram e TikTok direto do Claude Code
 **Precisa de conta:** Sim, postforme.dev
+**Custo:** pago. O preco de hoje se confere na pagina de preco deles (postforme.dev/pricing), na hora; o kit nao guarda o numero
+**Rota padrao:** o `/publicar-social` (pacote de midia social, pelo Buffer). O Post for Me e a alternativa pra quem nao quer o Buffer
 **Configurar:** Salvar `POSTFORME_API_KEY` no `.env`
 **Como usar numa skill:**
 ```bash

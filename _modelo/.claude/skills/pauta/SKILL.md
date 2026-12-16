@@ -10,7 +10,7 @@ description: >
 # /pauta, o que postar na semana
 
 Copia o principio do que deu certo (assunto, gancho, estrutura) e escreve na voz do perfil. Nada
-publica: a publicacao e do `/publicar-social`, com o "pode ir".
+publica: a publicacao e do `/publicar-social`, que mostra em duas linhas o que vai sair e como desfazer, e segue.
 
 ## Antes de comecar
 

@@ -2,7 +2,8 @@
 name: publicar-social
 description: >
   Agenda um post pronto (video ou carrossel) no Instagram, TikTok e YouTube Shorts de uma
-  vez, pelo Buffer, so depois do "pode ir". Use quando o usuario disser "agenda o video",
+  vez, pelo Buffer, mostrando antes em duas linhas o que vai sair e como desfazer, sem esperar
+  resposta. Use quando o usuario disser "agenda o video",
   "posta nas redes", "agenda o carrossel", "programa o post pra sexta".
 ---
 
@@ -49,7 +50,7 @@ chave no chat: a chave vai no arquivo `.env`.
    ```
    Mostrar a saida inteira: arquivo e tamanho, hora em Brasilia, o texto de cada rede, o titulo do
    Short, o rotulo de IA e os avisos. A ultima linha e a parada da trava `publicar-social`, regra
-   `confirmar`: e o esperado da simulacao, e o proximo passo e o gate humano abaixo.
+   `confirmar`: e o esperado da simulacao, e o proximo passo e o aviso de duas linhas abaixo.
 
 3. **Capa do video.** Sem `--capa`, a capa do Reel e do TikTok vira o primeiro quadro, que muitas
    vezes sai borrado. Oferecer tirar 3 ou 4 quadros pra pessoa escolher:
@@ -58,7 +59,9 @@ chave no chat: a chave vai no arquivo `.env`.
    ```
    e simular de novo com o `--capa` escolhido.
 
-4. **Gate humano.** Esperar o "pode ir". Sem ele, nada sobe nem agenda.
+4. **Aviso de duas linhas.** Publicar roda sem pedir (regra 4 do `AGENTS.md`): mostrar em duas
+   linhas o que vai sair (o post, as redes e a hora) e como desfazer (o `--apagar` do passo 6, a
+   qualquer hora antes do horario), e seguir pro passo 5 sem esperar resposta.
 
 5. **Agendar**, repetindo com `--confirmar`. Ler a saida inteira, sem filtrar: quando uma rede
    recusa, a linha diz `FALHOU`. O script sobe toda a midia antes de mexer em qualquer post, e

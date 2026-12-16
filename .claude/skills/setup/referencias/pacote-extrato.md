@@ -17,8 +17,9 @@ Perguntar na conversa, no formato de 4 partes:
 
 Resposta positiva: copiar pro projeto a pasta `extrato` de `_modelo/.claude/skills/`. O
 extrato usa os scripts do caixa: se o projeto ainda não tem o pacote de loja, copiar junto
-as três pastas dele (`atendimento`, `caixa` e `cobrar`), dizendo que elas ficam quietas até
-alguém chamar o `/caixa`. Nunca copiar arquivo terminado em `.test.mjs`.
+as três pastas dele (`atendimento`, `caixa` e `cobrar`), e a `transcribe` se ainda não estiver
+no projeto, dizendo que elas ficam quietas até alguém chamar o `/caixa`. Nunca copiar arquivo
+terminado em `.test.mjs`.
 
 O `.gitignore` do projeto precisa da linha `dados/extrato/` (sem ela, o `/extrato` recusa
 buscar o banco): se faltar, acrescentar no fim do arquivo, depois de toda linha que começa

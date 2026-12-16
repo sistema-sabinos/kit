@@ -24,6 +24,11 @@ export const PROIBIDO = [
   /(^|\/)dados\/sessao(\/|$)/i, /(^|\/)dados\/chrome-perfil(\/|$)/i, /(^|\/)dados\/chrome-leitura(\/|$)/i,
   /(^|\/)dados\/navegador-saida(\/|$)/i, /(^|\/)dados\/ml-salvo(\/|$)/i, /(^|\/)\.playwright-mcp(\/|$)/i,
   /(^|\/)\.auth(\/|$)/i, /storage-state[^/]*\.json$/i, /\.har$/i, /(^|\/)\.git(\/|$)/i,
+  // 5.101 (Bloco D): a conversa de cliente que o /atendimento guarda, e a conta do banco do /extrato, que
+  // faltava aqui desde a 5.100 (conserto)
+  /(^|\/)dados\/privado(\/|$)/i, /(^|\/)dados\/extrato(\/|$)/i,
+  // e a conversa exportada do WhatsApp com o nome que o app da, arquivo, .zip ou pasta (achado da comum no Bloco D)
+  /(^|\/)(_chat\.txt$|conversa do whatsapp com |whatsapp chat - |whatsapp chat with )/i,
 ]
 
 // caminho relativo ao projeto que sai dele: vazio, subindo ("..") ou absoluto, que e o que o relative devolve
@@ -79,7 +84,7 @@ export function montarPacote(texto, raiz = RAIZ) {
     // em outro disco o relative devolve o caminho absoluto, sem ".." (achado do Antigravity na 5.98)
     if (fora(rel) || fora(pedido) || resolve(base, rel) !== real) throw new Error(`arquivo fora do projeto nao vai pro revisor: ${c}`)
     const barra = rel.split(sep).join('/')
-    if (PROIBIDO.some(p => p.test(barra) || p.test(pedido))) throw new Error(`arquivo de chave, sessao ou perfil do Chrome nunca vai pro revisor: ${c}`)
+    if (PROIBIDO.some(p => p.test(barra) || p.test(pedido))) throw new Error(`arquivo de chave, sessao, perfil do Chrome, dado de cliente ou do banco nunca vai pro revisor: ${c}`)
     if (!statSync(real).isFile()) throw new Error(`no pacote vai arquivo, nao pasta: ${c}`)
     partes.push(`=== arquivo: ${barra} ===`, readFileSync(real, 'utf8'))
   }
@@ -106,7 +111,7 @@ export async function revisarPacote({ arquivo, raiz = RAIZ, ...resto }) {
     // e o nome curto dentro do projeto, como na secao ARQUIVOS: (segunda volta da final do Codex na 5.98)
     const dentro = relative(resolve(raiz), resolve(arquivo))
     if (!dentro.startsWith('..') && !isAbsolute(dentro) && /~\d/.test(dentro)) throw new Error(`nome curto do Windows nao vale no pacote, use o nome inteiro: ${arquivo}`)
-    if (PROIBIDO.some(p => p.test(barra) || p.test(pedido))) throw new Error(`o pacote nao pode ser arquivo de chave, sessao ou perfil do Chrome: ${arquivo}`)
+    if (PROIBIDO.some(p => p.test(barra) || p.test(pedido))) throw new Error(`o pacote nao pode ser arquivo de chave, sessao, perfil do Chrome, dado de cliente ou do banco: ${arquivo}`)
     pacote = montarPacote(readFileSync(resolve(arquivo), 'utf8'), raiz)
   } catch (e) { return { codigo: 1, saida: `Recusado: ${e.message}` } }
   const r = await revisarComAgy({ pacote, ...resto })

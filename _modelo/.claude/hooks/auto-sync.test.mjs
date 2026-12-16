@@ -786,6 +786,40 @@ test('dado do banco em dados/extrato/ fica segurado mesmo sem a linha do .gitign
   } finally { rmSync(r.raiz, { recursive: true, force: true }) }
 })
 
+// 5.101 (Bloco D): dado de cliente se segura pelo caminho, sem ler, mesmo sem a linha do .gitignore: a pasta
+// dados/privado/ e o arquivo exportado do WhatsApp em qualquer pasta, como arquivo ou como pasta descompactada
+test('dado de cliente em dados/privado/ e conversa exportada do WhatsApp em qualquer pasta ficam segurados, com a regra dado-privado', () => {
+  const r = montar()
+  try {
+    const arquivos = {
+      'dados/privado/whatsapp/ana/linha-do-tempo.md': 'linha do tempo\n',
+      'dados/privado/whatsapp/ana/cache/ab.json': '{"texto":"oi"}\n',
+      'Conversa do WhatsApp com Ana.txt': 'conversa do Android\n',
+      'clientes/Conversa do WhatsApp com Bia/Conversa do WhatsApp com Bia.txt': 'pasta descompactada\n',
+      'clientes/Conversa do WhatsApp com Bia/IMG-20261201-WA0001.jpg': 'foto\n',
+      'WhatsApp Chat - Caio/_chat.txt': 'conversa do iPhone\n',
+      'baixados/_chat.txt': 'iPhone solto\n',
+    }
+    for (const [rel, txt] of Object.entries(arquivos)) {
+      mkdirSync(join(r.a, ...rel.split('/').slice(0, -1)), { recursive: true })
+      writeFileSync(join(r.a, ...rel.split('/')), txt)
+    }
+    writeFileSync(join(r.a, 'dados', 'privados-antigos.md'), 'pasta vizinha com nome parecido sobe\n')
+    writeFileSync(join(r.a, 'clientes', 'conversa-com-bia.md'), 'nota com nome parecido sobe\n')
+    writeFileSync(join(r.a, 'clientes', 'WhatsApp Chatbot.md'), 'nota com nome parecido sobe\n')
+    writeFileSync(join(r.a, 'notas.md'), 'linha 1\n')
+    assert.equal(autoSync(r.a, AGORA), 'enviado')
+    assert.ok(temNoRemoto(r, 'notas.md') && temNoRemoto(r, 'dados/privados-antigos.md') && temNoRemoto(r, 'clientes/conversa-com-bia.md') && temNoRemoto(r, 'clientes/WhatsApp Chatbot.md'), 'canario: o resto subiu')
+    for (const rel of Object.keys(arquivos)) assert.ok(!temNoRemoto(r, rel), `${rel} nao subiu`)
+    const texto = readFileSync(join(r.a, '_memoria', 'recados', '2026-10-05-dono-auto-sync-segurou.md'), 'utf8')
+    assert.match(texto, /regra dado-privado:/)
+    assert.match(texto, /- dados\/privado\/whatsapp\/ana\/linha-do-tempo\.md: é dado de cliente \(dados\/privado\/ ou conversa exportada do WhatsApp\)/)
+    assert.match(texto, /- baixados\/_chat\.txt: é dado de cliente/)
+    assert.match(texto, /Dado de cliente \(`dados\/privado\/` ou conversa exportada do WhatsApp\): ele nunca vai pro backup/)
+    assert.equal(readFileSync(join(r.a, 'baixados', '_chat.txt'), 'utf8'), 'iPhone solto\n', 'o arquivo continua no disco, intacto')
+  } finally { rmSync(r.raiz, { recursive: true, force: true }) }
+})
+
 test('conferirPreparados segura o .env pelo nome exato; .envrc e .envio passam pela varredura', () => {
   const r = montar()
   try {

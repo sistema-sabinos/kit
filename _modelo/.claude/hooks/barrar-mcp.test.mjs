@@ -300,6 +300,62 @@ test('solto: login na pagina, ferramenta nova, print fora da saida e acao de con
   assert.equal(avaliarMcp({ tool_name: 'mcp__claude_ai_Gmail__send_message', tool_input: {}, cwd: proj, permission_mode: 'bypassPermissions' }).decisao, 'passa')
 }))
 
+// 5.101 (Bloco D): a conversa de cliente que o /atendimento guarda em dados/privado/ nao sobe pelo navegador,
+// nos dois modos, com a regra e o motivo que a IA repete pra pessoa
+test('5.101 D: dado de cliente em dados/privado nao sobe pelo navegador, solto e estrito', () => comUpload(({ proj, bom }) => {
+  const criar = rel => { const p = join(proj, ...rel.split('/')); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, 'x'); return p }
+  const privados = [criar('dados/privado/whatsapp/ana/linha-do-tempo.md'), criar('dados/privado/whatsapp/ana/cache/a.json')]
+  const vizinho = criar('dados/privados-antigos.md')
+  for (const nome of ['browser_file_upload', 'browser_drop']) {
+    assert.equal(solto(`mcp__playwright__${nome}`, { paths: [bom] }, proj).decisao, 'passa', 'canario: o arquivo comum passa')
+    assert.equal(solto(`mcp__playwright__${nome}`, { paths: [vizinho] }, proj).decisao, 'passa', 'canario: pasta de nome parecido passa')
+    for (const p of [...privados, 'dados/privado/whatsapp/ana/linha-do-tempo.md']) {
+      const d = solto(`mcp__playwright__${nome}`, { paths: [bom, p] }, proj)
+      assert.deepEqual([d.decisao, d.regra], ['barra', 'upload-de-senha'], `${nome}: ${p}`)
+      assert.match(d.motivo, /dado de cliente/)
+      assert.equal(avaliarMcp({ tool_name: `mcp__playwright__${nome}`, tool_input: { paths: [p] }, cwd: proj }, { estrito: true }).decisao, 'barra', `estrito ${nome}: ${p}`)
+    }
+  }
+  const d = solto('mcp__claude-in-chrome__file_upload', { paths: [privados[0]] }, proj)
+  assert.deepEqual([d.decisao, d.regra], ['barra', 'upload-de-senha'], 'Claude in Chrome')
+}))
+
+// 5.101 (achado da comum no Bloco D, T79): a conversa exportada do WhatsApp nao sobe pelo navegador, em qualquer
+// pasta, como .txt, .zip ou pasta descompactada; a nota comum de nome parecido sobe
+test('5.101 D: conversa exportada do WhatsApp nao sobe pelo navegador, em qualquer pasta, solto e estrito', () => comUpload(({ proj, fora, bom }) => {
+  const criar = (base, rel) => { const p = join(base, ...rel.split('/')); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, 'x'); return p }
+  const export_ = [criar(proj, 'Conversa do WhatsApp com Ana.txt'), criar(proj, 'baixados/_chat.txt'), criar(proj, 'WhatsApp Chat - Ana.zip'),
+    criar(proj, 'clientes/Conversa do WhatsApp com Bia/IMG-20261201-WA0001.jpg'), criar(proj, 'WhatsApp Chat with Caio.txt')]
+  const deFora = criar(fora, 'Conversa do WhatsApp com Ana.zip')
+  const comuns = [criar(proj, 'notas/WhatsApp Chatbot.md'), criar(proj, 'notas/chat.txt'), criar(proj, 'Conversa do WhatsApp comercial.md')]
+  for (const nome of ['browser_file_upload', 'browser_drop']) {
+    for (const p of comuns) assert.equal(solto(`mcp__playwright__${nome}`, { paths: [p] }, proj).decisao, 'passa', `canario, nome parecido passa: ${p}`)
+    for (const p of [...export_, deFora]) {
+      const d = solto(`mcp__playwright__${nome}`, { paths: [bom, p] }, proj)
+      assert.deepEqual([d.decisao, d.regra], ['barra', 'upload-de-senha'], `${nome}: ${p}`)
+    }
+    for (const p of export_) assert.equal(avaliarMcp({ tool_name: `mcp__playwright__${nome}`, tool_input: { paths: [p] }, cwd: proj }, { estrito: true }).decisao, 'barra', `estrito ${nome}: ${p}`)
+  }
+  const d = solto('mcp__claude-in-chrome__file_upload', { paths: [deFora] }, proj)
+  assert.deepEqual([d.decisao, d.regra], ['barra', 'upload-de-senha'], 'Claude in Chrome, zip de fora do projeto')
+}))
+
+// 5.101 (conserto do que saiu na 5.76): a conta do banco do /extrato faltava no SEGREDO_NO_CAMINHO
+test('5.101 conserto: dado do banco em dados/extrato nao sobe pelo navegador, solto e estrito', () => comUpload(({ proj, bom }) => {
+  const criar = rel => { const p = join(proj, ...rel.split('/')); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, 'x'); return p }
+  const banco = [criar('dados/extrato/caderno.csv'), criar('dados/extrato/bruto/2026-12-14T090000.000-a.json')]
+  const vizinho = criar('docs/extrato/maio.pdf')
+  for (const nome of ['browser_file_upload', 'browser_drop']) {
+    assert.equal(solto(`mcp__playwright__${nome}`, { paths: [vizinho] }, proj).decisao, 'passa', 'canario: pasta extrato fora de dados passa')
+    for (const p of banco) {
+      const d = solto(`mcp__playwright__${nome}`, { paths: [bom, p] }, proj)
+      assert.deepEqual([d.decisao, d.regra], ['barra', 'upload-de-senha'], `${nome}: ${p}`)
+      assert.match(d.motivo, /do banco/)
+      assert.equal(avaliarMcp({ tool_name: `mcp__playwright__${nome}`, tool_input: { paths: [p] }, cwd: proj }, { estrito: true }).decisao, 'barra', `estrito ${nome}: ${p}`)
+    }
+  }
+}))
+
 test('solto: arquivo de senha nao sobe, de qualquer pasta, pelo caminho escrito e pelo real', () => comUpload(({ proj, fora, bom, senhas }) => {
   // atalho com nome comum que aponta pra pasta de sessao: o caminho real e o que pega
   symlinkSync(join(proj, 'dados', 'ses' + 'sao'), join(proj, 'app', 'atalho'), 'junction')

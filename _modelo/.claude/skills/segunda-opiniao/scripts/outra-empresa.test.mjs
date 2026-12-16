@@ -100,6 +100,73 @@ test('segredo que o .gitignore do kit protege nunca vai (isca em cada um), nem o
   } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
 
+// 5.101 (Bloco D): a conversa de cliente que o /atendimento guarda nunca vai pro revisor de outra empresa
+test('5.101 D: dado de cliente em dados/privado nunca vai pro revisor (isca), nem como o proprio pacote', async () => {
+  const raiz = projeto()
+  try {
+    const iscas = ['dados/privado/whatsapp/ana/linha-do-tempo.md', 'dados/privado/whatsapp/ana/cache/a.json']
+    mkdirSync(join(raiz, 'dados', 'privado', 'whatsapp', 'ana', 'cache'), { recursive: true })
+    writeFileSync(join(raiz, 'dados', 'privados-antigos.md'), 'nota comum')
+    const ok = falso()
+    assert.equal((await revisarPacote({ arquivo: pacote(raiz, 'p.md', ['dados/privados-antigos.md']), raiz, agy: 'agy', rodar: ok.rodar })).codigo, 0, 'canario: pasta de nome parecido vai')
+    for (const c of iscas) {
+      writeFileSync(join(raiz, c), `ISCA-${c}`)
+      const f = falso()
+      const r = await revisarPacote({ arquivo: pacote(raiz, 'p.md', [c]), raiz, agy: 'agy', rodar: f.rodar })
+      assert.equal(r.codigo, 1, `${c}: ${r.saida}`)
+      assert.equal(f.chamadas.length, 0, `${c} chamou o agy`)
+      const g = falso()
+      assert.equal((await revisarPacote({ arquivo: join(raiz, c), raiz, agy: 'agy', rodar: g.rodar })).codigo, 1, `${c} como pacote`)
+      assert.equal(g.chamadas.length, 0)
+    }
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+// 5.101 (achado da comum no Bloco D): a conversa exportada do WhatsApp, em qualquer pasta, tambem nunca vai pro revisor
+test('5.101 D: conversa exportada do WhatsApp nunca vai pro revisor (isca), nem como o proprio pacote; nota de nome parecido vai', async () => {
+  const raiz = projeto()
+  try {
+    mkdirSync(join(raiz, 'baixados', 'Conversa do WhatsApp com Bia'), { recursive: true })
+    mkdirSync(join(raiz, 'notas'), { recursive: true })
+    writeFileSync(join(raiz, 'notas', 'WhatsApp Chatbot.md'), 'nota comum')
+    const ok = falso()
+    assert.equal((await revisarPacote({ arquivo: pacote(raiz, 'p.md', ['notas/WhatsApp Chatbot.md']), raiz, agy: 'agy', rodar: ok.rodar })).codigo, 0, 'canario: nome parecido vai')
+    for (const c of ['Conversa do WhatsApp com Ana.txt', 'baixados/_chat.txt', 'WhatsApp Chat - Caio.txt', 'baixados/Conversa do WhatsApp com Bia/Conversa do WhatsApp com Bia.txt']) {
+      writeFileSync(join(raiz, c), `ISCA-${c}`)
+      const f = falso()
+      const r = await revisarPacote({ arquivo: pacote(raiz, 'p.md', [c]), raiz, agy: 'agy', rodar: f.rodar })
+      assert.equal(r.codigo, 1, `${c}: ${r.saida}`)
+      assert.equal(f.chamadas.length, 0, `${c} chamou o agy`)
+      const g = falso()
+      assert.equal((await revisarPacote({ arquivo: join(raiz, c), raiz, agy: 'agy', rodar: g.rodar })).codigo, 1, `${c} como pacote`)
+      assert.equal(g.chamadas.length, 0)
+    }
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+// 5.101 (conserto do que saiu na 5.76): a conta do banco do /extrato faltava no PROIBIDO
+test('5.101 conserto: dado do banco em dados/extrato nunca vai pro revisor (isca), nem como o proprio pacote', async () => {
+  const raiz = projeto()
+  try {
+    mkdirSync(join(raiz, 'dados', 'extrato', 'bruto'), { recursive: true })
+    mkdirSync(join(raiz, 'docs', 'extrato'), { recursive: true })
+    writeFileSync(join(raiz, 'docs', 'extrato', 'maio.md'), 'nota comum')
+    const ok = falso()
+    assert.equal((await revisarPacote({ arquivo: pacote(raiz, 'p.md', ['docs/extrato/maio.md']), raiz, agy: 'agy', rodar: ok.rodar })).codigo, 0, 'canario: pasta extrato fora de dados vai')
+    for (const c of ['dados/extrato/caderno.csv', 'dados/extrato/regras.csv', 'dados/extrato/bruto/a.json']) {
+      writeFileSync(join(raiz, c), `ISCA-${c}`)
+      const f = falso()
+      const r = await revisarPacote({ arquivo: pacote(raiz, 'p.md', [c]), raiz, agy: 'agy', rodar: f.rodar })
+      assert.equal(r.codigo, 1, `${c}: ${r.saida}`)
+      assert.match(r.saida, /do banco/)
+      assert.equal(f.chamadas.length, 0, `${c} chamou o agy`)
+      const g = falso()
+      assert.equal((await revisarPacote({ arquivo: join(raiz, c), raiz, agy: 'agy', rodar: g.rodar })).codigo, 1, `${c} como pacote`)
+      assert.equal(g.chamadas.length, 0)
+    }
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
 test('juncao com nome de sessao apontando pra pasta limpa do projeto nao fura o filtro', async () => {
   const raiz = projeto()
   try {

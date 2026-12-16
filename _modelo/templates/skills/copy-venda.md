@@ -126,10 +126,17 @@ Vale pro fluxo completo (o modo rápido tem a conferência dele, ver mais abaixo
 - [ ] Zero travessão e zero "não é X, é Y"
 - [ ] Nada que não veio do usuário ou da memória; o que faltou ficou `[PREENCHER]`
 - [ ] Número, preço, prazo, medida e marca iguais aos da fonte
+- [ ] A conferência de número rodou e saiu com código 0 (ver "Conferência de número", logo abaixo)
 - [ ] Reescrita de texto que já existia: o que estava limpo ficou igual, em no máximo 2 passadas
 - [ ] Apontar cara de IA nunca virou licença pra reescrever o que o usuário não pediu
 - [ ] Com a /humanizar no projeto, o varredor dela rodou no texto como aviso: o que ele marcar se olha, sem reprovar
 - [ ] Ramo regulado: a lista do proibido foi relida antes de escrever
+
+## Conferência de número
+
+Vale pro fluxo completo e, quando a resposta tiver número, pro modo rápido também. Antes de entregar, o texto pronto (as duas versões juntas) vai pra `dados/humanizar/texto.txt`, ou fica no arquivo onde foi salvo, e o que a pessoa contou (as respostas, o preço, o prazo, a prova), copiado igual, vai pra `dados/privado/humanizar/fonte.txt`. Crie a pasta se faltar; a cada texto o arquivo começa do zero. Depois rodar:
+`node .claude/skills/humanizar/scripts/conferir-fonte.mjs --texto dados/humanizar/texto.txt --fonte dados/privado/humanizar/fonte.txt --fonte _contexto/empresa.md`
+Junte um `--fonte` pra cada outro arquivo de onde saiu número (ficha do produto, tabela de preço; PDF ou planilha, converta antes pra `.txt` ou CSV). O `marca/voz-do-cliente.md` fica fora do `--fonte`: ele empresta palavra do cliente, nunca número, porque avaliação (inclusive de concorrente) não prova preço nem prazo seu. Código 0: pode entregar. Código 1: ela lista cada preço, porcentagem, prazo ou quantidade do texto que não está na fonte; volte ao texto, troque pelo número da fonte ou por `[PREENCHER]` com a pergunta à pessoa, e rode de novo. Nunca acrescente na fonte o que a pessoa não disse. Código 2, ou sem `node`: diga que a conferência não rodou e confira lendo, número por número.
 
 ## Modo rápido: resposta a objeção
 
@@ -142,6 +149,8 @@ Pra prevenir objeção dentro de um texto novo, em vez de responder uma que já 
 ver "Objeções, antes de o cliente falar", mais acima.
 
 Quando o pedido for "como respondo quem diz que está caro / que vai pensar / que achou mais barato", pular a entrevista se a memória já tem o negócio, e entregar 3 respostas curtas no tom do usuário: uma que reforça valor, uma que oferece caminho (parcela, versão menor, prazo), uma que solta sem queimar a ponte.
+
+Resposta com número (preço, parcela, prazo, desconto) passa pela "Conferência de número" antes de sair, com o que a pessoa contou na fonte; o resto do modo rápido segue como está.
 
 ## Regras
 

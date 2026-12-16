@@ -23,7 +23,7 @@ Na primeira vez, guiar o usuário pra escolher e configurar o método de publica
 > **1. Post for Me** (recomendado)
 > - Publica no Instagram, TikTok e LinkedIn com uma API só
 > - Setup em 5 minutos, token não expira
-> - Gratuito pra uso normal
+> - Pago: hoje custa <valor conferido agora na página de preço deles>
 > - Site: postforme.dev
 >
 > **2. Graph API do Instagram** (avançado)
@@ -33,7 +33,11 @@ Na primeira vez, guiar o usuário pra escolher e configurar o método de publica
 > - Setup mais técnico (~15 min)
 > - Gratuito
 >
+> O caminho padrão do SabinOS pra publicar é o `/publicar-social`, pelo Buffer, que vem no pacote de mídia social. Estas duas opções são pra quem não quer o Buffer.
+>
 > Qual tu prefere?"
+
+Antes de mandar a pergunta, abrir a página de preço do Post for Me (postforme.dev/pricing) e trocar o `<valor conferido agora na página de preço deles>` pelo preço e pelo plano de hoje. O kit não guarda esse número, porque preço de empresa muda; se a página não abrir, dizer que é pago e que o valor se confere lá, na hora de assinar.
 
 ---
 

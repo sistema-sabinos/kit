@@ -196,6 +196,18 @@ test('varrer acusa arquivo de sessao pelo nome', () => {
   })
 })
 
+// 5.101 (Bloco D): a conversa de cliente do /atendimento (dados/privado/) sai da pasta compartilhada pelo
+// caminho inteiro; uma pasta "privado" qualquer, nao
+test('varrer acusa dados/privado pelo caminho e deixa pasta privado em outro lugar', () => {
+  comProjeto({
+    'acme/dados/privado/whatsapp/ana/linha-do-tempo.md': 'x', 'acme/dados/privado/whatsapp/ana/cache/a.json': 'x',
+    'acme/docs/privado/notas.md': 'nada aqui\n', 'acme/notas.md': 'nada aqui\n',
+  }, raiz => {
+    assert.deepEqual(varrer(join(raiz, 'acme')).sessoes, ['dados/privado/'])
+    assert.throws(() => execFileSync('node', [SCRIPT, 'varrer', 'acme'], { cwd: raiz, stdio: 'pipe' }), e => e.status === 2)
+  })
+})
+
 test('extrairDecisoes com tag so na primeira linha, nao em corpo', () => {
   const decisoes = [
     '# Decisões', '',

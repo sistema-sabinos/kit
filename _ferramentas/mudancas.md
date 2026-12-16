@@ -1431,3 +1431,103 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto não tem `.claude/skills/extrato/`; pacote opcional, nada muda pra quem não instalar.
 **Como aplicar:** oferecer o pacote como no bloco "Extrato do banco" de `../.claude/skills/setup/referencias/pacote-extrato.md` e, com o sim, seguir o bloco inteiro (a pasta `extrato`, as do pacote de loja que faltarem, a linha `dados/extrato/` do `.gitignore` e os três registros) e, se a pessoa tiver tempo agora, emendar no "Do sim ao primeiro resumo" do `/extrato`: o cadastro no Meu Pluggy, as contas, as categorias e o primeiro resumo do mês.
 **Como testar:** `node .claude/skills/extrato/scripts/extrato.mjs ver-sonda` responde "nenhuma sonda ainda" sem erro, e `git check-ignore -q dados/extrato/caderno.csv` sai 0.
+
+## revisor-sem-dado-de-cliente
+
+**Desde:** 5.77
+**Pra você:** O que veio do seu banco e as conversas dos seus clientes ficam só no seu computador: o revisor de outra empresa não recebe esses arquivos, e o navegador da IA não sobe eles pra site nenhum.
+**O que é:** conserto e proteção juntos. O revisor de outra empresa da `/segunda-opiniao` passa a recusar arquivo da pasta `dados/extrato/` (a conta do banco do `/extrato`), da pasta `dados/privado/` (a conversa de cliente do `/atendimento` e as páginas salvas da Biblioteca de Anúncios da Meta) e a conversa exportada do WhatsApp com o nome que o celular dá (`_chat.txt`, "Conversa do WhatsApp com ...", "WhatsApp Chat - ..." e "WhatsApp Chat with ..."), como arquivo, `.zip` ou pasta. A trava `barrar-mcp` barra o navegador da IA de subir esses mesmos arquivos pra um site. O backup automático e a `/faxina` também deixam de fora a `dados/privado/` e a conversa exportada, e a `/compartilhar` recusa a `dados/privado/`.
+**Por quê:** desde a 5.76 a pasta do banco ficava fora do backup, e mesmo assim o revisor de outra empresa e o envio pelo navegador ainda aceitavam arquivo dela; a conversa exportada do WhatsApp, que chega nesta versão, traz nome, telefone e o que o cliente falou.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/extrato/`, `.claude/skills/atendimento/` ou `.claude/skills/espionar-concorrente/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz a `/segunda-opiniao`, a trava e o backup novos; não precisa instalar nada. Contar à pessoa, numa frase, que o extrato do banco e as conversas de cliente ficam só no computador dela, e que as linhas do `.gitignore` vêm na entrada `gitignore-conversa-de-cliente`.
+**Como testar:** o `.claude/skills/segunda-opiniao/scripts/outra-empresa.mjs` do projeto tem o texto `dado de cliente ou do banco` e, quando existe o `.claude/hooks/barrar-mcp.mjs`, ele tem o texto `EXPORT_WHATSAPP`.
+
+## gitignore-conversa-de-cliente
+
+**Desde:** 5.77
+**Pra você:** A conversa do WhatsApp que você exporta, e a cópia que o sistema guarda dela, ficam fora do backup do GitHub: o nome e o telefone dos seus clientes moram só no seu computador.
+**O que é:** cinco linhas novas no `.gitignore`: a pasta `dados/privado/`, onde o `/atendimento` guarda a linha do tempo da conversa exportada e a `/espionar-concorrente` lê as páginas salvas da Biblioteca de Anúncios da Meta, e os nomes que o WhatsApp dá ao arquivo exportado (`_chat.txt`, `Conversa do WhatsApp com *`, `WhatsApp Chat - *` e `WhatsApp Chat with *`), em qualquer pasta, como arquivo, `.zip` ou pasta descompactada.
+**Por quê:** o `.gitignore` é metade do kit e metade seu, então o `/atualizar-sabinos` não mexe nele sozinho. Sem as linhas, a leitura da conversa exportada e a da Biblioteca recusam arquivo de dentro do projeto, e o `/checar` aponta a falta; até lá, o backup automático já segura esses arquivos pelo nome.
+**Te afeta se:** o `.gitignore` do projeto não tem a linha `dados/privado/`.
+**Como aplicar:** acrescentar ao `.gitignore`, no fim do bloco "Bloqueio de proposito" (sem ele, no fim do arquivo, depois de toda linha que começa com `!`), as 8 linhas do `_modelo/.gitignore` do kit que começam em "# conversa de cliente" (as 3 de comentário e as 5 regras). Mostrar o antes e o depois e gravar com o sim. Depois, se `git ls-files -ci --exclude-standard` listar arquivo que as regras novas pegam (de `dados/privado/`, ou com o nome de conversa exportada do WhatsApp, em qualquer pasta), dizer à pessoa que ele já subiu e, com o sim, rodar `git rm --cached` nesses arquivos, que tira do git sem apagar do computador, avisando que o histórico do GitHub segue com o que já subiu.
+**Como testar:** `git check-ignore dados/privado/x.md _chat.txt "Conversa do WhatsApp com Ana.txt" "WhatsApp Chat - Ana.txt" "WhatsApp Chat with Ana.txt"` imprime os cinco caminhos.
+
+## ml-sem-contato-no-anuncio
+
+**Desde:** 5.77
+**Pra você:** O anúncio do Mercado Livre para na montagem se tiver telefone, e-mail, link, WhatsApp ou arroba no título ou na descrição, que fazem o Mercado Livre pausar o anúncio, e o título segue a regra nova de lá.
+**O que é:** a montagem do anúncio da `/publicar-marketplace` passa a barrar contato no título e na descrição (telefone com ou sem DDD, e-mail, link e link encurtado, WhatsApp com número e arroba de rede social), dizendo o trecho, o porquê e o que fazer; medida, voltagem, modelo e ano passam. A `/montar-anuncio`, a `/decidir-anuncio`, os agentes `ml-copywriter` e `ml-auditor` e as regras da `/mercado-livre` passam a dizer o que fica fora do título (cor, tamanho, novo ou usado, pontuação e símbolo, frete grátis, devolução, parcelamento, desconto e promoção; a palavra "estoque" leva à moderação) e que o limite de caracteres do título é o da categoria, com 60 de alvo quando a categoria ainda não está em mão.
+**Por quê:** a Ajuda e a Central de Vendedores do Mercado Livre proíbem contato no anúncio, com pausa do anúncio e, na reincidência, suspensão da conta (conferido em 2026-12-15); a lista do que fica fora do título também cresceu.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/publicar-marketplace/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz as skills e os agentes novos; não precisa instalar nada. Contar à pessoa, numa frase, que anúncio com contato agora para na montagem com o trecho apontado, e que o conserto é tirar o contato do texto.
+**Como testar:** o arquivo `.claude/skills/publicar-marketplace/scripts/lib/montar-item.mjs` do projeto tem o texto `contatoNoTexto`.
+
+## proposta-confere-numero
+
+**Desde:** 5.77
+**Pra você:** A proposta e o texto de venda conferem cada preço, prazo, desconto e quantidade contra o que você contou antes de chegar no cliente, e a proposta sai em três paradas, com validade, forma de pagamento, início do prazo e o que não está incluso.
+**O que é:** a `/humanizar` ganha a conferência contra a fonte (`scripts/conferir-fonte.mjs`): ela compara os números do texto pronto com o que a pessoa contou (as respostas, a transcrição, a tabela de preço) e reprova, item por item, o que não está lá. A proposta comercial passa a sair em três paradas (o que entendi, com a dor do cliente nas palavras dele; o esqueleto pra aprovar; a peça final), com quatro campos obrigatórios, e roda a conferência antes de entregar. O texto de venda (`/copy-venda`) roda a mesma conferência antes de entregar, e no modo rápido quando a resposta tem número.
+**Por quê:** proposta enviada obriga quem fez: o cliente pode cobrar o que está escrito (Código Civil, art. 427; Código de Defesa do Consumidor, art. 30, quando quem contrata é consumidor). Preço ou prazo inventado pela IA vira compromisso seu.
+**Te afeta se:** o projeto tem `.claude/skills/proposta-comercial/SKILL.md` sem o texto `conferir-fonte`, ou `.claude/skills/copy-venda/SKILL.md` sem esse texto.
+**Como aplicar:** rodar o `aplicar` antes, que traz a `/humanizar` com o `conferir-fonte.mjs`. As duas skills são modelo adaptado ao negócio, então não se trocam inteiras: acrescentar os trechos novos do modelo do kit e manter o resto. Na proposta (`_modelo/templates/skills/proposta-comercial.md`): a linha que começa com "- **Conferência de número:**" no fim das Dependências; a seção "## As três paradas" inteira logo depois das Dependências; o parágrafo que começa com "Fecha com a **parada 1**" no fim do Passo 1; o que começa com "Antes do HTML, a **parada 2**" no começo do Passo 3; o item "- Os quatro campos obrigatórios" no fim do "O que não pode faltar"; as três linhas que começam em "Antes de mostrar a proposta como pronta" no Passo 4, antes da pergunta de publicar; e a regra que começa com "- Número da proposta só sai da fonte". Na copy-venda (`_modelo/templates/skills/copy-venda.md`): o item que começa com "- [ ] A conferência de número rodou" na lista do "## Antes de entregar, confere"; a seção "## Conferência de número" inteira antes do "## Modo rápido"; e o parágrafo que começa com "Resposta com número" no fim do modo rápido. Mostrar o antes e o depois de cada skill e gravar com o sim.
+**Como testar:** o `.claude/skills/proposta-comercial/SKILL.md` tem `## As três paradas` e `conferir-fonte`, o `.claude/skills/copy-venda/SKILL.md` tem `## Conferência de número`, e o arquivo `.claude/skills/humanizar/scripts/conferir-fonte.mjs` existe.
+
+## post-for-me-pago
+
+**Desde:** 5.77
+**Pra você:** O Post for Me, uma das rotas pra publicar no Instagram e no TikTok, passou a ser pago; o caminho padrão do sistema pra publicar segue o Buffer, pelo pacote de redes sociais.
+**O que é:** a `/publicar-instagram` deixa de chamar o Post for Me de gratuito: na pergunta do método, ele aparece como pago, com o preço conferido na página de preço deles na hora (o kit não guarda o número), e a pergunta aponta o `/publicar-social`, pelo Buffer, como o caminho padrão.
+**Por quê:** a página de preço do Post for Me não tem mais plano grátis (conferido em 2026-12-15), e o texto antigo levava a pessoa a assinar achando que não ia pagar.
+**Te afeta se:** o projeto tem `.claude/skills/publicar-instagram/SKILL.md` com o texto `Gratuito pra uso normal`.
+**Como aplicar:** a skill é modelo adaptado, então não se troca inteira. No `SKILL.md` dela, trocar a linha "> - Gratuito pra uso normal" pela linha do `_modelo/templates/skills/publicar-instagram/SKILL.md` do kit que começa com "> - Pago:", acrescentar antes da pergunta que fecha o quadro a linha que começa com "> O caminho padrão do SabinOS" e, logo depois do quadro, o parágrafo que começa com "Antes de mandar a pergunta". Mostrar o antes e o depois e gravar com o sim. Se `node .claude/skills/conectar/scripts/chave.mjs tem POSTFORME_API_KEY` responder `tem`, abrir a página de preço do Post for Me (postforme.dev/pricing) e contar à pessoa o preço e o plano de hoje, pra ela decidir se segue com ele ou passa pro `/publicar-social`.
+**Como testar:** o `.claude/skills/publicar-instagram/SKILL.md` do projeto não tem `Gratuito pra uso normal` e tem `postforme.dev/pricing`.
+
+## transcribe-python-311
+
+**Desde:** 5.77
+**Pra você:** A transcrição de vídeo do YouTube passa a funcionar com o que o YouTube pede hoje: o sistema confere o Python do seu computador e a peça nova que o YouTube exige, e instala o que faltar com o seu sim.
+**O que é:** a `/transcribe` passa a pedir o Python 3.11 ou mais novo (o script recusa versão mais velha e diz o que instalar), instala o yt-dlp com o `[default]`, que traz o `yt-dlp-ejs`, e liga o Node como motor de JavaScript na legenda e no download do YouTube. Quem já tinha o yt-dlp sem o `yt-dlp-ejs` recebe a atualização na conferência do Passo 2.
+**Por quê:** o YouTube passou a pedir um motor de JavaScript pra liberar o vídeo, e o yt-dlp de hoje não roda mais no Python 3.10 (conferido em 2026-12-15); sem isso, vídeo do YouTube sem legenda pode não baixar.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/transcribe/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz a skill nova. Depois, rodar o Passo 1 e o Passo 2 da `/transcribe`: conferir a versão do Python e, abaixo da 3.11, dizer em uma frase o que falta, pedir o sim e instalar como o Passo 1 manda; conferir o `faster-whisper`, o `yt-dlp` e o `yt-dlp-ejs` e instalar ou atualizar o que faltar como o Passo 2 manda. Tudo grátis.
+**Como testar:** `python --version` (no Mac e no Linux, `python3 --version`) mostra 3.11 ou mais novo, e `python -m pip show yt-dlp-ejs` (no Mac e no Linux, `pip3 show yt-dlp-ejs`) responde sem erro.
+
+## atendimento-whatsapp-exportado
+
+**Desde:** 5.77
+**Pra você:** Exporte a conversa do WhatsApp pelo celular, com os áudios, e o `/atendimento` resume o pedido: os áudios viram texto no seu computador, de graça, e telefone, CPF e e-mail ficam escondidos.
+**O que é:** a `/atendimento` passa a ler a conversa exportada do WhatsApp (Android e iPhone) direto do zip, sem descompactar. Os áudios viram texto aqui no computador, pelo transcritor em lote novo da `/transcribe`, e ela grava só a linha do tempo das últimas 300 mensagens (com `--desde`, a partir de uma data), com o que veio de áudio marcado e telefone, CPF e e-mail escondidos, em `dados/privado/whatsapp/`, fora do backup. O resumo e os rascunhos seguem o caminho de sempre, com preço e prazo da tabela. O pacote de loja passa a depender da `/transcribe`, que entra junto no projeto que tem o pacote.
+**Por quê:** quando o cliente manda áudio, colar a conversa no chat perdia o que ele falou.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/atendimento/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz a `/atendimento` nova e, se ainda não tiver, a `/transcribe` (o plano mostra "Entra junto por dependencia: transcribe"). Aplicar antes a entrada `gitignore-conversa-de-cliente`, porque sem as linhas do `.gitignore` a leitura recusa. Nada a instalar agora: na primeira conversa com áudio, a `/atendimento` confere o Python e o programa que escuta a voz e, se faltar, instala pela `/transcribe` com o sim da pessoa (na primeira vez ele baixa uns 1,5 GB). Contar à pessoa, numa frase, que dá pra pedir "lê essa conversa do WhatsApp que exportei".
+**Como testar:** existem no projeto `.claude/skills/atendimento/scripts/whatsapp.mjs` e `.claude/skills/transcribe/scripts/transcrever_zip.py`.
+
+## espionar-biblioteca-meta
+
+**Desde:** 5.77
+**Pra você:** Dá pra ver os anúncios que o concorrente roda no Facebook e no Instagram: você salva a página da Biblioteca de Anúncios da Meta no seu Chrome e o sistema mostra quais estão há mais tempo no ar e quantas versões cada um tem.
+**O que é:** a `/espionar-concorrente` ganha o modo da Biblioteca de Anúncios da Meta, assistido e sem robô: a pessoa busca o produto na Biblioteca, no Chrome dela, rola até carregar tudo e salva a página com Ctrl+S ("Página da Web, completa") em `dados/privado/meta-salvo/`, ou cola o texto da página num `.txt`. Um script novo (`scripts/biblioteca-meta.mjs`) lê o arquivo pelo texto visível, em português ou inglês, junta os anúncios de texto parecido, conta os dias no ar e as versões e ordena pelos que estão há mais tempo no ar. Arquivo deixado na pasta Downloads também serve.
+**Por quê:** o anúncio que roda no Brasil aparece na Biblioteca enquanto está ativo, e o tempo no ar separa o que o concorrente testou e largou do que ele mantém. Os termos da Meta proíbem coleta automática sem permissão (conferido em 2026-12-15), por isso quem abre e salva a página é a pessoa.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/espionar-concorrente/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz a skill nova; não precisa instalar nada. Aplicar antes a entrada `gitignore-conversa-de-cliente`, que põe a `dados/privado/` fora do backup: sem ela, a leitura de arquivo salvo dentro do projeto recusa. Contar à pessoa, numa frase, que dá pra pedir "vê os anúncios do concorrente no Facebook".
+**Como testar:** o arquivo `.claude/skills/espionar-concorrente/scripts/biblioteca-meta.mjs` existe no projeto.
+
+## publicar-sem-pode-ir
+
+**Desde:** 5.77
+**Pra você:** Agendar post nas redes e pôr uma página no ar deixam de esperar o seu "pode ir": a IA mostra em duas linhas o que vai sair e como desfazer, e segue. O que gasta dinheiro continua esperando o seu sim.
+**O que é:** a `/publicar-social`, a `/midia-social` e a `/pauta` passam a seguir a regra do gate humano do `AGENTS.md`, em que publicar roda direto: antes de agendar, a IA mostra em duas linhas o que vai sair (o post, as redes e a hora) e como desfazer, e segue sem esperar resposta. Na `/midia-social`, o teto e o `--acima-do-teto` seguem pedindo o "pode ir". A `/publicar-site` faz o mesmo ao pôr uma página no ar: avisa em duas linhas o que vai pro ar e que o link fica público pra quem tiver ele, e segue; comprar domínio ou plano pago continua só com o "pode ir".
+**Por quê:** desde a 5.62 a regra do gate humano vale só pra dinheiro, e essas skills ainda pediam o "pode ir" pra publicar, parando o trabalho sem proteger dinheiro nenhum.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/publicar-social/`, ou tem `.claude/skills/publicar-site/SKILL.md` com o texto `Só seguir com o "pode ir"`.
+**Como aplicar:** o `/atualizar-sabinos` já traz a `/publicar-social`, a `/midia-social` e a `/pauta` novas. A `/publicar-site` é modelo adaptado, então não se troca inteira: no `SKILL.md` dela, trocar o fim da descrição, de "só oferecer;" até o fim, pelo trecho da descrição do `_modelo/templates/skills/publicar-site.md` do kit que vai de "só oferecer." até "sem esperar resposta."; trocar o passo 3 do Workflow pelo passo 3 do modelo; e acrescentar no fim da Dica o parágrafo que começa com "Comprar domínio". Mostrar o antes e o depois e gravar com o sim. Se a regra **Gate humano.** do `AGENTS.md` ainda tem o texto `envia mensagem pra fora` (a entrada `gate-so-dinheiro` recusada), avisar que a regra do projeto ainda pede o "pode ir" pra publicar e que ela manda: a IA segue pedindo.
+**Como testar:** o `.claude/skills/publicar-social/SKILL.md`, quando existe, tem `Aviso de duas linhas`, e o `.claude/skills/publicar-site/SKILL.md`, quando existe, não tem `Só seguir com o "pode ir"` e tem `sem esperar resposta`.
+
+## carrossel-voce-tiktok
+
+**Desde:** 5.77
+**Pra você:** O `/carrossel` passa a te chamar de "você", como o resto do sistema, e a versão pro TikTok deixa mais espaço livre embaixo, pra legenda e os botões do app não taparem o texto.
+**O que é:** o `/carrossel` e as referências de estilo dele trocam o "tu" por "você", e a folga de baixo da versão TikTok passa de 230 px pra 484 px, a mesma folga de baixo que o sistema usa no vídeo em pé.
+**Por quê:** a base da tela é onde o TikTok põe a legenda do post e os botões, e 230 px ficava abaixo do pior caso medido; o vídeo em pé do sistema já usa 484 px.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/carrossel/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz a skill nova; não precisa instalar nada. Contar à pessoa, numa frase, que o carrossel novo pro TikTok sai com mais espaço livre embaixo.
+**Como testar:** o `.claude/skills/carrossel/SKILL.md` do projeto tem o texto `484px`.

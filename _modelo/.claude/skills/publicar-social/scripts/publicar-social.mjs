@@ -18,7 +18,7 @@ import { montarPlano, brasiliaParaUTC, utcDeBrasilia, linhasValidas, gravarPubli
 
 const FILA_GRATIS = 10
 const SCRIPT = 'node .claude/skills/publicar-social/scripts/publicar-social.mjs'
-export const SEM_CONFIRMAR = 'Barrada pela trava publicar-social, regra confirmar: simulacao, nada subiu nem agendou; pra valer, repetir com --confirmar depois do "pode ir". Diga ao usuario o nome da trava e da regra e decida o proximo passo; nao refaca esta acao por outro caminho.'
+export const SEM_CONFIRMAR = 'Barrada pela trava publicar-social, regra confirmar: simulacao, nada subiu nem agendou; pra valer, repetir com --confirmar depois do aviso de duas linhas (o que vai sair e como desfazer). Diga ao usuario o nome da trava e da regra e decida o proximo passo; nao refaca esta acao por outro caminho.'
 
 export function argumentos(v) {
   const a = { pasta: null, quando: null, capa: null, redes: null, confirmar: false, substituir: false, apagar: null }

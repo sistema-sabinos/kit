@@ -45,7 +45,8 @@ MEI que vende em marketplace: quando o pacote de loja não entrar (o bloco Loja 
 `.claude/skills/setup/referencias/pacote-loja.md`), fazer depois dele a pergunta do regime de lá. Com MEI, oferecer a `/mei` (o DAS
 de todo mês, a declaração anual e o teto, somando a venda do marketplace anotada nela),
 dizendo que ela traz junto os scripts do caixa (`atendimento`, `caixa` e `cobrar`), que
-ficam quietos até alguém chamar o `/caixa`. Com o sim, copiar as quatro pastas e anotar
+ficam quietos até alguém chamar o `/caixa`. Com o sim, copiar as quatro pastas (e a
+`transcribe`, se ainda não estiver no projeto: o `atendimento` usa ela nos áudios do WhatsApp) e anotar
 `**Registro:** MEI` no `_contexto/empresa.md`. Os outros regimes se anotam igual ao bloco
 Loja de `.claude/skills/setup/referencias/pacote-loja.md`, sem copiar nada.
 
@@ -53,8 +54,8 @@ Perguntas do Mercado Livre: quando o pacote de loja não entrar, oferecer depois
 `/atendimento` pra responder as perguntas dos compradores com o que a ficha de cada anúncio
 diz, dizendo que ela traz junto os scripts do caixa (`atendimento`, `caixa` e `cobrar`),
 que ficam quietos até alguém chamar o `/caixa`, e que ela responde sozinha o que passa nas
-travas do script e o resto fica de rascunho pra pessoa responder no painel. Com o sim, copiar as três pastas (se a `/mei` já trouxe,
-nada a copiar). Com o pacote de loja instalado, a `/atendimento` já está no projeto: só
+travas do script e o resto fica de rascunho pra pessoa responder no painel. Com o sim, copiar as três pastas e a
+`transcribe` (se a `/mei` já trouxe, ou se já estão no projeto, nada a copiar). Com o pacote de loja instalado, a `/atendimento` já está no projeto: só
 contar que ela também responde as perguntas do Mercado Livre.
 
 Resposta negativa: não copiar nada, e anotar em `tarefas.md` que o pacote de

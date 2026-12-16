@@ -826,8 +826,9 @@ function lerArgv(argv) {
   return a
 }
 
-// BOM de UTF-16 decide a leitura: FF FE little endian, FE FF big endian; sem ele, UTF-8
-function decodificar(b) {
+// BOM de UTF-16 decide a leitura: FF FE little endian, FE FF big endian; sem ele, UTF-8. Exportada
+// pro conferir-fonte.mjs, que le o arquivo do mesmo jeito
+export function decodificar(b) {
   if (b[0] === 0xff && b[1] === 0xfe) return b.subarray(2).toString('utf16le')
   if (b[0] === 0xfe && b[1] === 0xff) return Buffer.from(b.subarray(2, b.length - (b.length % 2))).swap16().toString('utf16le')
   return b.toString('utf8')

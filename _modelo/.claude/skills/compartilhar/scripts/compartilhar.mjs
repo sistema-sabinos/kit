@@ -21,8 +21,9 @@ const eol = txt => ((txt.match(/\r\n/g) || []).length * 2 > (txt.match(/\n/g) ||
 // pelo nome, e o que ela nao le sai daqui pelo nome (Codex comum, achado 4). O ml-salvo (5.96, modo
 // assistido) guarda pagina salva do Chrome logado da pessoa, com o nome e dados da conta.
 // 5.100: dados/extrato/ (conta do banco do /extrato) sai pelo caminho inteiro, porque "extrato"
-// sozinho pegaria pasta comum de documentos
-export const SESSAO_PASTA = /(^|\/)(sessao|navegador-saida|chrome-perfil|chrome-leitura|ml-salvo|dados\/extrato|\.auth|\.playwright-mcp)\//
+// sozinho pegaria pasta comum de documentos. 5.101 (Bloco D): dados/privado/ (conversa de cliente do
+// /atendimento) tambem pelo caminho inteiro, pelo mesmo motivo
+export const SESSAO_PASTA = /(^|\/)(sessao|navegador-saida|chrome-perfil|chrome-leitura|ml-salvo|dados\/extrato|dados\/privado|\.auth|\.playwright-mcp)\//
 export const SESSAO_ARQUIVO = /(^|\/)storage-state[^/]*\.json$|\.har$/i
 
 export function varrer(pasta) {

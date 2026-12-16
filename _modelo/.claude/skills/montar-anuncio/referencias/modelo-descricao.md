@@ -76,7 +76,10 @@ conferem ao vivo.
 - Sem preço, frete, desconto ou parcelamento no texto: o preço fica no campo
   dele, e o Clips e a descrição ficam no ar pra sempre
 - Sem forma de contato (e-mail, site, telefone, WhatsApp, URL), nem do
-  fabricante: derruba o anúncio
+  fabricante: derruba o anúncio. Vale também link encurtado, arroba de rede
+  social e endereço exato (a zona e o horário de atendimento podem), e o
+  Mercado Livre pode pausar o anúncio que tiver (conferido em
+  2026-12-15); o `--montar` da publicação direta barra
 - Marca de concorrente só no bloco de perguntas, pra comparação técnica útil,
   nunca no título nem nos parágrafos principais
 - Termos que o Mercado Livre proíbe fora do texto: "promoção", "grátis",

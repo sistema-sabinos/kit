@@ -100,6 +100,14 @@ dados/ml-salvo/
 # conta do banco do /extrato (5.100): o que veio do banco, o caderno, as regras (texto tirado da
 # descricao do banco, com nome e documento de quem pagou) e o estado ficam so neste computador
 dados/extrato/
+# conversa de cliente (5.101): o que o /atendimento guarda da conversa exportada do WhatsApp (linha do tempo e
+# cache das transcricoes) mora em dados/privado/; o arquivo exportado fica fora em qualquer pasta, como .txt,
+# .zip ou pasta descompactada, com o nome que o WhatsApp da (Android e iPhone)
+dados/privado/
+_chat.txt
+Conversa do WhatsApp com *
+WhatsApp Chat - *
+WhatsApp Chat with *
 # sessao de navegador (storageState, HAR, cookie exportado) e saida do Playwright MCP: guardam login
 dados/sessao/
 dados/navegador-saida/

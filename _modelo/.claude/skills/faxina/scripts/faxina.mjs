@@ -161,7 +161,9 @@ export function aplicarArquivo(raiz, hoje, renomear = renameSync) {
 }
 
 // ---------- segredos ----------
-const PULAR_PASTAS = new Set(['.git', 'node_modules', '.venv', '__pycache__', '.agents', 'chrome-perfil', 'chrome-leitura', 'sessao', 'navegador-saida'])
+// 5.101 (Bloco D): dados/privado (conversa de cliente, fora do backup) entra pelo caminho inteiro, porque
+// "privado" sozinho pegaria pasta comum do projeto; nome com barra nunca casa com nome de pasta solto
+const PULAR_PASTAS = new Set(['.git', 'node_modules', '.venv', '__pycache__', '.agents', 'chrome-perfil', 'chrome-leitura', 'sessao', 'navegador-saida', 'dados/privado'])
 // cara de chave: a mesma lista do backup automatico (hook auto-sync), mais as duas
 // formas largas abaixo, que so a faxina usa porque ela so relata e nunca segura arquivo
 const PADROES = [
@@ -184,12 +186,12 @@ function ehBinario(caminho) {
   try { const b = Buffer.alloc(8000); const n = readSync(fd, b, 0, 8000, 0); return b.subarray(0, n).includes(0) } finally { closeSync(fd) }
 }
 
-function* andar(dir) {
+function* andar(dir, raiz = dir) {
   for (const nome of readdirSync(dir)) {
     const p = join(dir, nome)
     let st
     try { st = statSync(p) } catch { continue }
-    if (st.isDirectory()) { if (!PULAR_PASTAS.has(nome)) yield* andar(p) }
+    if (st.isDirectory()) { if (!PULAR_PASTAS.has(nome) && !PULAR_PASTAS.has(rel(raiz, p))) yield* andar(p, raiz) }
     else yield { p, st }
   }
 }
@@ -378,6 +380,9 @@ const BLOQUEIO_DE_PROPOSITO = [
   /^dados\/ml-salvo\//,
   // conta do banco do /extrato (5.100): espelho do dados/extrato/ do _modelo/.gitignore
   /^dados\/extrato\//,
+  // conversa de cliente (5.101, Bloco D): espelho do dados/privado/ e dos nomes do arquivo exportado do WhatsApp do
+  // _modelo/.gitignore; sem eles a faxina ofereceria liberar a conversa pro backup
+  /^dados\/privado\//, /(^|\/)(_chat\.txt$|conversa do whatsapp com |whatsapp chat - |whatsapp chat with )/i,
 ]
 
 export function foraDoBackup(raiz) {

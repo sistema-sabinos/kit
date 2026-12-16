@@ -77,6 +77,33 @@ os números na mesma ordem, "mensalidade" virando "anuidade", "envio" virando "e
 modelo, link e palavra-chave do título também ficam fora dela: tudo isso se confere lendo, fato
 por fato junto do nome do produto, antes de entregar.
 
+## Conferir contra a fonte
+
+Outra skill que escreve texto com número (proposta, copy de venda) roda esta conferência antes de
+entregar:
+`node .claude/skills/humanizar/scripts/conferir-fonte.mjs --texto <texto pronto> --fonte <briefing, transcrição ou tabela>`
+Cada arquivo de onde saiu número entra com o seu `--fonte` (as respostas da pessoa, o
+`_contexto/empresa.md`, a tabela de preço). Ela usa a mesma leitura de número da trava antes/depois
+e reprova (código 1), item por item e com a linha, todo preço, porcentagem, parcela, prazo, data,
+medida, quantidade e contato do texto que não está na fonte. O mesmo número escrito de outro jeito
+passa (preço com ou sem centavos, com ou sem ponto de milhar, com R$ ou escrito "reais"; "15 dias" e
+"quinze dias"), e a data de hoje passa sem fonte. Quantidade pede o mesmo substantivo ("50 fotos" na
+fonte cobre "50 fotos" no texto; "50%" não cobre). Preço falado sem "reais" na transcrição vale
+quando a frase fala de preço ("fechou, mil e quinhentos pelo site"). Hora, telefone, CEP e número de
+rua só se conferem entre si. Preço em dólar pede dólar na fonte. Data com ano no texto pede o mesmo
+ano na fonte; data da fonte sem ano vale pelo ano da próxima vez que o dia chega, contando de hoje.
+Proposta em HTML se confere pelo que aparece na tela. Ela vê se o número
+está na fonte, nunca se está no lugar certo nem com o mesmo sentido: isso se confere lendo.
+
+A fonte precisa ser texto: PDF, Word e planilha saem com código 2 e o recado de converter (copiar o
+texto pra um `.txt`; planilha, salvar como CSV). O `marca/voz-do-cliente.md` fica fora do `--fonte`:
+ele empresta palavra do cliente, nunca número.
+
+Aqui o código 1 segura a entrega, diferente do aviso do varredor: o texto volta pra conserto, com o
+número da fonte ou `[PREENCHER]` e a pergunta à pessoa. Na fonte só entra o que a pessoa disse,
+escrito ou colado, igual; nunca um número pra fazer passar. Código 2: diga que a conferência não
+rodou e confira lendo, número por número.
+
 ## Regras
 
 Arquivo do projeto (anúncio, copy, post, resposta salva) só se grava com o sim da pessoa; os

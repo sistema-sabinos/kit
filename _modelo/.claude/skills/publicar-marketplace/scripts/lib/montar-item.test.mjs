@@ -2,7 +2,7 @@
 // Os atributos da categoria imitam o formato de GET /categories/<id>/attributes medido em 2026-09-30.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizar, precoDeLista, modalidadeDoML, embalagem, casarFicha, montarItem } from './montar-item.mjs'
+import { normalizar, precoDeLista, modalidadeDoML, embalagem, casarFicha, montarItem, contatoNoTexto } from './montar-item.mjs'
 
 const ATRIBUTOS = [
   { id: 'BRAND', name: 'Marca', tags: { required: true, catalog_required: true } },
@@ -216,4 +216,183 @@ test('casarFicha nunca pega a embalagem pela ficha, nem cobra como faltando', ()
 
 test('montarItem trata descricao vazia como pendencia', () => {
   for (const descricao of ['', '   ', undefined]) assert.ok(montarItem({ ...base, copy: { ...copy, descricao } }).pendencias.some(p => /nao tem descricao/.test(p)), String(descricao))
+})
+
+// 5.101 (C2): contato no titulo e na descricao barra. Contato montado por codigo, pra nenhum
+// telefone, e-mail ou endereco de site ficar escrito inteiro no kit.
+const DDD = '11'
+const CEL = ['98765', '4321']
+const FIXO = ['3333', '4444']
+const SEPS = [' ', '.', '-']
+const EMAIL = ['vendas', '@', 'lojaexemplo', '.com', '.br'].join('')
+const SITE = ['lojaexemplo', '.com', '.br'].join('')
+const TELEFONES = [
+  ...SEPS.map(s => `(${DDD}) ${CEL[0]}${s}${CEL[1]}`),
+  ...SEPS.map(s => `${DDD}${s}${CEL[0]}${s}${CEL[1]}`),
+  ...SEPS.map(s => `${CEL[0]}${s}${CEL[1]}`),
+  `9 ${CEL[0].slice(1)}-${CEL[1]}`,
+  FIXO.join('-'),
+  `(${DDD}) ${FIXO.join('-')}`,
+  `${DDD} ${FIXO.join(' ')}`,
+  `+55 ${DDD} ${CEL.join('-')}`,
+  DDD + CEL.join(''),
+  ['0800', '123', '4567'].join(' '),
+  `Fone: ${FIXO.join(' ')}`,
+  `${DDD} ${CEL.join('')}`,
+  `${DDD} ${FIXO.join('')}`,
+  DDD + FIXO.join(''),
+]
+// [tipo na barrada, trecho]. O WhatsApp vem com numero que a regra do telefone sozinha nao pega
+const CONTATOS = [
+  ['telefone', `(${DDD}) ${CEL.join('-')}`],
+  ['e-mail', EMAIL],
+  ['link', 'https://' + SITE + '/produto'],
+  ['link', 'www.' + SITE],
+  ['link', SITE],
+  ['link', ['lojaexemplo', '.com'].join('')],
+  ['link', ['lojaexemplo', '.Com', '.Br'].join('')],
+  ['link', ['LojaExemplo', '.cOM'].join('')],
+  ['link', ['bit', '.ly', '/abc123'].join('')],
+  ['WhatsApp com numero', 'WhatsApp ' + CEL.join('')],
+  ['WhatsApp com numero', 'chama no zap ' + FIXO.join(' ')],
+  ['arroba de rede social', 'siga @' + 'lojaexemplo'],
+]
+const noTitulo = trecho => montarItem({ ...base, copy: { ...copy, titulo: `Moedor Acme ${trecho}` } })
+const naDescricao = trecho => montarItem({ ...base, copy: { ...copy, descricao: `Moedor bom de usar. ${trecho} agora.` } })
+const barradas = (r, onde) => r.pendencias.filter(p => p.startsWith(onde) && /proibe contato/.test(p))
+
+test('contato no titulo barra cada tipo: telefone, e-mail, link, WhatsApp com numero e arroba', () => {
+  for (const [tipo, trecho] of CONTATOS) {
+    const b = barradas(noTitulo(trecho), 'o titulo tem')
+    assert.ok(b.some(p => p.startsWith(`o titulo tem ${tipo} (`)), `${tipo}: ${trecho} | ${b.join(' | ')}`)
+  }
+})
+
+test('contato na descricao barra cada tipo: telefone, e-mail, link, WhatsApp com numero e arroba', () => {
+  for (const [tipo, trecho] of CONTATOS) {
+    const b = barradas(naDescricao(trecho), 'a descricao tem')
+    assert.ok(b.some(p => p.startsWith(`a descricao tem ${tipo} (`)), `${tipo}: ${trecho} | ${b.join(' | ')}`)
+  }
+})
+
+test('telefone barra com e sem DDD, com espaco, ponto ou traco, no titulo e na descricao', () => {
+  assert.equal(TELEFONES.length, 20, 'canario: a lista montada tem os 20 formatos')
+  for (const tel of TELEFONES) {
+    assert.ok(barradas(noTitulo(tel), 'o titulo tem telefone').length === 1, `titulo: ${tel}`)
+    assert.ok(barradas(naDescricao(tel), 'a descricao tem telefone').length === 1, `descricao: ${tel}`)
+  }
+})
+
+// 5.101 (C2, comum): este teste dizia que CNPJ passa. O item 9 do ml-auditor passou a tirar documento do
+// anuncio (Ajuda do ML), entao o CNPJ saiu daqui e foi pro teste do documento, que barra. O "cabo.Com garantia"
+// saiu junto: dominio sem caixa barra o ponto sem espaco antes de "Com"
+test('medida, voltagem, modelo com numero, CEP, EAN, ISBN e ano passam no titulo e na descricao', () => {
+  assert.deepEqual(contatoNoTexto(FIXO.join('-')).map(c => c.nome), ['telefone'], 'canario: o telefone de controle barra')
+  const passam = [
+    'Medidas 10x20 cm e cabo de 1.5 m', '30 x 40 x 50 cm, 2,5 kg',
+    'Bivolt 127V 220V e 110-220V', 'Capinha para iPhone 15 ref. 12345', 'Galaxy S23 Ultra 256GB',
+    'Sai de SP, CEP 01310-100', 'Modelo 2024', 'Serve nos modelos 2019-2023',
+    'Bateria 3000-4000 mAh e motor 2500-3000 rpm', 'Codigo de barras 7891234567890',
+    'Suporte para telefone e celular, bom pra chamada de WhatsApp', 'Fone Bluetooth 5.3 com 40 horas',
+    'Atendimento das 08:00 as 18:00', 'Livro ISBN 8535902775', 'ISBN-10: 8535902775', 'Modelo 12 34567',
+    'Pacote com 12 unidades de 500 g', 'Codigo 7891234567',
+  ]
+  for (const texto of passam) {
+    assert.deepEqual(contatoNoTexto(texto), [], texto)
+    const t = noTitulo(texto)
+    assert.equal(t.resumo?.titulo, `Moedor Acme ${texto}`, `a montagem rodou com o titulo: ${texto}`)
+    assert.deepEqual(barradas(t, 'o titulo tem'), [], texto)
+    const d = naDescricao(texto)
+    assert.ok(d.descricao.includes(texto), `a montagem rodou com a descricao: ${texto}`)
+    assert.deepEqual(barradas(d, 'a descricao tem'), [], texto)
+  }
+})
+
+test('documento (CNPJ e CPF formatados) barra no titulo e na descricao', () => {
+  const docs = [['12', '.345', '.678', '/0001', '-90'].join(''), ['123', '.456', '.789', '-01'].join('')]
+  assert.equal(docs.length, 2, 'canario: CNPJ e CPF montados')
+  for (const doc of docs) {
+    assert.ok(barradas(noTitulo(`CNPJ ${doc}`), 'o titulo tem documento (CNPJ ou CPF)').length === 1, `titulo: ${doc}`)
+    assert.ok(barradas(naDescricao(`Nota com ${doc}`), 'a descricao tem documento (CNPJ ou CPF)').length === 1, `descricao: ${doc}`)
+  }
+})
+
+// 5.101 (C2, decisao do coordenador): CNPJ do fabricante na regularizacao de produto regulado passa. Os dois
+// blocos seguem o formato dos dois anuncios regulados reais da operacao de origem (suplemento e doce), com nome
+// e CNPJ ficticios montados aqui; o texto real foi conferido a parte e fica fora do kit
+const CNPJ_FAB = ['15', '.000', '.111', '/0001', '-22'].join('')
+const CNPJ_DOCE = ['34', '.000', '.222', '/0001', '-33'].join('')
+const CNPJ_LOJA = ['12', '.345', '.678', '/0001', '-90'].join('')
+const CPF = ['123', '.456', '.789', '-01'].join('')
+const REGULADO_SUPLEMENTO = [
+  'Capsula com vitamina, modo de uso no rotulo.', '',
+  'PROCEDÊNCIA E REGULARIZAÇÃO', '',
+  'Alimento notificado na Anvisa sob o nº 25351.000000/2025-00.',
+  `Fabricado por Fabrica Exemplo Ltda, CNPJ ${CNPJ_FAB}. Indústria Brasileira.`,
+  'Distribuído por Distribuidora Exemplo Ltda.',
+].join('\n')
+const REGULADO_DOCE = [
+  'Suspiro colorido, pacote de 50 g.', '',
+  'REGULARIZAÇÃO SANITÁRIA', '',
+  'Regularização sanitária: alimento dispensado de registro e de notificação na ANVISA, categoria de balas e confeitos. ' +
+    'Regularizado por comunicação de início de fabricação à vigilância sanitária local, sob responsabilidade do fabricante ' +
+    `DOCES EXEMPLO LTDA, CNPJ ${CNPJ_DOCE}, São Paulo, SP. Ingredientes conforme o rótulo.`,
+].join('\n')
+// so o titulo do bloco cita a regularizacao: a linha do CNPJ nao tem palavra nenhuma da lista
+const REGULADO_TITULO = ['Moedor bom de usar.', '', 'REGULARIZAÇÃO', '', `Responsável: Empresa Exemplo Ltda, CNPJ ${CNPJ_FAB}.`].join('\n')
+
+test('CNPJ do fabricante na regularizacao passa (formato dos dois anuncios regulados reais)', () => {
+  assert.deepEqual(contatoNoTexto(`Loja Exemplo, CNPJ ${CNPJ_LOJA}`).map(c => c.nome), ['documento (CNPJ ou CPF)'], 'canario: CNPJ solto barra')
+  for (const descricao of [REGULADO_SUPLEMENTO, REGULADO_DOCE, REGULADO_TITULO]) {
+    assert.deepEqual(contatoNoTexto(descricao), [], descricao)
+    const r = montarItem({ ...base, copy: { ...copy, descricao } })
+    assert.equal(r.descricao, descricao, 'a montagem rodou com a descricao')
+    assert.deepEqual(barradas(r, 'a descricao tem'), [], descricao)
+  }
+})
+
+test('CNPJ fora da regularizacao barra, mesmo com o bloco no texto, e CPF barra sempre', () => {
+  const comLoja = `${REGULADO_SUPLEMENTO}\n\nCompre da Loja Exemplo, CNPJ ${CNPJ_LOJA}.`
+  const b = barradas(montarItem({ ...base, copy: { ...copy, descricao: comLoja } }), 'a descricao tem documento')
+  assert.equal(b.length, 1, 'CNPJ da loja em outro paragrafo')
+  assert.ok(b[0].includes(`("${CNPJ_LOJA}")`), b[0])
+  assert.ok(barradas(naDescricao(`Loja Exemplo, CNPJ ${CNPJ_LOJA}`), 'a descricao tem documento').length === 1, 'CNPJ solto')
+  const comCpf = REGULADO_SUPLEMENTO.replace(`CNPJ ${CNPJ_FAB}`, `CPF ${CPF}`)
+  assert.notEqual(comCpf, REGULADO_SUPLEMENTO, 'canario: a troca pelo CPF aconteceu')
+  assert.ok(barradas(montarItem({ ...base, copy: { ...copy, descricao: comCpf } }), 'a descricao tem documento').length === 1, 'CPF na linha do fabricante')
+})
+
+// Endereco ficticio, montado aqui: logradouro, nome e virgula ou "nº" antes do numero
+const ENDERECOS = ['Rua das Flores, 123', 'Av. Paulista, 1000', 'Avenida Brasil nº 50', 'RUA XV DE NOVEMBRO, 200', 'Travessa Sao Jose, 12', 'Alameda Santos n. 8', 'Av. das Nacoes, nº 3.003']
+
+test('endereco com logradouro e numero barra no titulo e na descricao', () => {
+  assert.equal(ENDERECOS.length, 7, 'canario: a lista montada tem os 7 enderecos')
+  for (const e of ENDERECOS) {
+    assert.ok(barradas(noTitulo(e), 'o titulo tem endereco').length === 1, `titulo: ${e}`)
+    assert.ok(barradas(naDescricao(e), 'a descricao tem endereco').length === 1, `descricao: ${e}`)
+  }
+})
+
+test('logradouro sem endereco passa: corrida de rua, estrada, praca e rua sem virgula antes do numero', () => {
+  assert.deepEqual(contatoNoTexto(ENDERECOS[0]).map(c => c.nome), ['endereco'], 'canario: o endereco de controle barra')
+  const passam = ['Ideal pra rua e trilha, 3 cores', 'Tenis Masculino Corrida De Rua Leve 42', 'Bicicleta Estrada Aro 29',
+    'Kit Praca Infantil 3 Pecas', 'Boneca Rua Sesamo 30 cm', 'Rua sem saida', 'Pra corrida de rua, 3 vezes por semana', 'Avenida']
+  for (const texto of passam) {
+    assert.deepEqual(contatoNoTexto(texto), [], texto)
+    const t = noTitulo(texto)
+    assert.equal(t.resumo?.titulo, `Moedor Acme ${texto}`, `a montagem rodou com o titulo: ${texto}`)
+    assert.deepEqual(barradas(t, 'o titulo tem'), [], texto)
+    const d = naDescricao(texto)
+    assert.ok(d.descricao.includes(texto), `a montagem rodou com a descricao: ${texto}`)
+    assert.deepEqual(barradas(d, 'a descricao tem'), [], texto)
+  }
+})
+
+test('a barrada de contato diz o trecho, o porque e o que fazer', () => {
+  const r = montarItem({ ...base, copy: { ...copy, descricao: `Duvidas: ${EMAIL}` } })
+  const b = barradas(r, 'a descricao tem e-mail')
+  assert.equal(b.length, 1, r.pendencias.join(' | '))
+  assert.ok(b[0].includes(`("${EMAIL}")`), b[0])
+  assert.match(b[0], /o Mercado Livre proibe contato no anuncio e pausa o anuncio que tiver/)
+  assert.match(b[0], /Tire do copy\.json, rode o ml-auditor de novo e monte outra vez/)
 })

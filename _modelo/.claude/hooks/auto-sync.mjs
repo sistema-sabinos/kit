@@ -157,6 +157,13 @@ const MOTIVO_ENV = 'é o arquivo das chaves (.env)'
 // 5.100 (D10 b): dado do banco do /extrato se segura pelo caminho, sem ler, mesmo com o .gitignore mexido
 const MOTIVO_BANCO = 'é dado do banco (dados/extrato/)'
 export const ehDadoDoBanco = rel => /^dados\/extrato\//i.test(rel)
+// 5.101 (Bloco D): dado de cliente tambem, pelo caminho e sem ler. A pasta dados/privado/ (a conversa do WhatsApp
+// que o /atendimento guarda) e o arquivo exportado do WhatsApp em qualquer pasta, como arquivo ou como pasta
+// descompactada, com o nome que o app da (_chat.txt, "Conversa do WhatsApp com ...", "WhatsApp Chat - ..." e
+// "WhatsApp Chat with ..."); o espaco e o hifen do nome deixam subir nota comum como "WhatsApp Chatbot.md"
+const MOTIVO_PRIVADO = 'é dado de cliente (dados/privado/ ou conversa exportada do WhatsApp)'
+const NOME_DO_EXPORT = /^(_chat\.txt$|conversa do whatsapp com |whatsapp chat - |whatsapp chat with )/i
+export const ehDadoPrivado = rel => /^dados\/privado\//i.test(rel) || rel.split('/').some(p => NOME_DO_EXPORT.test(p))
 // sem caixa: no Windows e no Mac .ENV e o mesmo arquivo que .env, e o .gitignore barra os dois
 export function ehArquivoDeChave(nome) {
   const n = nome.toLowerCase()
@@ -208,6 +215,7 @@ export function conferirPreparados(dir, limite = LIMITE_BYTES) {
     const nome = basename(rel)
     if (ehArquivoDeChave(nome)) { segurados.push({ rel, motivo: MOTIVO_ENV }); continue }
     if (ehDadoDoBanco(rel)) { segurados.push({ rel, motivo: MOTIVO_BANCO }); continue }
+    if (ehDadoPrivado(rel)) { segurados.push({ rel, motivo: MOTIVO_PRIVADO }); continue }
     if (rel.endsWith('.test.mjs')) continue
     let buf
     try { buf = readFileSync(join(dir, rel)) } catch { continue }
@@ -240,7 +248,7 @@ function avisarSegurados(dir, origem, dia, segurados) {
   }
   const nome = existente || `${dia}${fim}`
   // 5.49 (bloco C, 2026-11-03): o recado abre no formato das travas do kit, com a regra que segurou
-  const regra = s => (s.motivo.startsWith('passa de ') ? 'arquivo-grande' : s.motivo === MOTIVO_ENV ? 'arquivo-de-chave' : s.motivo === MOTIVO_BANCO ? 'dado-do-banco' : 'cara-de-chave')
+  const regra = s => (s.motivo.startsWith('passa de ') ? 'arquivo-grande' : s.motivo === MOTIVO_ENV ? 'arquivo-de-chave' : s.motivo === MOTIVO_BANCO ? 'dado-do-banco' : s.motivo === MOTIVO_PRIVADO ? 'dado-privado' : 'cara-de-chave')
   const regras = [...new Set(segurados.map(regra))].sort()
   const texto = [
     `de: ${origem}`,
@@ -256,6 +264,7 @@ function avisarSegurados(dir, origem, dia, segurados) {
     'Arquivo das chaves (`.env`): ele nunca vai pro backup. Rodar o `/checar`, que mostra o que falta no `.gitignore` e tira o `.env` do backup se ele já estava lá; se ele já tinha subido antes, trocar as chaves no serviço.',
     'Arquivo grande: guardar fora da pasta do projeto (Drive, HD) e deixar aqui só o link.',
     'Dado do banco (`dados/extrato/`): ele nunca vai pro backup. Rodar o `/checar`, que mostra o que falta no `.gitignore`; se ele já tinha subido antes, o histórico do GitHub ainda guarda a cópia.',
+    'Dado de cliente (`dados/privado/` ou conversa exportada do WhatsApp): ele nunca vai pro backup. A conversa exportada pode ficar fora do projeto, na pasta Downloads; rodar o `/checar`, que mostra o que falta no `.gitignore`; se ela já tinha subido antes, o histórico do GitHub ainda guarda a cópia.',
     'Este recado some sozinho quando não sobrar nada segurado.',
     '',
   ].join('\n')

@@ -4,8 +4,11 @@ description: >
   Disseca os anúncios que dominam a busca de um produto no Mercado Livre, com as
   avaliações reais lidas da página do anúncio, ou um anúncio só pelo link. Use quando o
   usuário disser "analisa os concorrentes do [produto]",
-  "como estão anunciando [produto]", "o que os clientes perguntam de [produto]". Estudo de
-  campeão contra fraco vai pela `/engenharia-reversa`.
+  "como estão anunciando [produto]", "o que os clientes perguntam de [produto]". Também lê
+  a Biblioteca de Anúncios da Meta salva pela pessoa e ordena os anúncios do Facebook e do
+  Instagram pelos que estão há mais tempo no ar: "que anúncios rodam no Facebook de
+  [produto]", "biblioteca de anúncios da Meta". Estudo de campeão contra fraco vai pela
+  `/engenharia-reversa`.
 ---
 
 # /espionar-concorrente, o que os campeões fazem e o que o cliente pergunta
@@ -25,8 +28,9 @@ roda é o agente `ml-espiao`.
 ## Dependências
 
 - `fornecedores/<f>/_raw-pesquisa-<categoria>.json` (a `/pesquisar-tendencia` rodou nessa
-  categoria), menos no modo de um anúncio só, que dispensa a pesquisa
-- Chrome de leitura (sem login, abre sozinho)
+  categoria), menos no modo de um anúncio só e no dos Anúncios da Meta, que dispensam a pesquisa
+- Chrome de leitura (sem login, abre sozinho), menos no modo dos Anúncios da Meta, que só lê o
+  arquivo que a pessoa salvou
 - `.claude/skills/conectar/referencias/navegador.md`, os cuidados com o
   Chrome: ler antes de clicar ou navegar
 - `.claude/skills/mercado-livre/referencias/contratos.md`, seção 0
@@ -40,7 +44,8 @@ etapa 3 da esteira e oferecer três caminhos: `/mercado-livre <categoria>` (a
 esteira inteira); o pedido avulso de um produto vai pela `/engenharia-reversa`
 (`/engenharia-reversa <termo>`, campeão contra fraco do mesmo produto, sem
 fornecedor); e o modo de um anúncio só, logo abaixo, quando a pessoa já tem o
-anúncio do concorrente em mãos (o caso da `/video-produto`).
+anúncio do concorrente em mãos (o caso da `/video-produto`). Pedido sobre anúncios do
+Facebook e do Instagram pula este passo e vai direto pra seção Anúncios da Meta, mais abaixo.
 
 ### Modo de um anúncio só
 
@@ -169,6 +174,75 @@ Quando vieram avaliações, oferecer em seguida a `/ler-avaliacoes` com o bruto
 (`fornecedores/<f>/concorrentes/<categoria>/_raw-concorrentes-<slug>.json`): ela ranqueia o que os
 compradores dos concorrentes mais reclamam e pedem, com a frase literal de cada um, e
 isso vira diferencial de anúncio na `/decidir-anuncio` e na `/montar-anuncio`.
+
+## Anúncios da Meta (Facebook e Instagram)
+
+Mostra quais anúncios de um produto estão rodando no Facebook e no Instagram e quais estão
+no ar há mais tempo, pela Biblioteca de Anúncios da Meta. Não precisa de fornecedor,
+categoria nem pesquisa (o passo 0 fica de fora) e não custa nada. É modo assistido, sem
+robô: os termos da Meta (item 3.2) proíbem coletar dados dos produtos dela por meio
+automatizado sem permissão. Quem abre, busca e salva é a pessoa, no Chrome de sempre dela;
+o script só lê o arquivo salvo, sem abrir a internet.
+
+Passo a passo pra pessoa, um passo por vez:
+
+1. Abrir `facebook.com/ads/library` no Chrome.
+2. Em país, escolher Brasil; no tipo de anúncio, "Todos os anúncios".
+3. Buscar a palavra do produto do jeito que o cliente procura (por exemplo, "garrafa térmica").
+4. Rolar a página até o fim, várias vezes, até parar de aparecer anúncio novo. Só entra no
+   arquivo o que carregou na tela.
+5. Apertar Ctrl+S, escolher o tipo "Página da Web, completa" e salvar na pasta
+   `dados/privado/meta-salvo/` do projeto, com a palavra buscada no nome
+   (`garrafa-termica.html`). O tipo "somente HTML" sai sem os anúncios, porque o Chrome
+   guarda a página como ela veio da internet, antes de os anúncios carregarem. Se o Ctrl+S
+   der problema: Ctrl+A e Ctrl+C na página, colar no Bloco de Notas e salvar como `.txt`
+   na mesma pasta.
+
+A pasta `dados/privado/` fica fora do backup. Arquivo deixado na pasta Downloads também serve.
+
+```bash
+node .claude/skills/espionar-concorrente/scripts/biblioteca-meta.mjs dados/privado/meta-salvo/<arquivo>
+```
+
+O script lê o texto da página, separa os cartões pela identificação da biblioteca (aceita
+os rótulos em português e em inglês), junta os anúncios de texto parecido (60% ou mais das
+palavras em comum, sem contar maiúscula, acento, pontuação e preço) e devolve uma tabela:
+dias no ar, data de início, quantos anúncios, quantos ativos, versões, página e o começo do
+texto, dos que estão há mais tempo no ar pros mais novos. A última linha conta os cartões
+lidos, os sem data e os grupos, e avisa quando o último cartão foi cortado por não ter botão
+nem rodapé depois dele (o texto desse anúncio pode ter ficado pela metade: conferir na
+página). Quando ele diz que o arquivo não parece a página da
+Biblioteca, a página saiu como "somente HTML" ou foi salva antes de carregar: repassar o
+passo 5. Quando recusa porque o arquivo vai pro backup: fora da `dados/privado/`, mover pra
+`dados/privado/meta-salvo/` e ler de novo; já dentro dela, o `.gitignore` do projeto ainda não
+protege a pasta, e o `/checar` mostra o conserto. Quando reclama da codificação, salvar de
+novo em UTF-8 (no Bloco de Notas, "Salvar como" com a codificação UTF-8).
+
+Com a tabela, a IA:
+
+- mostra até 5 grupos do topo e, em cada um, o ângulo: a promessa, a dor que ataca, a
+  oferta e o gancho da primeira frase;
+- aponta o que se repete entre os grupos (o que o mercado já testou) e o que ninguém fala
+  (espaço pra se diferenciar);
+- lê grupo com vários anúncios ou várias versões como anunciante testando o mesmo texto,
+  sinal de que aquilo vende pra ele;
+- fecha com 3 ideias de ângulo pra pessoa, escritas com as palavras dela.
+
+Limites, ditos pra pessoa em palavras simples:
+
+- Só aparecem anúncios ativos de quem anuncia no Brasil. Anúncio que parou some da
+  Biblioteca, então quem testou e desistiu fica de fora.
+- Dias no ar é sinal de que o anúncio se paga: ninguém deixa meses no ar um anúncio que dá
+  prejuízo. Sinal, sem garantia: pode ser verba esquecida ou marca grande que anuncia pra
+  ser lembrada.
+- Ângulo e ideia se aproveitam. Texto, imagem e vídeo do concorrente ficam com ele: copiar a
+  ponto de confundir o cliente pode ser julgado concorrência desleal (Lei 9.279, art. 195),
+  mesmo sem marca registrada. Isso é informação pra decidir, sem garantia de resultado
+  jurídico.
+- Cartão sem data fica fora da conta de dias e vai pro fim da tabela.
+- A Biblioteca muda sem aviso. Se vier tudo sem data, ou o recado de que não parece a
+  página com o arquivo salvo do jeito certo, avisar que o `biblioteca-meta.mjs` precisa de
+  ajuste nos rótulos, com a data.
 
 ## Regras
 

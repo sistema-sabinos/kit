@@ -4,7 +4,8 @@ description: >
   Publica um arquivo HTML no ar via Cloudflare Pages e retorna um link compartilhável.
   Use quando o usuário disser "coloca esse HTML no ar", "quero um link pra essa página",
   "deploy", "publica esse HTML" ou "publicar-site". Depois de criar proposta ou landing
-  page, só oferecer; nunca publicar sem o "pode ir".
+  page, só oferecer. Quando a pessoa pede pra publicar, avisar em duas linhas o que vai pro ar
+  e seguir, sem esperar resposta.
 ---
 
 # /publicar-site, Deploy no Cloudflare Pages
@@ -48,7 +49,7 @@ Se o `.env` não existir, a skill vai guiar você na configuração passo a pass
 
 1. Verificar se o arquivo existe e é um HTML válido
 2. Rodar `node .claude/skills/conectar/scripts/chave.mjs tem CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PROJECT_NAME` (o valor nunca aparece no chat); com algum `falta`, guiar configuração
-3. Mostrar o que vai pro ar (arquivo e nome do projeto) e avisar que o link fica público pra quem tiver ele. Só seguir com o "pode ir" naquele momento
+3. Avisar em duas linhas o que vai pro ar (arquivo e nome do projeto) e o risco (o link fica público pra quem tiver ele), e seguir sem esperar resposta: publicar roda sem pedir (regra 4 do `AGENTS.md`)
 4. Fazer upload via Cloudflare Pages API
 5. Retornar a URL pública
 
@@ -60,3 +61,5 @@ Se o `.env` não existir, a skill vai guiar você na configuração passo a pass
 ## Dica
 
 Pra ter um domínio próprio (ex: propostas.seusite.com.br), conecte seu domínio no painel do Cloudflare Pages depois de publicar. A skill continua funcionando igual.
+
+Comprar domínio ou assinar plano pago gasta dinheiro: isso continua só com o "pode ir" da pessoa naquele momento.

@@ -1,6 +1,6 @@
 # Cardápio de pedidos
 
-Seis pares de pedido vago e pedido bom, no jeito de quem vende em marketplace. O pedido
+Nove pares de pedido vago e pedido bom, no jeito de quem vende em marketplace ou direto pro cliente. O pedido
 bom diz o que você quer, pra quê, e como sabe que ficou bom. O produto do exemplo é a
 garrafa térmica 1L; na conversa, ele vira o produto do seu projeto. A skill do lado só
 vale se a pasta dela existir no projeto; sem ela, o pedido bom funciona na conversa.
@@ -40,3 +40,21 @@ vale se a pasta dela existir no projeto; sem ela, o pedido bom funciona na conve
 - Vago: "vê o que a concorrência tá fazendo"
 - Bom: "analisa os anúncios que dominam a busca de garrafa térmica 1L no Mercado Livre: preço, título e o que os clientes perguntam"
 - Skill: `/espionar-concorrente`
+
+## 7. Conversa do WhatsApp
+
+- Vago: "resume essa conversa do WhatsApp com os áudios"
+- Bom: "lê a conversa do WhatsApp que exportei com os áudios, da cliente que encomendou a garrafa 1L, e me diz o que ela pediu, o que já combinamos e o que falta responder"
+- Skill: `/atendimento` (conversa exportada do celular; os áudios viram texto pela `/transcribe`)
+
+## 8. Anúncio do concorrente no Facebook
+
+- Vago: "vê os anúncios do concorrente no Facebook"
+- Bom: "lê a página da Biblioteca de Anúncios da Meta que salvei, com os anúncios do concorrente de garrafa térmica, e me diz quais estão há mais tempo no ar e o que eles prometem"
+- Skill: `/espionar-concorrente` (Biblioteca de Anúncios da Meta, salva por você no Chrome)
+
+## 9. Proposta
+
+- Vago: "confere se a proposta não tem preço errado"
+- Bom: "confere a proposta da garrafa 1L pro cliente contra o que ele pediu no WhatsApp e a minha tabela de preço: todo preço, prazo e desconto tem que bater"
+- Skill: `/humanizar` (conferência contra a fonte; a `/proposta-comercial` roda ela antes de entregar)

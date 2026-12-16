@@ -14,6 +14,23 @@ description: >
 - **Identidade visual:** o guia visual da marca (linha "a marca" do Mapa no `AGENTS.md`; pasta de projeto com `marca/` própria usa a dela)
 - **Contexto do negócio:** `_contexto/empresa.md`
 - **Tom de voz:** a voz da marca (Mapa do `AGENTS.md`), com as proibições de escrita do `_contexto/preferencias.md`
+- **Conferência de número:** `.claude/skills/humanizar/scripts/conferir-fonte.mjs`, da skill `/humanizar`
+
+---
+
+## As três paradas
+
+A proposta sai em três paradas, e cada uma espera o ok da pessoa antes da seguinte. Proposta enviada obriga quem fez: o cliente pode cobrar o que está escrito (Código Civil, art. 427; e Código de Defesa do Consumidor, art. 30, quando quem contrata é consumidor). Por isso nenhum número sai sem fonte e quatro campos são obrigatórios.
+
+1. **O que entendi.** No chat, em poucas linhas: quem é o cliente, a dor dele nas palavras dele (a frase copiada da transcrição ou do texto, entre aspas), o que se propõe e o que ainda falta. Sem fala do cliente na fonte, dizer isso e perguntar como ele contou o problema. Nada de HTML ainda.
+2. **Esqueleto pra aprovar.** As partes da proposta, uma linha cada, com os números que vieram da fonte e os quatro campos obrigatórios. O que a pessoa ainda não disse fica `[PREENCHER]` e vira pergunta, uma por mensagem.
+3. **Peça final.** Só com o esqueleto aprovado: o HTML do Passo 3, salvo e conferido no Passo 4 antes de entregar.
+
+**Campos obrigatórios** (sem resposta da pessoa, ficam `[PREENCHER]` e viram pergunta; nunca chute):
+- **Validade:** até quando o preço e o prazo valem, contados da data da proposta
+- **Forma de pagamento:** à vista ou parcelado, entrada e saldo, e por onde (Pix, boleto, cartão)
+- **Início do prazo:** de quando o prazo começa a contar (a aprovação, o pagamento da entrada, a chegada do material do cliente)
+- **O que não está incluso:** o que fica por conta do cliente ou se cobra à parte
 
 ---
 
@@ -27,6 +44,8 @@ Se existe a pasta desse cliente no projeto, ler o `contexto.md` e o `andamento.m
 
 Só então perguntar o que ainda falta, uma pergunta por mensagem.
 
+Fecha com a **parada 1** (ver "As três paradas"). Tudo que a pessoa contou vai pra `dados/privado/humanizar/fonte.txt`, copiado igual: o texto solto, a transcrição colada e cada resposta dela nas paradas (crie a pasta se faltar; a cada proposta o arquivo começa do zero). Transcrição que já está num arquivo entra na conferência pelo próprio arquivo. É dessa fonte que a conferência do Passo 4 tira os números.
+
 ### Passo 2, Ler os arquivos de contexto
 
 - Ler o guia visual da marca pra aplicar cores e fontes
@@ -34,6 +53,8 @@ Só então perguntar o que ainda falta, uma pergunta por mensagem.
 - Ler a voz da marca pra tom da proposta, com as proibições de escrita do `_contexto/preferencias.md`
 
 ### Passo 3, Gerar o HTML
+
+Antes do HTML, a **parada 2**: o esqueleto pra aprovar (ver "As três paradas"). O HTML só começa com o ok, e ele é a **parada 3**.
 
 Criar um arquivo HTML completo. A ordem, os títulos e o tamanho de cada parte se escolhem pelo caso.
 
@@ -45,6 +66,7 @@ Criar um arquivo HTML completo. A ordem, os títulos e o tamanho de cada parte s
 - Prazo e entregáveis
 - O investimento, visível
 - O próximo passo, claro
+- Os quatro campos obrigatórios: validade, forma de pagamento, início do prazo e o que não está incluso
 
 Logo: se o design guide tiver logo na seção **Logo**, usar a imagem (largura 140-180px), na versão que combina com o fundo (claro ou escuro). Sem logo, o nome da empresa em texto.
 
@@ -59,6 +81,10 @@ Logo: se o design guide tiver logo na seção **Logo**, usar a imagem (largura 1
 
 Salvar na pasta do cliente, quando ela existe: `<pasta do cliente>/proposta-[nome-cliente]-[data].html`. Sem pasta do cliente, onde a Tabela de destinos do `AGENTS.md` do projeto manda guardar proposta; sem linha pra proposta lá, em `propostas/proposta-[nome-cliente]-[data].html`.
 
+Antes de mostrar a proposta como pronta, rodar a conferência de número:
+`node .claude/skills/humanizar/scripts/conferir-fonte.mjs --texto <arquivo da proposta> --fonte dados/privado/humanizar/fonte.txt --fonte _contexto/empresa.md`
+Junte um `--fonte` pra cada outro arquivo de onde saiu número: a transcrição salva, a tabela de preço, o `contexto.md` e o `andamento.md` da pasta do cliente. A conferência só lê texto: PDF, Word ou planilha, copie o texto pra um `.txt` (planilha: salve como CSV) antes. Ela compara preço, porcentagem, parcela, prazo, data e quantidade da proposta com a fonte e aceita o mesmo número escrito de outro jeito (o mesmo preço com ou sem centavos, com ou sem ponto de milhar, com R$ ou escrito "reais"). Código 0: pode entregar. Código 1: ela lista cada número que não está na fonte; volte ao texto, troque pelo que a fonte diz ou por `[PREENCHER]` com a pergunta à pessoa, e rode de novo. Nunca acrescente na fonte um número que a pessoa não disse. Código 2, ou sem `node`: diga que a conferência não rodou e confira lendo, número por número, contra a fonte.
+
 Perguntar: "Quer que eu publique essa proposta com um link compartilhável? É só chamar `/publicar-site` passando o arquivo."
 
 ---
@@ -67,5 +93,6 @@ Perguntar: "Quer que eu publique essa proposta com um link compartilhável? É s
 
 - Tom da proposta segue a voz da marca, com as proibições de escrita do `_contexto/preferencias.md`
 - Nunca inventar valor, prazo ou escopo, se não foi fornecido, deixar placeholder claro pra preencher
+- Número da proposta só sai da fonte: a conferência do Passo 4 roda antes de entregar, e o que ela reprovar volta pro texto, nunca pra fonte
 - A proposta deve soar como veio de uma pessoa, não de um template corporativo
 - Sem jargão desnecessário ("soluções inovadoras", "entregamos valor", etc)

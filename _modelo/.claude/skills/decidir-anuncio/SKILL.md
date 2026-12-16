@@ -76,8 +76,8 @@ comissão de memória.
 
 ### 3. Quatro decisões por candidato
 
-As regras de plataforma citadas abaixo (comissão, 60 caracteres, título que
-trava) estão datadas em `.claude/skills/mercado-livre/referencias/regras-ml.md`
+As regras de plataforma citadas abaixo (comissão, limite do título, título que
+trava, o que fica fora dele) estão datadas em `.claude/skills/mercado-livre/referencias/regras-ml.md`
 e `precificacao.md`; regra de plataforma envelhece, conferir ao vivo antes de
 agir.
 
@@ -100,14 +100,21 @@ catálogo tomado por Full ou loja oficial pesa contra entrar nele.
 
 **C. Palavras-chave do título.** As que aparecem em 3 ou mais títulos do topo
 (`vocabulario.txt`), garantindo nome do produto, característica-chave e
-diferencial. Até 60 caracteres. Marca no título: com `marca` na
+diferencial. Até o limite de caracteres da categoria (o Mercado Livre muda
+de uma pra outra, `max_title_length` na API, conferido em 2026-12-15); sem a
+categoria em mão, até 60. Marca no título: com `marca` na
 `decisao.json`, o título segue a ordem produto + marca + modelo; sem `marca`
 (produto sem marca ou kit que mistura marcas), o título fica sem marca. Produto
 compatível com outra marca usa "para" ou "compatível com", nunca "tipo",
 "semelhante" ou "igual a" (Mercado Livre, conferido em 2026-10-12). Sem termo que o Mercado Livre
 proíbe ("promoção", "grátis", "oferta", "brinde", "melhor", "original",
 porcentagem de desconto; lista conferida em
-2026-09-23, conferir ao vivo).
+2026-09-23, conferir ao vivo). Fica fora do título também: cor, tamanho, novo,
+usado ou recondicionado, pontuação e símbolo, frete grátis, devolução,
+parcelamento, desconto e promoção; a palavra "estoque" leva o anúncio à
+moderação; e contato nenhum (telefone, e-mail, link, WhatsApp, arroba de rede
+social, endereço exato), que pode fazer o Mercado Livre pausar o anúncio (Ajuda e Central de
+Vendedores do Mercado Livre, conferido em 2026-12-15).
 
 **D. Plano de fotos.** Quantidade: a mediana de fotos do topo mais 2. Papéis
 base: capa limpa (fundo branco, produto inteiro, sem texto), em uso, detalhe,
@@ -148,7 +155,7 @@ no Mercado Livre) e margem projetada, com a mesma conta da seção 2.
 ### 1. <produto> (slug: <slug>)
 - **Posicionamento:** premium | popular
 - **Custo:** R$ X · **Preço sugerido:** R$ Y · **Margem projetada:** R$ Z (N%)
-- **Título proposto:** <até 60 caracteres> (<N> caracteres)
+- **Título proposto:** <até o limite da categoria; sem ela, até 60 caracteres> (<N> caracteres)
 - **Palavras-chave:** <lista>
 - **Fotos:** <N>; capa: <composição>; secundárias: <papéis, na ordem>; objeções respondidas em imagem: <quais>
 - **Justificativa:** <1 ou 2 frases>

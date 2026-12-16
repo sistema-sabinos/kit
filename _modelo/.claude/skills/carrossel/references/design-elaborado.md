@@ -1,7 +1,7 @@
 # Regras de Design, Carrossel (Elaborado)
 
 > Este arquivo controla como os slides do carrossel são criados visualmente.
-> Tu pode editar qualquer regra aqui e o Claude vai seguir na próxima vez que criar um carrossel.
+> Você pode editar qualquer regra aqui e o Claude vai seguir na próxima vez que criar um carrossel.
 
 ---
 

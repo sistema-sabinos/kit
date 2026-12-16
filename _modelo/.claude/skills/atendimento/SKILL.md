@@ -5,7 +5,8 @@ description: >
   sua tabela, nunca de cabeça. Use quando o usuário colar conversas ou prints de cliente,
   disser "responde essas mensagens", "me ajuda com o WhatsApp",
   "quanto eu cobro pra essa cliente", ou quiser mudar a tabela de preços. Também responde
-  as perguntas do Mercado Livre ("responde as perguntas do Mercado Livre").
+  as perguntas do Mercado Livre ("responde as perguntas do Mercado Livre") e lê a conversa
+  exportada do WhatsApp com áudio ("lê essa conversa que exportei").
 ---
 
 # /atendimento, WhatsApp e Instagram com a tabela na mão
@@ -47,6 +48,12 @@ na tabela, nunca só lembrar na conversa.
 
 A pessoa cola o texto das conversas ou manda prints (recortados na conversa). Pode vir
 tudo junto, bagunçado. Dado de cliente fica só o necessário: primeiro nome e o pedido.
+
+Conversa com áudio: a pessoa exporta pelo celular e me passa o arquivo. Ler
+`.claude/skills/atendimento/referencias/whatsapp-exportado.md` e seguir: o script lê o zip
+sem descompactar, vira texto os áudios aqui no computador e grava só a linha do tempo, com
+telefone, CPF e e-mail escondidos, numa pasta fora do backup. A partir dela, o passo 2 segue
+igual, e o que veio de áudio se confirma com a pessoa.
 
 ### 2. Separar
 

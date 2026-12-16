@@ -17,7 +17,13 @@ Resposta positiva: copiar pro projeto as três pastas inteiras de
 `_modelo/.claude/skills/` (`atendimento`, `caixa`, `cobrar`). Nunca copiar arquivo
 terminado em `.test.mjs`. O pacote vai inteiro ou não vai: o atendimento e o
 cobrar usam os scripts do caixa. Quem só quer uma parte recebe as três e começa
-pela que quer; as outras ficam quietas até serem chamadas. Depois, uma pergunta só, no formato de 4 partes:
+pela que quer; as outras ficam quietas até serem chamadas. Copiar também, se ainda
+não estiver no projeto, a `transcribe`: o `atendimento` usa ela pra virar texto os
+áudios da conversa exportada do WhatsApp. O `.gitignore` do projeto precisa das linhas
+`dados/privado/`, `_chat.txt`, `Conversa do WhatsApp com *`, `WhatsApp Chat - *` e
+`WhatsApp Chat with *` (sem elas, a
+leitura da conversa exportada recusa): se faltar, acrescentar no fim do arquivo, depois de
+toda linha que começa com `!`, mostrando o antes e o depois. Depois, uma pergunta só, no formato de 4 partes:
 
 > "Seu negócio tem CNPJ? Se tem, ele é MEI, Simples Nacional ou outro regime? Pergunto
 > porque, se você é MEI, eu cuido também do DAS de todo mês, da declaração anual e do teto

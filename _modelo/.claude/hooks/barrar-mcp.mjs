@@ -69,8 +69,15 @@ export const SAIDA_NAVEGADOR = 'dados/navegador-saida'
 // onde as skills de app guardam o print (app-construir, app-comparar, app-visual, app-testar)
 export const PASTAS_DE_PRINT = ['app/telas-minhas', 'app/prints', 'app/defeitos', 'app/visual']
 // sobre o caminho com / e em minusculas: no Windows .ENV abre o mesmo arquivo que .env. O ml-salvo (5.96)
-// guarda as paginas salvas com Ctrl+S no Chrome de sempre da pessoa, logado na conta dela
-const SEGREDO_NO_CAMINHO = /(^|\/)\.env|(^|\/)dados\/(sessao|chrome-perfil|chrome-leitura|ml-salvo)\/|\.har$|storage-state[^/]*\.json$|(^|\/)\.auth\/|(^|\/)\.?secrets\/|(^|\/)[^/]*totp[^/]*\.json$/
+// guarda as paginas salvas com Ctrl+S no Chrome de sempre da pessoa, logado na conta dela. O privado (5.101,
+// Bloco D) guarda a conversa de cliente do /atendimento; o extrato (conta do banco do /extrato) faltava aqui
+// desde a 5.100 e entrou como conserto na 5.101
+const SEGREDO_NO_CAMINHO = /(^|\/)\.env|(^|\/)dados\/(sessao|chrome-perfil|chrome-leitura|ml-salvo|privado|extrato)\/|\.har$|storage-state[^/]*\.json$|(^|\/)\.auth\/|(^|\/)\.?secrets\/|(^|\/)[^/]*totp[^/]*\.json$/
+// 5.101 (achado da comum no Bloco D, T79): a conversa exportada do WhatsApp, com o nome que o app da, em qualquer
+// pasta, como .txt, .zip ou pasta descompactada, tambem nao sobe. O espaco e o hifen do nome deixam passar a nota
+// comum ("WhatsApp Chatbot.md"), como no .gitignore do _modelo
+const EXPORT_WHATSAPP = /(^|\/)(_chat\.txt$|conversa do whatsapp com |whatsapp chat - |whatsapp chat with )/
+const naoSobe = p => SEGREDO_NO_CAMINHO.test(p) || EXPORT_WHATSAPP.test(p)
 
 // em portugues desde o chat 7 da 5.28: o servidor do Bling do kit (cadastrar-bling/mcp) e so leitura
 export const VERBO_LEITURA = /^(get|list|search|read|query|find|describe|view|listar|buscar|consultar|ler|obter|ver|saldo)(_|[A-Z]|$)/
@@ -164,7 +171,7 @@ function uploadLimpo(cwd, sufixo, entrada) {
     if (!dentro(raiz, real)) return false
     // pasta inteira sobe pelo input de pasta da pagina, com o que tiver dentro (revisao interna)
     if (statSync(real).isDirectory()) return false
-    return !SEGREDO_NO_CAMINHO.test(relativo(raiz, real)) && !SEGREDO_NO_CAMINHO.test(relativo(cwd, resolve(cwd, p)))
+    return !naoSobe(relativo(raiz, real)) && !naoSobe(relativo(cwd, resolve(cwd, p)))
   })
 }
 
@@ -188,8 +195,8 @@ function sobeSenha(cwd, sufixo, entrada) {
   for (const p of textosDe(entrada)) {
     if (!p) continue
     const abs = resolve(cwd, p)
-    if (SEGREDO_NO_CAMINHO.test(comBarra(p)) || SEGREDO_NO_CAMINHO.test(comBarra(real(abs))))
-      return barra('upload-de-senha', 'upload de arquivo de senha ou de sessão logada')
+    if (naoSobe(comBarra(p)) || naoSobe(comBarra(real(abs))))
+      return barra('upload-de-senha', 'upload de arquivo de senha, de sessão logada ou de dado de cliente ou do banco')
   }
   // pasta inteira sobe pelo input de pasta da pagina, com o .env que tiver dentro (revisao interna).
   // 5.49 (bloco B, 2026-11-03, revisao do bloco): sem campo medido (Claude in Chrome) todo texto conta

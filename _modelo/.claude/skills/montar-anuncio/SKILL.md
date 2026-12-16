@@ -50,8 +50,12 @@ gate da pessoa.
 
 ### 2. O título
 
-- Até 60 caracteres, contando espaço. Estrutura: produto principal,
-  característica-chave, diferencial, uso ou público se couber.
+- O limite de caracteres, contando espaço, é o da categoria: o Mercado
+  Livre muda de uma pra outra (`max_title_length` na API, conferido em
+  2026-12-15), e o `--montar` da publicação direta lê o limite da categoria
+  e barra o que passar. Sem a categoria em mão, mirar em até 60. Estrutura:
+  produto principal, característica-chave, diferencial, uso ou público se
+  couber.
 - Marca no título: com `marca` na `decisao.json`, o título segue a ordem
   produto + marca + modelo; sem `marca` (produto sem marca ou kit que mistura
   marcas), o título fica sem marca. Produto compatível com outra marca usa
@@ -64,6 +68,16 @@ gate da pessoa.
   ("promoção", "grátis", "oferta", "brinde", "melhor", "original", porcentagem
   de desconto; conferido em 2026-09-23, conferir ao
   vivo).
+- Fica fora do título também (Ajuda e Central de Vendedores do Mercado
+  Livre, conferido em 2026-12-15): cor e tamanho (vão pra ficha ou viram
+  variação), novo, usado ou recondicionado, pontuação e símbolo (as palavras
+  se separam só por espaço), frete grátis, devolução, parcelamento, desconto
+  e promoção. A palavra "estoque" no título leva o anúncio à moderação.
+- Contato nenhum no título nem na descrição: telefone, e-mail, link (site
+  ou encurtado), WhatsApp, arroba de rede social ou endereço exato (a zona
+  e o horário de atendimento podem). O Mercado Livre pode
+  pausar o anúncio que tiver (conferido em 2026-12-15), e o `--montar` da
+  publicação direta barra.
 - Gerar 3 ou 4 variações internamente e fechar em uma, dizendo qual busca ela
   pega e por quê. As palavras que ficaram de fora vão pra descrição.
 

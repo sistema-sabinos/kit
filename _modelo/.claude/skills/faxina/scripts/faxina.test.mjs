@@ -436,6 +436,38 @@ test('varrerSegredos pula dados/sessao, dados/navegador-saida e o chrome-leitura
   })
 })
 
+// 5.101 (Bloco D): dados/privado (conversa de cliente) se pula pelo caminho inteiro; pasta "privado" em outro lugar se varre
+test('varrerSegredos pula dados/privado pelo caminho; pasta privado em outro lugar continua varrida', () => {
+  const sujo = 'chave: "sk-' + 'Ab1'.repeat(10) + '"\n'
+  comProjeto({ 'dados/privado/whatsapp/ana/linha-do-tempo.md': sujo, 'dados/privado/whatsapp/ana/cache/a.json': sujo, 'clientes/privado/notas.md': sujo, 'dados/outro.json': sujo }, raiz => {
+    const a = varrerSegredos(raiz).map(x => x.arquivo).sort()
+    assert.deepEqual(a, ['clientes/privado/notas.md', 'dados/outro.json'], 'canario nas duas de fora e nada de dentro do dados/privado')
+  })
+})
+
+// 5.101 (Bloco D): com o .gitignore de verdade do _modelo, a conversa de cliente fica fora de proposito; sem
+// isso a faxina ofereceria liberar a conversa pro backup
+test('foraDoBackup: com o .gitignore do _modelo, dados/privado e o arquivo exportado do WhatsApp ficam fora de proposito', () => {
+  const gitignore = readFileSync(fileURLToPath(new URL('../../../../.gitignore', import.meta.url)), 'utf8')
+  assert.match(gitignore, /^dados\/privado\/$/m, 'canario: o .gitignore do _modelo tira o dados/privado')
+  comProjeto({
+    '.gitignore': gitignore,
+    'a.md': 'x', 'video.mp4': 'x',
+    'dados/privado/whatsapp/ana/linha-do-tempo.md': 'x', 'dados/privado/whatsapp/ana/cache/a.json': 'x',
+    'Conversa do WhatsApp com Ana.txt': 'x', 'baixados/_chat.txt': 'x',
+    'Conversa do WhatsApp com Bia/Conversa do WhatsApp com Bia.txt': 'x', 'Conversa do WhatsApp com Bia/PTT-1.opus': 'x',
+    'WhatsApp Chat - Caio/_chat.txt': 'x', 'WhatsApp Chat - Caio/00000012-AUDIO.opus': 'x',
+  }, raiz => {
+    execFileSync('git', ['init', '-q', raiz])
+    const bruto = execFileSync('git', ['-C', raiz, 'status', '--ignored=matching', '--porcelain=v1'], { encoding: 'utf8' })
+    // nome com espaco sai entre aspas no porcelain
+    for (const p of ['dados/privado/', '"Conversa do WhatsApp com Ana.txt"', 'video.mp4']) assert.ok(bruto.includes('!! ' + p), `canario: o git nao ignorou ${p}`)
+    const r = foraDoBackup(raiz)
+    assert.deepEqual(r.arquivos, ['video.mp4'], 'canario: o video ignorado continua aparecendo')
+    assert.deepEqual(r.pastas, [])
+  })
+})
+
 test('orfaos: robos/ e bem-vindo.html sao sempre conhecidos', () => {
   comProjeto({ 'AGENTS.md': 'nada citado', 'robos/execucoes.jsonl': 'x', 'bem-vindo.html': 'x', 'solto.txt': 'x' }, raiz => {
     assert.deepEqual(orfaos(raiz), ['solto.txt'])

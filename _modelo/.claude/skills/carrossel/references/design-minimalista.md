@@ -1,8 +1,8 @@
 # Regras de Design, Carrossel
 
 > Este arquivo controla como os slides do carrossel são criados visualmente.
-> Tu pode editar qualquer regra aqui e o Claude vai seguir na próxima vez que criar um carrossel.
-> Se algo não tá ficando do teu jeito, muda aqui ou pede pro Claude mudar.
+> Você pode editar qualquer regra aqui e o Claude vai seguir na próxima vez que criar um carrossel.
+> Se algo não tá ficando do seu jeito, muda aqui ou pede pro Claude mudar.
 
 ---
 
@@ -116,7 +116,7 @@ Se o guia visual da marca (linha "a marca" do Mapa no `AGENTS.md`; pasta de proj
 
 ## O que ajustar aqui
 
-Se tu não tá gostando do resultado visual, as coisas mais comuns de mudar são:
+Se você não tá gostando do resultado visual, as coisas mais comuns de mudar são:
 
 - **Slides muito escuros/claros:** muda a seção "Ritmo visual"
 - **Layout repetitivo:** adiciona ou remove layouts na seção "Layouts disponíveis"

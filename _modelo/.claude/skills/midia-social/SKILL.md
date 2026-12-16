@@ -102,7 +102,9 @@ node .claude/skills/midia-social/scripts/abrir-chrome.mjs
 
 ## Regras
 
-- Nada publica sem o "pode ir" da pessoa naquele momento.
+- Publicar roda sem pedir (regra 4 do `AGENTS.md`): antes, mostrar em duas linhas o que vai sair e
+  como desfazer, e seguir.
+- Gasto segue pedindo o "pode ir", do jeito do Custo, acima.
 - Nunca logar no Instagram pra coletar: so pagina publica.
 - Copiar o principio de um post de sucesso, nunca a frase.
 - Chave de API vai no `.env`; senha nunca vai no chat. Senha de site tambem vai no `.env`: a IA le de la pra fazer o login e nunca mostra.
