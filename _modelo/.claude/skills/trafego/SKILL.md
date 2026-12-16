@@ -16,7 +16,7 @@ Esta skill lê, calcula e propõe. Quem aplica na conta é o usuário aprovando,
 
 - `_contexto/trafego.md`, a régua do negócio, criada pela entrevista abaixo
 - `_contexto/empresa.md`, o que se vende, pra quem e com que margem
-- A conta de anúncio conectada pelo `/conectar`, ou um export em `dados/trafego/`
+- A conta de anúncio ligada pelo conector oficial da Meta (o passo está no `/conectar`, item 5), ou um export em `dados/trafego/`
 
 Os caminhos que começam em `referencias/` e `scripts/` são relativos à pasta desta skill, e os que começam em `_contexto/` e `dados/` são relativos à raiz do projeto.
 
@@ -55,15 +55,18 @@ Mostrar o bloco gravado na conversa e perguntar se ficou certo.
 
 Três fontes, na ordem de atrito, da menor pra maior:
 
-1. O MCP de anúncios, se estiver conectado. É o caminho normal.
+1. O conector oficial de anúncios da Meta, se estiver ligado (o passo está no `/conectar`, item 5). É o caminho normal.
 2. Um export do gerenciador, colado ou salvo em `dados/trafego/`.
 3. Um print lido na conversa, quando não houver outro jeito.
+
+Pelo conector, na primeira leitura de cada conversa: listar as ferramentas que o servidor devolve e montar o extrato só com campo que veio de alguma delas. Campo que nenhuma ferramenta preencheu fica fora do JSON, e `ctr_base` e `cpm_base` nunca se inventam. O mapa de qual ferramenta preenche qual campo, com fonte e data, está em `referencias/fatos.md`; vale o nome que o servidor devolver hoje, e ferramenta que não aparece na lista não se chama.
 
 Seja qual for a fonte, o resultado vira sempre o mesmo extrato em JSON, salvo em `dados/trafego/conta-AAAA-MM-DD.json`:
 
 ```json
 {
   "conta": "<id da conta>",
+  "fonte": "<conector, export ou print>",
   "de": "<AAAA-MM-DD>", "ate": "<AAAA-MM-DD>", "hoje": "<AAAA-MM-DD>",
   "resultado_ate": "<AAAA-MM-DD, até quando o resultado já está contabilizado>",
   "gasto_lido_em": "<AAAA-MM-DD, quando o gasto foi lido>",
@@ -78,7 +81,12 @@ Seja qual for a fonte, o resultado vira sempre o mesmo extrato em JSON, salvo em
       "frequencia": "<número>",
       "semana": { "gasto": "<número>", "resultados": "<número>", "receita": "<número>" }
     }
-  ]
+  ],
+  "rastreio": {
+    "lido_em": "<AAAA-MM-DD>",
+    "evento_resultado": "<nome do evento que conta o resultado>",
+    "eventos": { "<nome do evento>": { "<AAAA-MM-DD>": "<número>" } }
+  }
 }
 ```
 
@@ -91,6 +99,8 @@ O que está entre `<>` se troca pelo dado real, e o que está escrito `<número>
 - `ativo` diz se o anúncio ainda está rodando. Marcar `true` num anúncio já pausado faz a skill propor pausar o que já está parado, e ainda encolhe a fatia diária dos vizinhos da mesma campanha, porque a fatia é o orçamento dividido pelos ativos. Fatia menor deixa a régua mais agressiva com quem está rodando de verdade.
 - `semana` é o acumulado da janela de proteção. Sem ele, um dia magro derruba anúncio que já se pagou na semana.
 - `resultado_ate` na prática é obrigatório: é ele que denuncia dado parado e segura o corte.
+- `fonte` diz de onde veio o extrato. Com ela preenchida, anúncio ativo sem o campo `resultados` fica sem corte e o quadro avisa (resultado não lido). Quando a ferramenta não trouxe o número de um anúncio, o campo fica fora; zero só se escreve quando a leitura disse zero.
+- `rastreio` é a leitura do pixel, e segura o corte quando o pixel para de contar. Entra sempre que o resultado passa pelo pixel: objetivo `compra`, e `lead` quando o lead vem de formulário no site (aí o `rastreio` entra sempre); `conversa`, nunca, porque a conversa no WhatsApp e no Messenger a própria Meta conta. Ler no mesmo dia do extrato, pela ferramenta de volume de eventos do pixel (`ads_get_dataset_stats`), os 9 dias antes de hoje, dia a dia, com todo evento que ela devolver; dia sem evento entra com 0 escrito, porque dia que falta no evento do resultado segura o corte. Se a ferramenta não separar por dia, um dia por chamada; se não trouxer o volume por evento, o `rastreio` vai só com `lido_em` e `evento_resultado`, sem `eventos`, e a régua segura o corte. `evento_resultado` é o nome do evento que conta o resultado, escrito como o servidor escreve (no pixel padrão, `Purchase` na compra e `Lead` no lead). Extrato do conector com `rastreio` incompleto ou lido em outro dia, e em compra sem `rastreio`, não recebe corte.
 
 ## O cálculo, sempre pelo script
 
@@ -106,29 +116,31 @@ Se o script reclamar (bloco `regua` ausente, ticket faltando, `--dados` sem cami
 
 ## Como ler o quadro pro usuário
 
-Os alertas que o script devolver (dado parado, anúncio sem orçamento da campanha, teto de cortes batido) vêm antes de tudo, em voz alta. Teto batido quer dizer que a rodada não entrega lista de corte nenhuma: o que se confere primeiro é o ticket. Anúncio sem orçamento da campanha quer dizer que a regra de corte por retorno ficou desligada nele, então a rodada não confirma que está tudo bem: o que destrava é trazer `orcamento_dia_campanha` e `campanha` de cada anúncio.
+Os alertas que o script devolver (dado parado, resultado não lido, pixel parado, evento do resultado sumido, rastreio não conferido, anúncio sem orçamento da campanha, teto de cortes batido) vêm antes de tudo, em voz alta. Alerta do pixel ou do rastreio quer dizer que a rodada segurou o corte: o que destrava é conferir o pixel no Gerenciador de Eventos da Meta ou trazer a leitura do pixel de hoje. Teto batido quer dizer que a rodada não entrega lista de corte nenhuma: o que se confere primeiro é o ticket. Anúncio sem orçamento da campanha quer dizer que a regra de corte por retorno ficou desligada nele, então a rodada não confirma que está tudo bem: o que destrava é trazer `orcamento_dia_campanha` e `campanha` de cada anúncio.
 
 Depois, nesta ordem:
 
-1. **CRÍTICO**, um por linha, com o motivo que o script deu em cada um. É a proposta de pausa.
+1. **CRÍTICO**, um por linha, na ordem que o script deu (quem mais queima dinheiro primeiro), com o "R$ X sem retorno" e o motivo de cada um. É a proposta de pausa.
 2. **PASSE**, a lista de quem merece mais verba.
 3. **AVISO**, quem pede ângulo novo sem mexer na verba.
 4. **RONDA** só se o usuário perguntar. É a lista mais longa e não pede ação nenhuma.
 
 ## Campanha nova
 
-A estrutura do teste (quantas campanhas, quantos conjuntos de anúncio e quantos anúncios em cada um) e o orçamento diário inicial saem da tabela de perfis do `referencias/metodo.md`, junto com quantos dias esperar antes de julgar. Copy e criativo saem das skills `copy-venda`, `roteiro-post` e `roteiro-video`, se estiverem instaladas em `.claude/skills/`; senão, oferecer ativar a partir de `../_modelo/templates/skills/` (seção "Criação de skills" de `.claude/detalhe-regras.md`).
+A estrutura do teste (quantas campanhas, quantos conjuntos de anúncio e quantos anúncios em cada um) e o orçamento diário inicial saem da tabela de perfis do `referencias/metodo.md`, junto com quantos dias esperar antes de julgar. Copy e criativo saem das skills `copy-venda`, `roteiro-post` e `roteiro-video`, se estiverem instaladas em `.claude/skills/`; senão, oferecer ativar a partir de `../_modelo/templates/skills/` (seção "Criação de skills" de `.claude/detalhe-regras.md`). A imagem do anúncio (feed, Stories e Reels) sai da `/criativo-anuncio`, quando instalada; sem ela, oferecer o pacote `gerar-imagens`, que o `/mapear` instala.
 
 ## O gate
 
 Propor a lista numerada, um item por linha, e pedir um sim por item: a pessoa diz quais números aprova (por exemplo, "1 e 3"), e o item que ela não marcou não roda. Nenhuma pausa, nenhuma mudança de verba e nenhuma campanha nova acontece antes desse sim, e aprovação de ontem não vale pra rodada de hoje. Nenhum modo, nenhuma preferência de "só faz" e nenhuma permissão do `_contexto/autonomia.md` dispensa o sim de cada item.
 
+Pelo conector, o que gasta ou muda a conta entra na lista como item próprio, com o nome da ferramenta, e só roda com o sim daquele item, hoje: criar campanha, conjunto e anúncio (`ads_create_campaign`, `ads_create_ad_set`, `ads_create_ad`, que nascem pausados), ativar (`ads_activate_entity`, que começa a gastar na hora), impulsionar post (`ads_boost_ig_post`, que gasta) e mudar orçamento ou status (`ads_update_entity`). Criar e ativar são dois itens, e o sim pra criar deixa o anúncio pausado. Toda outra ferramenta do conector que grava na conta (público, criativo, regra do pixel) segue a mesma regra. Apagar público ou regra do pixel (`ads_delete_custom_audience`, `ads_pixel_event_delete`, `ads_pixel_parameter_delete`) fica sempre com a pessoa, no Gerenciador de Anúncios (o público) ou no Gerenciador de Eventos (o pixel): a IA nunca chama essas ferramentas, mesmo com o sim.
+
 Cofrinho da verba: se o `_contexto/autonomia.md` tem a área `verba-meta` (Facebook e Instagram) ou `verba-google`, o valor dela, em reais, é o teto do que a lista pode propor de verba nova naquela plataforma. Proposta que passa do cofrinho sai da lista, com o motivo. O cofrinho nunca solta nada sozinho: cada item da lista segue pedindo o sim da pessoa. Freio a mais, na própria plataforma (conferido em 2026-11-10): no Meta, o limite de gastos da conta, que soma o gasto e pausa os anúncios quando bate, e não existe na conta de pagamento manual; no Google, o orçamento diário de cada campanha, que num dia pode chegar ao dobro.
 
-Com os itens marcados, aplicar pelo MCP um por um, dizendo o que fez a cada passo, e registrar cada ação em `dados/trafego/decisoes.jsonl`, uma linha por ação. Sem MCP: passar uma ação por vez o que clicar no Gerenciador de Anúncios (anúncio, campo, valor antigo, valor novo), esperar a pessoa dizer "feito" e só então gravar a linha da ata, com `"via":"manual"`:
+Com os itens marcados, aplicar pelo MCP um por um, dizendo o que fez a cada passo, e registrar cada ação em `dados/trafego/decisoes.jsonl`, uma linha por ação, com `"via":"conector"`. Sem MCP: passar uma ação por vez o que clicar no Gerenciador de Anúncios (anúncio, campo, valor antigo, valor novo), esperar a pessoa dizer "feito" e só então gravar a linha da ata, com `"via":"manual"`:
 
 ```json
-{"data":"<AAAA-MM-DD>","anuncio":"<id>","faixa":"<CRITICO, PASSE ou AVISO>","motivo":"<o motivo que o script deu>","resposta":"<o que o usuário respondeu>"}
+{"data":"<AAAA-MM-DD>","anuncio":"<id>","faixa":"<CRITICO, PASSE ou AVISO>","motivo":"<o motivo que o script deu>","resposta":"<o que o usuário respondeu>","via":"<conector ou manual>"}
 ```
 
 ## Quando o usuário discordar
@@ -138,6 +150,7 @@ Discordância entra no mesmo `dados/trafego/decisoes.jsonl` (a ata do Mercado Li
 ## O que esta skill nunca faz
 
 - Aplicar qualquer coisa na conta sem o sim daquele momento, item por item
+- Apagar público ou regra do pixel, mesmo com o sim: isso a pessoa faz no Gerenciador de Anúncios ou no de Eventos
 - Mexer nos limiares do método. Quem muda a agressividade da régua é o ticket em `_contexto/trafego.md`
 - Julgar anúncio com dado parado. O script avisa, e a proposta de corte espera dado fresco
 - Escrever copy ou criativo, que é trabalho de outra skill
@@ -145,3 +158,5 @@ Discordância entra no mesmo `dados/trafego/decisoes.jsonl` (a ata do Mercado Li
 ## O método por extenso
 
 [referencias/metodo.md](referencias/metodo.md) traz o método completo: as quatro faixas com as condições exatas, a conta do ticket, o ponto de empate, as três proteções contra corte errado, a tabela de perfis de nicho e de onde vieram os números. Carregar quando a conversa precisar do detalhe do método ou do perfil de nicho.
+
+[referencias/fatos.md](referencias/fatos.md) traz qual ferramenta do conector oficial da Meta preenche cada campo do extrato e quais gastam, com a fonte e a data. Carregar na primeira leitura pelo conector.

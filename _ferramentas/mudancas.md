@@ -1531,3 +1531,33 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem a pasta `.claude/skills/carrossel/`.
 **Como aplicar:** o `/atualizar-sabinos` já traz a skill nova; não precisa instalar nada. Contar à pessoa, numa frase, que o carrossel novo pro TikTok sai com mais espaço livre embaixo.
 **Como testar:** o `.claude/skills/carrossel/SKILL.md` do projeto tem o texto `484px`.
+
+## trafego-conector-meta
+
+**Desde:** 5.78
+**Pra você:** O `/trafego` passa a ler a sua conta pelo conector oficial de anúncios da Meta, que você liga uma vez pelo `/conectar`. A lista de corte começa por quem mais queima dinheiro, com o valor de cada um, e nenhum corte sai enquanto o pixel não estiver conferido.
+**O que é:** o `/trafego` lê a conta pelo conector oficial da Meta (`https://mcp.facebook.com/ads`), monta o extrato só com o que as ferramentas dele trazem e grava de onde o extrato veio (o campo `fonte`). Com o extrato do conector, anúncio sem o número de resultados fica sem corte (resultado não lido), e em compra (e em lead de formulário no site) a régua confere o volume de eventos do pixel antes de cortar: pixel parado, evento da compra sumido ou leitura do pixel de outro dia seguram todo corte, com aviso. Cada CRÍTICO sai com o "R$ X sem retorno", do maior pro menor, e a ata ganha o campo `via`. O gate nomeia cada ferramenta do conector que gasta ou muda a conta (ativar anúncio, impulsionar post, mudar verba), sempre com o sim do item; apagar público ou regra do pixel fica com você, no Gerenciador de Anúncios ou no de Eventos. Com a `/criativo-anuncio` instalada, a imagem do anúncio sai dela. O `/conectar` (item 5) ganha o passo a passo pra ligar o conector no claude.ai.
+**Por quê:** com o pixel parado todo anúncio aparece zerado, e a régua mandava pausar a conta inteira por um defeito de rastreio; anúncio sem o número de resultados lido entrava como zero. A fila pelo dinheiro queimado faz o primeiro sim estancar o maior vazamento.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/trafego/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz a skill nova; não precisa instalar nada. A régua do negócio (`_contexto/trafego.md`) segue valendo, e extrato sem o campo `fonte` segue com as mesmas faixas de antes. Contar à pessoa, numa frase, que dá pra ligar o conector oficial da Meta pelo `/conectar` e que o `/trafego` passa a conferir o pixel antes de propor corte.
+**Como testar:** o arquivo `.claude/skills/trafego/referencias/fatos.md` existe no projeto e o `.claude/skills/trafego/SKILL.md` tem o texto `rastreio`.
+
+## skill-cortar-video
+
+**Desde:** 5.78
+**Pra você:** Um vídeo longo seu (live, aula, podcast) vira vários vídeos curtos em pé, legendados e enquadrados no rosto, prontos pra postar.
+**O que é:** comando novo no pacote de vídeo, o `/cortar-video`. Ele transcreve o vídeo no seu computador, sem custo, propõe os melhores trechos (de 10 segundos a 3 minutos) com o motivo de cada um e só corta com o seu sim. Cada corte sai em 1080x1920, com legenda que acende a palavra falada, volume no padrão das redes e a conferência da zona segura, numa pasta pronta pro `/publicar-social`. Antes de tudo ele pergunta de quem é o vídeo: de outra pessoa, só com a autorização dela.
+**Por quê:** quem faz live, aula ou podcast tinha o vídeo longo parado, e recortar cada trecho à mão no editor toma tempo.
+**Te afeta se:** o projeto tem `.claude/skills/editar-video/` e não tem `.claude/skills/cortar-video/`.
+**Como aplicar:** a skill chega pelo motor do `/atualizar-sabinos` junto do pacote de vídeo; não precisa instalar nada. Contar à pessoa, numa frase, que o comando novo existe e pra que serve.
+**Como testar:** existe `.claude/skills/cortar-video/SKILL.md`, e `node .claude/skills/cortar-video/scripts/conferir-cortes.mjs` sem argumento mostra a linha de uso.
+
+## skill-criativo-anuncio
+
+**Desde:** 5.78
+**Pra você:** Dá pra pedir as imagens do anúncio pago no Instagram e no Facebook: com a foto real do seu produto, em 4:5, 9:16 e 1:1, e o sistema confere que nenhum texto fica embaixo do nome do perfil, da legenda ou do botão do anúncio.
+**O que é:** comando novo, `/criativo-anuncio`, que vem no mesmo pacote da `/gerar-imagens`. Você escolhe de 3 a 5 ângulos, aprova o texto de cada peça e ele monta as imagens em seis modelos (título forte, preço, número grande, lista de vantagens, depoimento e o produto em tela cheia). O produto é a foto real recortada e o texto é montado por código, com as letras do kit. Cada peça vira um arquivo de dados, então trocar o preço refaz as três medidas sem mexer no resto. A conferência mede cada linha de texto e reprova a peça que invade a faixa coberta pelo app, dizendo quantos pixels e em que borda. O texto do anúncio ganha aviso quando passa do tamanho que a Meta mostra antes do "ver mais". A folha de aprovação (`prancha.mjs` da `/gerar-imagens`) ganhou um título opcional; sem ele, segue igual.
+**Por quê:** a imagem do anúncio pago era feita fora do sistema, e texto embaixo dos botões do Stories e do Reels fica escondido sem ninguém perceber.
+**Te afeta se:** o projeto tem a pasta `.claude/skills/gerar-imagens/` e não tem a pasta `.claude/skills/criativo-anuncio/`.
+**Como aplicar:** o `/atualizar-sabinos` já traz a skill nova junto do pacote da `/gerar-imagens`; não precisa instalar nada. Contar à pessoa, numa frase, que dá pra pedir "faz o criativo do anúncio" com uma foto do produto.
+**Como testar:** existem no projeto `.claude/skills/criativo-anuncio/SKILL.md` e `.claude/skills/criativo-anuncio/scripts/criativo.mjs`.

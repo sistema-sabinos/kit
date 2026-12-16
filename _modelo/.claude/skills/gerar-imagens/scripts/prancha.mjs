@@ -11,7 +11,9 @@ const escapar = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt
 const dinheiro = (usd) => `US$ ${Number(usd || 0).toFixed(2).replace('.', ',')}`
 const MOTOR = { foto: 'foto real, sem IA', codex: 'cenário pelo Codex', gemini: 'cenário pelo Gemini', 'zero-ia': 'fundo liso, sem IA' }
 
-export function montarPrancha({ slug, imagens, custo_usd_total }, { existe = existsSync } = {}) {
+// titulo: opcional (a /criativo-anuncio passa o dela); sem ele, o titulo do anuncio do Mercado Livre
+export function montarPrancha({ slug, imagens, custo_usd_total, titulo }, { existe = existsSync } = {}) {
+  const cabeca = titulo ? escapar(titulo) : `Imagens do anúncio ${escapar(slug)}`
   const ordem = [...imagens].sort((a, b) => a.n - b.n)
   const faltando = ordem.filter(i => !existe(i.arquivo)).map(i => i.arquivo)
   const cartoes = ordem.map(i => `<figure${i.papel === 'capa' ? ' class="capa"' : ''}>
@@ -20,7 +22,7 @@ ${faltando.includes(i.arquivo) ? '<div class="falta">falta o arquivo</div>' : `<
 <figcaption><b>${escapar(i.papel)}</b><br>${escapar(MOTOR[i.motor] || i.motor || '')}</figcaption>
 </figure>`).join('\n')
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Imagens do anúncio ${escapar(slug)}</title>
+<title>${cabeca}</title>
 <style>
 body{margin:0;padding:24px;font:16px/1.4 system-ui,sans-serif;background:#f4f4f4;color:#222}
 h1{font-size:22px;margin:0 0 4px}
@@ -34,7 +36,7 @@ img{width:100%;height:auto;display:block;border:1px solid #eee}
 figcaption{margin-top:8px;font-size:14px}
 .resposta{margin-top:24px;padding:16px;background:#fff;border-radius:8px;border:1px solid #ddd}
 </style></head><body>
-<h1>Imagens do anúncio ${escapar(slug)}</h1>
+<h1>${cabeca}</h1>
 <p>${ordem.length} imagens. Custo desta rodada: ${dinheiro(custo_usd_total)}.</p>
 <div class="grade">
 ${cartoes}

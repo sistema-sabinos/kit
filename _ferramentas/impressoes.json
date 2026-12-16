@@ -1,5 +1,5 @@
 {
- "versao": "5.77",
+ "versao": "5.78",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -25,7 +25,7 @@
   },
   ".claude/agents/ml-auditor.md": {
    "0de5e38e1939ac20": "3.8",
-   "0e34533ea7bf6cbe": "5.77",
+   "0e34533ea7bf6cbe": "anterior-5.77",
    "0f5b257e90de22bb": "5.12",
    "195e77530f13f057": "5.18",
    "19b89027b7127854": "anterior-3.6",
@@ -34,11 +34,11 @@
    "509f0235f98e0b25": "anterior-3.8",
    "563640d696ed2e32": "anterior-3.6",
    "66bc9a5288e07542": "anterior-5.58",
-   "76068310cd4327ff": "5.77",
+   "76068310cd4327ff": "anterior-5.77",
    "875c838f8871925e": "anterior-5.12",
    "896a90d939508e2d": "3.6",
    "a14a56a7244c57f2": "5.77",
-   "c7d8b80d23b70110": "5.77",
+   "c7d8b80d23b70110": "anterior-5.77",
    "d689db73d1b4f0fa": "5.58",
    "d8bf2566ab6cda1b": "anterior-5.58",
    "e180a758f9f5209d": "anterior-3.6",
@@ -51,7 +51,7 @@
    "2347116e9f77fb22": "anterior-5.12",
    "2c048d53ee9ad906": "3.6",
    "2d7baa0cf2628520": "5.18",
-   "2ea7912f3d9b682e": "5.77",
+   "2ea7912f3d9b682e": "anterior-5.77",
    "2f564640acc9fa9e": "5.14",
    "3cafe53b3db2e792": "anterior-3.6",
    "4d06895fd789c4e4": "5.3",
@@ -135,7 +135,7 @@
   ".claude/hooks/auto-sync.mjs": {
    "0450007a06f7dec4": "5.43",
    "09401b8676bf9295": "anterior-5.25",
-   "1231ca4b25e57810": "5.77",
+   "1231ca4b25e57810": "anterior-5.77",
    "184ea5a646a6c74d": "4.8",
    "1e0805d7d692041b": "5.48",
    "32ebf9db113bfb62": "anterior-5.43",
@@ -168,7 +168,7 @@
   ".claude/hooks/barrar-mcp.mjs": {
    "07c6f26f8d9931a0": "anterior-5.72",
    "0b9f336a0412e924": "anterior-5.25",
-   "0f9ae1cdf9c42e44": "5.77",
+   "0f9ae1cdf9c42e44": "anterior-5.77",
    "1850f6d4ccd76ca8": "anterior-5.72",
    "35e56ce21c8295b3": "anterior-5.42",
    "3de3485206e6dd10": "anterior-5.41",
@@ -178,7 +178,7 @@
    "5cbc8da34bfc02ec": "anterior-5.25",
    "5cf4c9cc3cd8ead1": "anterior-5.72",
    "630cd382c93a9e65": "anterior-5.72",
-   "759e606e53907b93": "5.77",
+   "759e606e53907b93": "anterior-5.77",
    "7fdf84c880839752": "anterior-5.25",
    "8d5b1504383f2073": "5.28",
    "9151e33d2569f308": "5.31",
@@ -813,12 +813,12 @@
    "ead52a84d74d9acd": "4.6"
   },
   ".claude/skills/atendimento/scripts/whatsapp.mjs": {
-   "17d4b3a0a6ced289": "5.77",
-   "2e6558c8aaea558d": "5.77",
-   "8ba997914ba493a8": "5.77",
+   "17d4b3a0a6ced289": "anterior-5.77",
+   "2e6558c8aaea558d": "anterior-5.77",
+   "8ba997914ba493a8": "anterior-5.77",
    "b449be50f229af5b": "5.77",
-   "bb4529015325d67d": "5.77",
-   "df1c9111a08029fd": "5.77"
+   "bb4529015325d67d": "anterior-5.77",
+   "df1c9111a08029fd": "anterior-5.77"
   },
   ".claude/skills/atualizar-sabinos/SKILL.md": {
    "05a51fdd6e894cbf": "4.9",
@@ -1403,6 +1403,7 @@
   },
   ".claude/skills/conectar/SKILL.md": {
    "00ce3a2576a89169": "3.0",
+   "02bc8c4cc29262c0": "5.78",
    "06ac729775e074be": "anterior-3.6",
    "06d1951b877afcd4": "5.27",
    "0a72dd3686149736": "anterior-5.43",
@@ -1791,6 +1792,59 @@
    "b71cd4d07a8a1e48": "anterior-5.56",
    "fefb94294d41de13": "anterior-5.56"
   },
+  ".claude/skills/cortar-video/SKILL.md": {
+   "0d8800d82374e68f": "5.78",
+   "45f1e2974b8f4e53": "5.78",
+   "6a3cd2383b86af3d": "5.78"
+  },
+  ".claude/skills/cortar-video/scripts/conferir-cortes.mjs": {
+   "8e0c7ba81ec240a2": "5.78"
+  },
+  ".claude/skills/cortar-video/scripts/cortar.mjs": {
+   "77552386dabb55df": "5.78",
+   "7dd1b98092959e48": "5.78",
+   "8c09fd439544947e": "5.78"
+  },
+  ".claude/skills/cortar-video/scripts/enquadrar.mjs": {
+   "942573976f32a3b5": "5.78",
+   "abc74c970c8a7ed0": "5.78"
+  },
+  ".claude/skills/cortar-video/scripts/fala.mjs": {
+   "1078d59be2487634": "5.78",
+   "6c72be6aab233bc5": "5.78"
+  },
+  ".claude/skills/cortar-video/scripts/frases.mjs": {
+   "a8bf84f7a8207843": "5.78"
+  },
+  ".claude/skills/cortar-video/scripts/legenda.mjs": {
+   "fd5ea80a861aef2d": "5.78"
+  },
+  ".claude/skills/cortar-video/scripts/rosto.py": {
+   "908050557a6a6a2f": "5.78"
+  },
+  ".claude/skills/criativo-anuncio/SKILL.md": {
+   "71ea5e8cb8fb7c9a": "5.78",
+   "8250c0338c179868": "5.78",
+   "89918c95d84f2aa8": "5.78"
+  },
+  ".claude/skills/criativo-anuncio/referencias/fatos.md": {
+   "43ef9c4218fc0639": "5.78"
+  },
+  ".claude/skills/criativo-anuncio/scripts/criativo.mjs": {
+   "5f02db3a2bb6e321": "5.78",
+   "645fc6c7a3d21616": "5.78",
+   "8be526250bb5097a": "5.78",
+   "9bb34662b60cc9ae": "5.78"
+  },
+  ".claude/skills/criativo-anuncio/scripts/peca.mjs": {
+   "53094aa0dba8becb": "5.78",
+   "5b88ced9910bce4c": "5.78"
+  },
+  ".claude/skills/criativo-anuncio/scripts/zona.mjs": {
+   "56b9aa4198d73c29": "5.78",
+   "bb2b8d8ae034efb2": "5.78",
+   "bd7f1ff92ed2dd76": "5.78"
+  },
   ".claude/skills/decidir-anuncio/SKILL.md": {
    "029b44e5fbab2166": "3.6",
    "0e09a5fef193a3f3": "5.25",
@@ -1809,7 +1863,7 @@
    "acea8218f4d6f903": "5.7",
    "b610bac04349002a": "5.12",
    "ee17caac8308a34d": "5.70",
-   "ee2716779b0f9240": "5.77",
+   "ee2716779b0f9240": "anterior-5.77",
    "eebf2ed617a9f09d": "anterior-3.6",
    "fd3addaed44f0825": "5.77"
   },
@@ -2367,7 +2421,7 @@
    "78ed15ba668acd9c": "5.2",
    "97a79b5726d598bd": "5.77",
    "988b8c49ba269d3c": "5.26",
-   "9af5d95d809e572c": "5.77",
+   "9af5d95d809e572c": "anterior-5.77",
    "9f602756d4bcc9f2": "anterior-5.72",
    "a10d165b994cf990": "5.7",
    "b7b3721d71ec6cf9": "anterior-5.2",
@@ -2375,13 +2429,13 @@
    "cf85adfe6fcc1c68": "anterior-3.7",
    "d1370fb2113cc514": "3.6",
    "d29f06e9c6110898": "3.7",
-   "d55448469f765062": "5.77",
+   "d55448469f765062": "anterior-5.77",
    "ddde67894e29d638": "5.33",
    "e218ddfbc4a2ddf4": "5.70"
   },
   ".claude/skills/espionar-concorrente/scripts/biblioteca-meta.mjs": {
-   "3c6b499b193480f9": "5.77",
-   "afe18e45a93c2035": "5.77",
+   "3c6b499b193480f9": "anterior-5.77",
+   "afe18e45a93c2035": "anterior-5.77",
    "bcfd51df39e9b1a2": "5.77"
   },
   ".claude/skills/espionar-concorrente/scripts/espionar.mjs": {
@@ -2506,7 +2560,7 @@
    "ca2e7544d37300d8": "4.8",
    "d15c6aa078703e80": "anterior-4.3",
    "d34ffe0969625181": "anterior-4.8",
-   "db857cd2fa3456f9": "5.77",
+   "db857cd2fa3456f9": "anterior-5.77",
    "de06cdb2d2bcc008": "anterior-4.3",
    "edd048476cc907ff": "anterior-5.72",
    "ff724cdf05da2ebb": "anterior-4.3"
@@ -2657,6 +2711,7 @@
    "0157562818bcf6bc": "anterior-3.9",
    "5d1752169b237d02": "3.9",
    "732cb97fbcac99d7": "anterior-3.9",
+   "9bc2dcd7f457f28a": "5.78",
    "d4fecb11436dd755": "5.20"
   },
   ".claude/skills/gerar-imagens/scripts/recortar-fundo.mjs": {
@@ -2684,12 +2739,12 @@
    "cb9300ab8a00fb46": "5.12"
   },
   ".claude/skills/humanizar/SKILL.md": {
-   "085618fa9a607390": "5.77",
+   "085618fa9a607390": "anterior-5.77",
    "3ed534bc398bcf2e": "5.77",
-   "4b1492607c2b16f2": "5.77",
+   "4b1492607c2b16f2": "anterior-5.77",
    "900b592205080541": "5.70",
    "a97965cfc800107b": "5.3",
-   "d679f324ade7c2df": "5.77",
+   "d679f324ade7c2df": "anterior-5.77",
    "deab01f0c4914ad8": "anterior-5.70",
    "e7723846360c511f": "anterior-5.3"
   },
@@ -2698,8 +2753,8 @@
   },
   ".claude/skills/humanizar/scripts/conferir-fonte.mjs": {
    "6e93ee3412ab09d8": "5.77",
-   "8fac31df30da9513": "5.77",
-   "ad7979308d59b3d9": "5.77"
+   "8fac31df30da9513": "anterior-5.77",
+   "ad7979308d59b3d9": "anterior-5.77"
   },
   ".claude/skills/humanizar/scripts/fixture/limpo-01.txt": {
    "3563bf4aebacabb4": "anterior-5.3"
@@ -2872,10 +2927,12 @@
    "5352c3e61aed01d3": "3.3",
    "7b2ad825ceecbdd4": "5.7",
    "82098af067130e51": "4.6",
+   "8c058840496e3304": "5.78",
    "8f3e3ed7e74e2edb": "5.76",
    "90b7fba75391fad4": "5.33",
    "9307ea6dfe261382": "4.9",
    "9e09d235dd6db29b": "3.7",
+   "9ebfbf6faed73d67": "5.78",
    "ac9ad1eb1c247134": "anterior-4.1",
    "b3d1f0e85714bcd6": "5.14",
    "b969939ed785aca8": "anterior-3.0",
@@ -2885,6 +2942,7 @@
    "ee1268512298c3c3": "anterior-5.70",
    "eef1db36ea6393bc": "3.8",
    "f276430b523cbce5": "3.9",
+   "f7dfffeda2c3eb1c": "5.78",
    "fa00e67021ce1ccd": "anterior-5.1"
   },
   ".claude/skills/mei/SKILL.md": {
@@ -3054,7 +3112,7 @@
    "0bc5aa1edbde5d8f": "5.72",
    "5a00d50ceaece1de": "5.12",
    "6453c8fff72f6b7c": "anterior-3.6",
-   "7bec20f014c38754": "5.77",
+   "7bec20f014c38754": "anterior-5.77",
    "97dbdc0c494a30bc": "5.1",
    "9f48f73d1e952c22": "anterior-3.6",
    "b2c5be0d162b78f3": "5.77",
@@ -3203,7 +3261,7 @@
    "55888f860fba1714": "5.26",
    "740c77b2e57264d1": "anterior-5.41",
    "76ae7409e897d5b3": "5.41",
-   "85e33e1bf5f9dfb9": "5.77",
+   "85e33e1bf5f9dfb9": "anterior-5.77",
    "872d2a150d454253": "anterior-4.1",
    "8b5bef97e81b35e4": "5.77",
    "8f76e2abc59d083f": "anterior-4.1",
@@ -3350,7 +3408,7 @@
    "cc22ee43f46739ad": "3.6",
    "d0a990970285409b": "anterior-5.70",
    "d5082377528436fb": "3.9",
-   "dbf1834308f847d6": "5.77",
+   "dbf1834308f847d6": "anterior-5.77",
    "e058583e7c189ede": "5.18",
    "eabc7e78382f3971": "5.12",
    "eef8e6b6842d0656": "anterior-3.6",
@@ -3365,7 +3423,7 @@
    "ac708d9a2d38091f": "5.12",
    "b17885ee50ac5adf": "anterior-3.6",
    "bbc25b78eeffcdc3": "5.77",
-   "e3d9304eefe98367": "5.77",
+   "e3d9304eefe98367": "anterior-5.77",
    "fa204d2bb306ef65": "5.7",
    "fc6f51b731b8fd5a": "anterior-3.6",
    "fd2b1aac9ed3c7ab": "anterior-3.6"
@@ -3593,10 +3651,12 @@
    "bb9b269f318f0916": "anterior-5.42",
    "c294f762e0d969f0": "5.42",
    "ce19ebec4a3b559a": "5.6",
+   "d4099a8e4dc84078": "5.78",
    "e51c15e72e50e79a": "5.70",
    "edb9a7c069f8abda": "5.52"
   },
   ".claude/skills/pedir/cardapio.md": {
+   "84050fa6369dd0b5": "5.78",
    "9977a71e8af037e2": "5.6",
    "eded7f4cccb68bf5": "5.77"
   },
@@ -3714,11 +3774,11 @@
   },
   ".claude/skills/publicar-marketplace/scripts/lib/montar-item.mjs": {
    "2604c1f81f99a889": "3.11",
-   "34641a978258b057": "5.77",
-   "394d7c3d258bb77b": "5.77",
+   "34641a978258b057": "anterior-5.77",
+   "394d7c3d258bb77b": "anterior-5.77",
    "402a0ecce161e0d4": "5.7",
    "4c7a6893a5520f71": "5.77",
-   "a7b6a738183a99d0": "5.77",
+   "a7b6a738183a99d0": "anterior-5.77",
    "bdf8b3d80d976f94": "5.12",
    "fc0ca2a3a41b7daf": "anterior-3.11"
   },
@@ -3792,8 +3852,8 @@
    "7f36967ba628502c": "anterior-5.74",
    "98051b2002f11136": "anterior-5.74",
    "99acf766b031540a": "anterior-5.74",
-   "c2a23fc48ff06275": "5.77",
-   "f2c69373b4d313ad": "5.77"
+   "c2a23fc48ff06275": "anterior-5.77",
+   "f2c69373b4d313ad": "anterior-5.77"
   },
   ".claude/skills/setup/SKILL.md": {
    "2b4b146ff8277214": "anterior-3.0"
@@ -3828,21 +3888,31 @@
   },
   ".claude/skills/trafego/SKILL.md": {
    "005b40a303cb1be0": "anterior-3.3",
+   "30603de00cb07c11": "5.78",
    "3439e02bd69caa6c": "anterior-3.3",
    "4d9996c8838d4dc4": "5.7",
    "50413b066ef97809": "5.42",
    "54e3839a913aeb43": "5.46",
+   "9c65fd43e2cae2d7": "5.78",
    "a0eaf0558ac80d40": "4.2",
    "b90f6427ed8440f1": "anterior-5.70",
    "bf47318057a6663c": "5.70",
+   "dbe88c2dab2a78b1": "5.78",
    "e3e5e1033b5c6365": "3.3",
    "e60e3f1eb09e9bfa": "4.1"
   },
+  ".claude/skills/trafego/referencias/fatos.md": {
+   "3368d3fb7cf42d26": "5.78",
+   "9be96dd3572613f0": "5.78",
+   "ebd88e30912644fe": "5.78"
+  },
   ".claude/skills/trafego/referencias/metodo.md": {
+   "a0e427b53bb7416f": "5.78",
    "a256242c8415f80f": "anterior-3.3",
    "b1d65dea6e21fcc8": "anterior-3.3",
    "b7e6d035fcd448f8": "5.18",
-   "bb4108df3900381d": "3.3"
+   "bb4108df3900381d": "3.3",
+   "f9e83d369448d5e1": "5.78"
   },
   ".claude/skills/trafego/referencias/regua-exemplo.md": {
    "43af2666a4ad7f64": "3.3",
@@ -3855,15 +3925,19 @@
    "20d7eeab0c2e43a1": "anterior-3.3",
    "35d911eb759cdd97": "anterior-3.3",
    "48f48781b3f152db": "anterior-3.3",
+   "9b5ac01f10be2f99": "5.78",
    "9ba5b4b2914be697": "anterior-3.3",
    "ad23cb87949d99af": "5.14",
+   "ad505a9c61de5ff3": "5.78",
+   "b289c5574e8352b1": "5.78",
    "d797c09b79f453eb": "3.3"
   },
   ".claude/skills/trafego/scripts/regua.mjs": {
    "606da5b9d0d57212": "3.3",
    "9853ac2566e1eef3": "5.20",
    "bd6403aec0598b94": "5.14",
-   "e68d2823910a6889": "anterior-3.3"
+   "e68d2823910a6889": "anterior-3.3",
+   "eafc1138d6aba0f9": "5.78"
   },
   ".claude/skills/transcribe/README.md": {
    "2570662238d51ba4": "3.0",
@@ -3877,7 +3951,7 @@
    "065b184bf20e3dc0": "anterior-3.0",
    "0712026e19d48034": "5.77",
    "0eae47ca101674ee": "4.1",
-   "16d2afb3add7da4e": "5.77",
+   "16d2afb3add7da4e": "anterior-5.77",
    "28e3c9e500cf909f": "anterior-4.1",
    "2f4419fbcadb7ae4": "anterior-5.14",
    "30a1f4c989a7bc05": "3.0",
@@ -4091,7 +4165,7 @@
    "de7cbfcf414ae059": "anterior-3.0",
    "eb00f685a71b54f3": "5.76",
    "edc024fbeeba44b5": "anterior-5.72",
-   "f0e20c8796531208": "5.77",
+   "f0e20c8796531208": "anterior-5.77",
    "f2ba1dc9e702151c": "5.5",
    "f49597db35c37e39": "5.1",
    "f55a864d8d473607": "anterior-3.0",
@@ -4510,6 +4584,7 @@
    "d288214b221a795d": "5.77"
   },
   ".claude/skills/setup/referencias/pacote-marketplace.md": {
+   "553c39ec707ab52d": "5.78",
    "94a8e487efae9947": "5.70",
    "a5e938c9652da366": "5.77"
   },
@@ -4523,6 +4598,7 @@
    "ac8ad35faa690383": "5.70"
   },
   ".claude/skills/setup/referencias/pacote-video.md": {
+   "6fa022d4d74a2f34": "5.78",
    "df88100dbe101e77": "5.70"
   },
   ".claude/skills/setup/referencias/ponte-codex.md": {
@@ -4678,6 +4754,7 @@
    "da72149217199386": "5.41",
    "dd2cf0982dfb0412": "5.47",
    "ddebce1b5aa220dd": "5.3",
+   "e126281bafceb4fd": "5.78",
    "e4186be4f5adc736": "5.26",
    "e63904ef5d9cc6f4": "5.9",
    "e858184d60e6d574": "5.35",
@@ -4723,6 +4800,7 @@
    "43358284da827b38": "5.15",
    "46ddf28762d070de": "5.53",
    "49a506dd32096b01": "3.11",
+   "4a53900bbc603256": "5.78",
    "4c673c95a8dcd8ad": "5.32",
    "4ccf541be996cb55": "5.54",
    "4da33b375501651a": "5.5",
@@ -4855,6 +4933,7 @@
    "b912772b3494b5c3": "5.56",
    "c55ebf44bf2b38ff": "3.9",
    "c823868c5c9774a9": "5.2",
+   "d0949f9d5e771c35": "5.78",
    "ec75b5363daa8f2f": "3.8",
    "ee6e07f73aa31090": "5.68",
    "ef02c83f479622ea": "5.7",
@@ -4961,6 +5040,7 @@
    "8bdce28840e1f65c": "5.50",
    "8c46177415089a9a": "5.68",
    "8eaf731c58be893e": "4.3",
+   "934c099a421a39eb": "5.78",
    "934dd59c37085c60": "4.6",
    "9a9a2df1a4228237": "4.8",
    "9ab482810b0c0bc2": "4.9",
@@ -5472,6 +5552,30 @@
   "_modelo/.claude/skills/conselho/scripts/copia.test.mjs": {
    "5393fd9d1ab6b359": "5.56"
   },
+  "_modelo/.claude/skills/cortar-video/scripts/conferir-cortes.test.mjs": {
+   "a1045566c598dc36": "5.78"
+  },
+  "_modelo/.claude/skills/cortar-video/scripts/cortar.test.mjs": {
+   "485a4cba7dd70405": "5.78"
+  },
+  "_modelo/.claude/skills/cortar-video/scripts/enquadrar.test.mjs": {
+   "18ff2504fef27400": "5.78"
+  },
+  "_modelo/.claude/skills/cortar-video/scripts/frases.test.mjs": {
+   "c1434dc626419f66": "5.78"
+  },
+  "_modelo/.claude/skills/cortar-video/scripts/legenda.test.mjs": {
+   "1b16ba3f73796af9": "5.78"
+  },
+  "_modelo/.claude/skills/criativo-anuncio/scripts/criativo.test.mjs": {
+   "70a1f5d2bc210c23": "5.78"
+  },
+  "_modelo/.claude/skills/criativo-anuncio/scripts/peca.test.mjs": {
+   "765a2401b2351bdb": "5.78"
+  },
+  "_modelo/.claude/skills/criativo-anuncio/scripts/zona.test.mjs": {
+   "155f3328336d832d": "5.78"
+  },
   "_modelo/.claude/skills/editar-video/motor/scripts/cadeia.test.mjs": {
    "0e84e8261795fb13": "5.17",
    "163eaacf6965de99": "5.42",
@@ -5659,7 +5763,8 @@
    "51197951b9738f0b": "3.9"
   },
   "_modelo/.claude/skills/gerar-imagens/scripts/prancha.test.mjs": {
-   "9e086bd7a4f465e1": "3.9"
+   "9e086bd7a4f465e1": "3.9",
+   "d614240b35769100": "5.78"
   },
   "_modelo/.claude/skills/gerar-imagens/scripts/recortar-fundo.test.mjs": {
    "c0bc98ee9bde36a3": "3.9"
@@ -5913,11 +6018,13 @@
    "85fec90a6dda394e": "5.77"
   },
   "_modelo/.claude/skills/trafego/scripts/faixas.test.mjs": {
+   "3dbe9f306083b6ff": "5.78",
    "cce9ef8f7c8a5912": "3.3",
    "ec146ad3c023a64f": "5.14"
   },
   "_modelo/.claude/skills/trafego/scripts/regua.test.mjs": {
    "6b98b688da54730d": "5.14",
+   "a38f9fdbf3c9d3e0": "5.78",
    "b210803f4130ee72": "3.3"
   },
   "_modelo/.claude/skills/transcribe/scripts/transcrever_zip.test.mjs": {
@@ -6027,6 +6134,7 @@
    "7bf86e36b4273a00": "5.45",
    "86127752d2ab312b": "3.3",
    "8cb7eea05d303d46": "5.18",
+   "93059b8b5b0f146b": "5.78",
    "a058475105352be7": "3.0",
    "b078012c4f4b5a39": "5.77",
    "db38a74ca3b3d2e0": "5.72"

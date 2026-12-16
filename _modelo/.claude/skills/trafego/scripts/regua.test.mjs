@@ -225,6 +225,35 @@ test('o script julga normalmente quando a conta está declarada', () => {
   assert.ok(r.saida.includes('Quadro de'), 'o quadro precisa sair de verdade');
 });
 
+// 5.102 (bloco C, D24): o texto lista o CRITICO pela fila do dinheiro queimado, do
+// maior pro menor, e o quadro do JSON segue na ordem do extrato.
+test('fila do CRITICO no texto: do maior pro menor, com R$ X sem retorno', () => {
+  const regua = lerRegua(REGUA_COMPRA);
+  const entrada = { conta: '123456789012345', ate: '2026-12-15', hoje: '2026-12-15', resultado_ate: '2026-12-15', anuncios: [
+    { id: 'a', nome: 'an-a', gasto: 300, resultados: 5, receita: 240, campanha: 'c1', orcamento_dia_campanha: 400, ativo: true },
+    { id: 'b', nome: 'an-b', gasto: 100, resultados: 0, ativo: true },
+    { id: 'c', nome: 'an-c', gasto: 1500, resultados: 0, ativo: true },
+  ] };
+  const resultado = quadroDe(entrada, regua);
+  assert.deepEqual(resultado.quadro.map((x) => x.id), ['a', 'b', 'c']);
+  const txt = textoDoQuadro(resultado, regua);
+  assert.match(txt, /CRITICO \(3\)/);
+  assert.ok(txt.includes('  an-c: R$ 1.500 sem retorno. gastou'), txt);
+  assert.ok(txt.includes('  an-b: R$ 100 sem retorno. gastou'), txt);
+  assert.ok(txt.includes('  an-a: R$ 60 sem retorno. retorno 0.80'), txt);
+  assert.ok(txt.indexOf('an-c:') < txt.indexOf('an-b:') && txt.indexOf('an-b:') < txt.indexOf('an-a:'), 'a fila sai do maior pro menor');
+});
+
+test('extrato do conector sem rastreio em compra: o aviso abre o texto e nenhuma pausa sai', () => {
+  const regua = lerRegua(REGUA_COMPRA);
+  const entrada = { conta: '123456789012345', fonte: 'conector', ate: '2026-12-15', hoje: '2026-12-15', resultado_ate: '2026-12-15',
+    anuncios: [{ id: 'q', nome: 'queimando', gasto: 70, resultados: 0, ativo: true }] };
+  const txt = textoDoQuadro(quadroDe(entrada, regua), regua);
+  assert.match(txt.split('\n')[0], /rastreio não conferido/);
+  assert.match(txt, /queimando/);
+  assert.doesNotMatch(txt, /Proposta: pausar/);
+});
+
 test('régua sem contas preenchidas segue, e avisa que não conferiu', () => {
   const semContas = REGUA_MD.replace('contas: 123456789012345, 987654321098765', 'contas: ');
   const r = rodarCLI(semContas, { conta: '999999999999999', ...ANUNCIOS_CLI });

@@ -120,6 +120,43 @@ e margem de 30% empata em 3,33: quem preenche o campo direito passa de 1,30 quas
    1,00 no papel, empatado, já é prejuízo de verdade, porque taxa de cartão e imposto comem parte
    antes de sobrar alguma coisa.
 
+## O portão do rastreio
+
+O corte por "gastou 1 ticket sem resultado" parte de uma premissa: o pixel está contando. Quando o pixel para, todo
+anúncio aparece zerado de uma vez, e a régua mandaria pausar a conta inteira por um defeito de rastreio. Por isso, no
+extrato que vem do conector oficial da Meta, a régua confere o pixel antes de propor corte, pelo volume de eventos dos
+2 últimos dias completos (o dia de hoje ainda corre e fica fora) e dos 7 dias antes deles. Duas regras:
+
+1. Pixel parado: nenhum evento de nome nenhum chegou nos 2 últimos dias completos. Todo CRÍTICO volta como RONDA
+   vigiada, e a régua avisa que o pixel parou de mandar evento.
+2. Evento do resultado sumido: outros eventos seguem chegando nos 2 dias, o evento que conta o resultado (a compra, o
+   lead) está zerado neles e teve pelo menos 1 nos 7 dias antes. Todo CRÍTICO volta como RONDA vigiada, e a régua pede
+   pra conferir o pixel antes de cortar. Pode ser uma semana sem venda de verdade; quem confere é a pessoa, e o corte
+   espera a conferência.
+
+O portão vale onde o resultado passa pelo pixel: em compra, sempre; em lead, quando o lead vem de formulário no site, e
+aí o extrato traz sempre a leitura do pixel; em conversa, nunca, porque a conversa no WhatsApp e no Messenger a própria
+Meta conta. Leitura do pixel feita em outro dia conta como não conferida, e a leitura incompleta também (sem o volume
+por evento, ou com dia sem o número do evento do resultado, que entra com 0 escrito quando não houve evento); em
+compra, a falta da leitura também. Nos três casos o corte espera.
+Extrato de export ou de print segue sem o portão, como antes. O teto de 10 cortes conta depois do portão, do mesmo
+jeito que conta depois do dado parado.
+
+A janela de 2 dias e a conta de 1 evento são escolha de partida, ainda sem medição por trás, e ficam escritas aqui do
+lado dos números até a primeira conta medida.
+
+Com o extrato do conector vem também o resultado não lido: anúncio que chegou sem o número de resultados fica sem
+corte, com aviso. Lido como zero, um resultado que faltou na leitura daria corte em anúncio que pode estar vendendo.
+
+## O dinheiro queimado
+
+Cada CRÍTICO sai com quanto dinheiro queimou: o gasto que o ponto de empate não cobre, ou seja, gasto menos receita
+dividida pelo piso, em reais inteiros. Anúncio sem resultado nenhum queima o gasto inteiro. A lista de corte sai do
+maior pro menor, porque, com a pessoa aprovando item por item, o primeiro sim estanca o maior vazamento.
+
+Exemplo com piso 1,00: um anúncio gastou R$ 300 e trouxe R$ 240 de volta, então queimou R$ 60. Outro gastou R$ 100 sem
+venda nenhuma e queimou R$ 100. O segundo vem primeiro na fila, mesmo tendo gastado menos.
+
 ## Os quatro perfis de nicho
 
 Cada perfil é um preset que a entrevista oferece. A estrutura é o desenho sugerido do teste,

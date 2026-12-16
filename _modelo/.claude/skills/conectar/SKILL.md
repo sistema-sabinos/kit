@@ -105,8 +105,16 @@ Pra cada um, responder sempre as mesmas 4 coisas: **o que te deixa fazer**, **é
 
 - **O que te deixa fazer:** eu leio suas campanhas, aponto o que está gastando sem retornar, monto relatório e proponho ajustes. Alteração em campanha real só com sua aprovação, sempre.
 - **Grátis ou pago:** a conexão é grátis; o que se gasta é o próprio orçamento de anúncio.
-- **Precisa de quê:** conta de anúncio ativa e uma autorização (OAuth) que depende da plataforma; em geral se liga por um plugin de anúncios (ver `/plugins`) ou conector. É a fricção do meio: não é difícil, mas tem burocracia de autorização da Meta/Google.
-- **Hoje ou depois:** depois, com calma. Anotar em `tarefas.md` e marcar um momento pra fazer junto.
+- **Precisa de quê, na Meta (Instagram e Facebook):** conta de anúncio ativa e o conector oficial de anúncios da Meta, ligado uma vez, com você na frente:
+  1. No site claude.ai ou no app do Claude: Configurações > Conectores > adicionar conector personalizado.
+  2. Colar o endereço `https://mcp.facebook.com/ads` e entrar com o seu Facebook.
+  3. Na tela de permissão, marcar só o portfólio do seu negócio (a "pasta" do Facebook que guarda a sua conta de anúncio).
+
+  Dois avisos antes de ligar. O conector enxerga o que o seu Facebook enxerga: se você cuida da conta de anúncio de outra empresa, ela fica de fora, desmarcada nesse passo 3. E no plano grátis do Claude cabe um conector personalizado só. Com a sua assinatura do Claude logada aqui, o conector aparece sozinho no Claude Code do VS Code; confira com `/mcp`, e se não aparecer, abra uma conversa nova. Ativar anúncio, impulsionar post ou mexer em verba pelo conector só acontece no `/trafego`, com o seu sim, item por item.
+
+  Quem usa o Claude Code sem assinatura (com chave de API) liga pela linha `claude mcp add --transport http meta-ads https://mcp.facebook.com/ads`. Esse caminho ainda não foi provado por quem faz o SabinOS: o seu primeiro uso já é o teste, e se algo não bater o robô para e te avisa.
+- **Precisa de quê, no Google:** conta de anúncio ativa e uma autorização (OAuth); em geral se liga por um plugin de anúncios (ver `/plugins`) ou conector. É a fricção do meio: não é difícil, mas tem burocracia de autorização do Google.
+- **Hoje ou depois:** a Meta, hoje, em uns 5 minutos, se a conta de anúncio estiver na mão. O Google, depois, com calma: anotar em `tarefas.md` e marcar um momento pra fazer junto.
 
 ### 6. WhatsApp (o mais desejado e o mais chato, na real)
 

@@ -6,8 +6,8 @@ Perguntar a todo mundo, tenha entrado ou não o pacote de marketplace. Na
 conversa, no formato de 4 partes:
 
 > "Tenho um pacote de vídeo em pé, o formato do Shorts, do Reels e do TikTok:
-> edita o vídeo que você grava no celular, com corte, legenda, zoom e música.
-> Serve pra quem já posta vídeo assim ou pretende postar. Editar é grátis; as
+> edita o vídeo que você grava no celular, com corte, legenda, zoom e música, e
+> transforma um vídeo longo (live, aula, podcast) em vários vídeos curtos. Serve pra quem já posta vídeo assim ou pretende postar. Editar é grátis; as
 > partes pagas (imagem de fundo feita por IA e uma conferência final por IA) são
 > opcionais e sempre mostradas antes de gastar. Quer que eu instale?
 >
@@ -18,10 +18,11 @@ conversa, no formato de 4 partes:
 >
 > Tipo: 'quero', 'quero, mas configuro outro dia', ou 'agora não'."
 
-Resposta positiva: copiar pro projeto as duas pastas inteiras de
-`_modelo/.claude/skills/` (`configurar-video`, `editar-video`) e, se ainda
-não estiverem no projeto, a `gerar-imagens` (faz a imagem de fundo do vídeo) e
-a `assistir-video` (o vídeo usa ela na conferência final). Nunca copiar arquivo
+Resposta positiva: copiar pro projeto as três pastas inteiras de
+`_modelo/.claude/skills/` (`configurar-video`, `editar-video`, `cortar-video`) e, se ainda
+não estiverem no projeto, a `gerar-imagens` (faz a imagem de fundo do vídeo) com a
+`criativo-anuncio`, que vem no mesmo pacote, e a `assistir-video` (o vídeo usa ela
+na conferência final). Nunca copiar arquivo
 terminado em `.test.mjs` nem pasta `node_modules/`. Depois:
 
 - Em `_contexto/ferramentas.md`: `| pacote de vídeo | instalado, motor ainda não | <AAAA-MM-DD> | o motor entra pela /configurar-video, uma vez |`

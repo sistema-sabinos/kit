@@ -45,6 +45,18 @@ test('texto que a pessoa le sai com acento', () => {
   assert.ok(!html.includes('anuncio') && !html.includes('cenario'))
 })
 
+// 5.102 (D10): a /criativo-anuncio passa o titulo dela; sem titulo, o do anuncio do Mercado Livre (testes de cima)
+test('titulo opcional troca o title e o h1, escapado, e o resto da prancha fica igual', () => {
+  const sem = montarPrancha(dados, sempre).html
+  const com = montarPrancha({ ...dados, titulo: 'Criativos do anúncio <lote> & cia' }, sempre).html
+  assert.ok(com.includes('<title>Criativos do anúncio &lt;lote&gt; &amp; cia</title>'))
+  assert.ok(com.includes('<h1>Criativos do anúncio &lt;lote&gt; &amp; cia</h1>'))
+  assert.ok(!com.includes('Imagens do anúncio'))
+  const tirarCabeca = h => h.replace(/<title>[^<]*<\/title>/, '').replace(/<h1>[^<]*<\/h1>/, '')
+  assert.equal(tirarCabeca(com), tirarCabeca(sem))
+  assert.ok(sem.includes('<h1>Imagens do anúncio kit-5</h1>'), 'canario: sem titulo segue o padrao')
+})
+
 test('arquivo que falta vira aviso no cartao e na lista', () => {
   const r = montarPrancha(dados, { existe: (p) => !p.endsWith('02-sabores.jpg') })
   assert.deepEqual(r.faltando, ['anuncios/kit-5/imagens/02-sabores.jpg'])

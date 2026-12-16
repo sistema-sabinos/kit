@@ -173,6 +173,68 @@ export function nomeDoResultado(objetivo, n = 1) {
   return n === 1 ? par[0] : par[1];
 }
 
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+const dois = (x) => String(x).padStart(2, '0');
+
+/**
+ * O dia AAAA-MM-DD menos n dias, contado no calendário. O Date.UTC só faz a
+ * conta de virar mês e ano: a data entra e sai como texto, sem fuso no meio.
+ */
+export function diaMenos(dia, n) {
+  const [a, m, d] = String(dia).split('-').map(Number);
+  const t = new Date(Date.UTC(a, m - 1, d - n));
+  return `${t.getUTCFullYear()}-${dois(t.getUTCMonth() + 1)}-${dois(t.getUTCDate())}`;
+}
+
+/**
+ * O portão do rastreio. "Gastou sem resultado" só é corte honesto quando o
+ * pixel está contando: com o pixel parado, todo anúncio aparece zerado, e a
+ * régua mandaria pausar a conta inteira por um defeito de rastreio.
+ *
+ * Vale só no extrato do conector, e só onde o resultado passa pelo pixel:
+ * compra sempre, lead quando o extrato traz o rastreio (formulário no site),
+ * conversa nunca (a conversa no WhatsApp e no Messenger a própria Meta conta).
+ * Leitura do pixel de antes de hoje conta como não conferida.
+ *
+ * Os dias completos são o dia antes de `lido_em` e os anteriores. A janela de
+ * 2 dias e a conta de 1 evento são escolha da rodada 5.102, sem medida.
+ * Devolve null quando o portão não se aplica ou o pixel está são.
+ */
+export function portaoDoRastreio(entrada, objetivo) {
+  if (entrada.fonte !== 'conector' || objetivo === 'conversa') return null;
+  const r = entrada.rastreio;
+  const hoje = entrada.hoje ?? entrada.ate;
+  const naoConferido = (porque) => ({ estado: 'nao_conferido', sufixo: 'e o rastreio não foi conferido hoje',
+    alerta: `rastreio não conferido: ${porque} Corte sem o pixel conferido pode estar julgando um pixel quebrado, então nenhum corte é proposto nesta rodada. Leia hoje o volume de eventos do pixel (ads_get_dataset_stats) e rode de novo.` });
+  if (r == null) return objetivo === 'compra' ? naoConferido('o extrato veio do conector sem a leitura do pixel.') : null;
+  const legivel = typeof r === 'object' && DIA.test(String(r.lido_em)) && Boolean(r.evento_resultado);
+  if (!legivel) return naoConferido('a leitura do pixel veio sem lido_em em AAAA-MM-DD ou sem evento_resultado.');
+  // A leitura é de hoje, nem antes nem depois: data de amanhã deslocaria a janela dos 9 dias.
+  if (!hoje || r.lido_em !== hoje) return naoConferido(`a leitura do pixel é de ${r.lido_em}, e hoje é ${hoje ?? 'sem data no extrato'}. Leitura de outro dia não libera corte.`);
+  // Sem o volume de cada evento a régua não enxerga o pixel: o rastreio vai só
+  // com lido_em e evento_resultado, e o corte espera.
+  if (r.eventos == null || typeof r.eventos !== 'object') return naoConferido('a leitura do pixel veio sem o volume de cada evento por dia (o campo eventos).');
+
+  const recentes = [diaMenos(r.lido_em, 2), diaMenos(r.lido_em, 1)];
+  const antes = Array.from({ length: 7 }, (_, i) => diaMenos(r.lido_em, 3 + i));
+  const soma = (nome, dias) => dias.reduce((s, d) => s + (Number(r.eventos[nome]?.[d]) || 0), 0);
+  const chegouAlgum = Object.keys(r.eventos).some((nome) => soma(nome, recentes) > 0);
+  if (!chegouAlgum) return { estado: 'parado', sufixo: 'e o pixel parou de mandar evento',
+    alerta: `o pixel parou de mandar evento: nenhum evento chegou em ${recentes[0]} e ${recentes[1]}. Todo anúncio aparece zerado com o pixel parado, então nenhum corte é proposto. Confira o pixel no Gerenciador de Eventos da Meta antes de cortar.` };
+  // O evento do resultado precisa de número escrito em cada um dos 9 dias (0
+  // vale): dia que não veio na leitura contaria como zero e esconderia o evento
+  // que sumiu.
+  const ev = String(r.evento_resultado);
+  const faltam = [...antes].reverse().concat(recentes).filter((d) => !Number.isFinite(r.eventos[ev]?.[d]));
+  if (faltam.length > 0) return naoConferido(`a leitura do pixel veio sem o número de ${ev} em ${faltam.join(', ')}. Dia sem evento entra com 0 escrito.`);
+  // Chegou evento nos 2 dias, então se o do resultado está zerado neles, o
+  // resto do pixel segue mandando.
+  const antesDoZero = soma(ev, antes);
+  if (soma(ev, recentes) === 0 && antesDoZero >= 1) return { estado: 'sem_resultado', sufixo: `e o evento de ${ev} parou de chegar`,
+    alerta: `o evento de ${ev} parou de chegar e o resto do pixel segue: confira o pixel antes de cortar. Em ${recentes[0]} e ${recentes[1]} chegaram outros eventos e nenhum de ${ev}, que teve ${antesDoZero} nos 7 dias antes. Pode ser semana sem venda de verdade; por isso a régua segura o corte e deixa a conferência com você.` };
+  return null;
+}
+
 /**
  * O quadro: classifica o extrato inteiro e devolve o que a skill vai ler em voz
  * alta. Nenhuma ação é aplicada aqui, e este arquivo não sabe escrever em conta
@@ -207,6 +269,16 @@ export function quadroDe(entrada, regua) {
     alertas.push(`os resultados param em ${entrada.resultado_ate} e hoje é ${hoje}. Os zeros abaixo podem ser dado parado, e nenhum corte é proposto nesta rodada.`);
   }
 
+  // Com `fonte` preenchida, resultado ausente é leitura que faltou, e zero só
+  // vale escrito. Extrato sem `fonte` segue lendo ausente como zero, como antes.
+  const semLeitura = (a) => Boolean(entrada.fonte) && a.ativo !== false && a.resultados == null;
+  const naoLidos = (entrada.anuncios ?? []).filter(semLeitura).length;
+  if (naoLidos > 0) {
+    alertas.push(`resultado não lido: ${naoLidos} anúncio(s) ativo(s) vieram sem o campo resultados. Campo ausente quer dizer que a leitura faltou, então nenhum deles recebe corte nesta rodada. Pra julgar, traga o número de resultados de cada anúncio, pela ferramenta do conector ou pelo export.`);
+  }
+  const portao = portaoDoRastreio(entrada, objetivo);
+  if (portao) alertas.push(portao.alerta);
+
   // Sem `orcamento_dia_campanha` a fatia vira zero, e o guarda `fatia > 0`
   // desliga o único corte por retorno que existe. A regra pode desligar; o que
   // não pode é desligar calada, porque o texto sai tranquilizador em cima de um
@@ -233,23 +305,34 @@ export function quadroDe(entrada, regua) {
       nome_resultado: nomeDoResultado(objetivo, 1),
     });
 
-    // Duas razões pra rebaixar um CRITICO, e as duas são honestidade e não
-    // covardia: anúncio já pausado não se pausa de novo, e dado parado julgaria
-    // o atraso do arquivo em vez do anúncio.
+    // Quatro razões pra rebaixar um CRITICO, todas de honestidade: anúncio já
+    // pausado não se pausa de novo, resultado que faltou na leitura fica fora
+    // da conta, dado parado julgaria o atraso do arquivo em vez do anúncio, e
+    // pixel parado julgaria o rastreio em vez do anúncio.
     let { faixa, acao, motivo, protegido_por } = v;
     if (faixa === 'CRITICO' && a.ativo === false) {
       faixa = 'RONDA'; acao = 'nada a fazer'; protegido_por = 'ja_pausado';
       motivo = `${v.motivo}, e este anúncio já está pausado`;
+    } else if (faixa === 'CRITICO' && semLeitura(a)) {
+      faixa = 'RONDA'; acao = 'deixar rodar, vigiado'; protegido_por = 'sem_leitura';
+      motivo = `gastou ${brl(gastoA)} e o resultado não foi lido (o extrato veio sem o campo resultados): nenhum corte proposto`;
     } else if (faixa === 'CRITICO' && parado) {
       faixa = 'RONDA'; acao = 'deixar rodar, vigiado'; protegido_por = 'dado_parado';
       motivo = `${v.motivo}, e o dado está parado: nenhum corte proposto`;
+    } else if (faixa === 'CRITICO' && portao) {
+      faixa = 'RONDA'; acao = 'deixar rodar, vigiado'; protegido_por = 'rastreio';
+      motivo = `${v.motivo}, ${portao.sufixo}: nenhum corte proposto`;
     }
 
-    return {
+    const linha = {
       id: a.id, nome: a.nome ?? a.id, faixa, acao, motivo, protegido_por,
       gasto: Number(a.gasto || 0), resultados: Number(a.resultados || 0),
       roas: Number(a.gasto || 0) > 0 ? receita / Number(a.gasto) : null,
     };
+    // O dinheiro queimado: o gasto que o ponto de empate não cobre. Quem não
+    // trouxe resultado nenhum queima o gasto inteiro.
+    if (faixa === 'CRITICO') linha.queimado = Math.max(0, Math.round(gastoA - receita / empate.piso));
+    return linha;
   });
 
   if (cegos > 0) {
@@ -266,12 +349,18 @@ export function quadroDe(entrada, regua) {
     for (const x of quadro.filter((q) => q.faixa === 'CRITICO')) {
       x.faixa = 'RONDA'; x.acao = 'conferir o ticket'; x.protegido_por = 'teto';
       x.motivo = `${x.motivo}, e o teto de cortes bateu: nenhum corte proposto`;
+      delete x.queimado;
     }
   }
+
+  // A fila do corte: o quadro segue na ordem do extrato, e a fila põe na
+  // frente quem mais queima dinheiro. Empate de valor fica na ordem do extrato.
+  const fila_critica = quadro.filter((x) => x.faixa === 'CRITICO')
+    .sort((x, y) => y.queimado - x.queimado).map((x) => x.id);
 
   return {
     quadro, empate,
     frescor: { resultado_ate: entrada.resultado_ate ?? null, gasto_lido_em: entrada.gasto_lido_em ?? null, parado },
-    alertas, teto_batido, cego_por_orcamento: cegos > 0,
+    alertas, teto_batido, cego_por_orcamento: cegos > 0, fila_critica,
   };
 }

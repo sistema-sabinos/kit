@@ -222,8 +222,8 @@ gh release create v1.0.0
 
 ### Meta Ads (Marketing API)
 **O que faz:** Gerencia campanhas no Facebook/Instagram Ads: criar, editar, pausar, duplicar, ler insights, configurar publicos
-**Precisa de conta:** Sim, conta de anuncios Meta + token de longa duracao
-**Recomendacao:** Plugin de ads do marketplace oficial (`/plugins`) ou conector MCP de Meta Ads (ex: NotFair), com a skill `/trafego` por cima pra regua e auditoria. Alteracao em campanha real so com aprovacao explicita (gate humano)
+**Precisa de conta:** Sim, conta de anuncios Meta (pelo conector oficial, so o login do Facebook; pela API direta, token de longa duracao)
+**Recomendacao:** Conector oficial de anuncios da Meta (`https://mcp.facebook.com/ads`, adicionado como conector personalizado no claude.ai; o passo esta no `/conectar`, item 5), com a skill `/trafego` por cima pra regua e auditoria. Depois dele, plugin de ads do marketplace oficial (`/plugins`) ou conector MCP de Meta Ads (ex: NotFair). Alteracao em campanha real so com aprovacao explicita (gate humano)
 **Quando usar:** Skills de gestao de midia paga Meta, relatorios de performance, criacao de campanhas, ajuste de orcamento
 
 ### Google Ads API

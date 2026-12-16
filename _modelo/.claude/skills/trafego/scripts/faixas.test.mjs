@@ -2,7 +2,7 @@
 // Rodar: node --test _modelo/.claude/skills/trafego/scripts/faixas.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { faixaDoAnuncio, METODO, empateDe, PERFIS, ticketDeContato, receitaDoAnuncio, nomeDoResultado, quadroDe } from './faixas.mjs';
+import { faixaDoAnuncio, METODO, empateDe, PERFIS, ticketDeContato, receitaDoAnuncio, nomeDoResultado, quadroDe, diaMenos } from './faixas.mjs';
 
 const ctxBase = {
   ticket: 40,
@@ -352,4 +352,227 @@ test('anúncio já pausado aparece no quadro e nunca recebe proposta de pausa', 
   assert.equal(r.quadro[0].faixa, 'RONDA');
   assert.equal(r.quadro[0].protegido_por, 'ja_pausado');
   assert.equal(r.teto_batido, false);
+});
+
+// 5.102 (bloco C, D21 a D24): o extrato do conector oficial da Meta, o portão do
+// rastreio e a fila do dinheiro queimado. Cada teste usa um estado só do pixel,
+// pra cada mutante da rodada cair num teste só.
+const HOJE = '2026-12-15';
+function extratoConector(anuncios, extras = {}) {
+  return { conta: '1', fonte: 'conector', de: HOJE, ate: HOJE, hoje: HOJE, resultado_ate: HOJE,
+    gasto_lido_em: HOJE, anuncios, ...extras };
+}
+// Os 9 dias antes de `lido_em`, do mais velho ao mais novo: os 7 de antes e os 2 últimos completos.
+function serie(lido_em, contagens) {
+  assert.equal(contagens.length, 9);
+  const s = {};
+  contagens.forEach((n, i) => { s[diaMenos(lido_em, 9 - i)] = n; });
+  return s;
+}
+function rastreio(eventos, lido_em = HOJE) {
+  const por = {};
+  for (const [nome, contagens] of Object.entries(eventos)) por[nome] = serie(lido_em, contagens);
+  return { lido_em, evento_resultado: 'Purchase', eventos: por };
+}
+const SAO = { PageView: [40, 40, 40, 40, 40, 40, 40, 40, 40], Purchase: [1, 0, 2, 1, 0, 1, 1, 1, 1] };
+const SEM_RESULTADO = { PageView: [40, 40, 40, 40, 40, 40, 40, 40, 40], Purchase: [1, 0, 1, 0, 0, 1, 0, 0, 0] };
+// 70 gastos sem venda num ticket de 40: CRITICO pela primeira regra.
+const QUEIMANDO = { id: 'q', nome: 'queimando', gasto: 70, resultados: 0, ativo: true };
+const criticos = (r) => r.quadro.filter((x) => x.faixa === 'CRITICO').length;
+
+test('diaMenos conta no calendário, virando mês e ano', () => {
+  assert.equal(diaMenos('2026-12-15', 1), '2026-12-14');
+  assert.equal(diaMenos('2026-03-01', 1), '2026-02-28');
+  assert.equal(diaMenos('2027-01-02', 9), '2026-12-24');
+});
+
+test('portão do rastreio: pixel são no conector deixa o corte seguir', () => {
+  const r = quadroDe(extratoConector([QUEIMANDO], { rastreio: rastreio(SAO) }), reguaCompra);
+  assert.equal(r.quadro.length, 1);
+  assert.equal(r.quadro[0].faixa, 'CRITICO');
+  assert.doesNotMatch(r.alertas.join(' '), /pixel|rastreio/);
+});
+
+test('portão do rastreio: pixel parado rebaixa todo CRITICO e avisa', () => {
+  const parado = rastreio({ PageView: [40, 40, 40, 40, 40, 40, 40, 0, 0], Purchase: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  const r = quadroDe(extratoConector([QUEIMANDO], { rastreio: parado }), reguaCompra);
+  assert.equal(r.quadro[0].faixa, 'RONDA');
+  assert.equal(r.quadro[0].protegido_por, 'rastreio');
+  assert.match(r.quadro[0].motivo, /pixel parou/);
+  assert.match(r.alertas.join(' '), /o pixel parou de mandar evento/);
+  // O dia de `lido_em` ainda corre e fica fora: evento só nele é pixel parado nos 2 dias completos.
+  const soHoje = rastreio({ PageView: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  soHoje.eventos.PageView[HOJE] = 500;
+  const h = quadroDe(extratoConector([QUEIMANDO], { rastreio: soHoje }), reguaCompra);
+  assert.equal(h.quadro[0].protegido_por, 'rastreio');
+  assert.match(h.alertas.join(' '), /o pixel parou de mandar evento/);
+});
+
+test('portão do rastreio: evento de compra sumido com o resto do pixel chegando rebaixa e diz o nome', () => {
+  const r = quadroDe(extratoConector([QUEIMANDO], { rastreio: rastreio(SEM_RESULTADO) }), reguaCompra);
+  assert.equal(r.quadro[0].faixa, 'RONDA');
+  assert.equal(r.quadro[0].protegido_por, 'rastreio');
+  assert.match(r.alertas.join(' '), /o evento de Purchase parou de chegar e o resto do pixel segue: confira o pixel antes de cortar/);
+  assert.match(r.alertas.join(' '), /teve 3 nos 7 dias antes/);
+  // Zerado também nos 7 dias antes é anúncio que não vende: o corte segue.
+  const nunca = rastreio({ PageView: SAO.PageView, Purchase: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  assert.equal(quadroDe(extratoConector([QUEIMANDO], { rastreio: nunca }), reguaCompra).quadro[0].faixa, 'CRITICO');
+});
+
+test('portão do rastreio: conector sem rastreio em compra não corta', () => {
+  const r = quadroDe(extratoConector([QUEIMANDO]), reguaCompra);
+  assert.equal(r.quadro[0].faixa, 'RONDA');
+  assert.equal(r.quadro[0].protegido_por, 'rastreio');
+  assert.match(r.alertas.join(' '), /rastreio não conferido/);
+});
+
+test('portão do rastreio: rastreio velho conta como não conferido, em compra e em lead', () => {
+  const velho = rastreio(SAO, '2026-12-14');
+  for (const regua of [reguaCompra, { ...reguaCompra, objetivo: 'lead' }]) {
+    const r = quadroDe(extratoConector([QUEIMANDO], { rastreio: velho }), regua);
+    assert.equal(r.quadro[0].faixa, 'RONDA', regua.objetivo);
+    assert.equal(r.quadro[0].protegido_por, 'rastreio', regua.objetivo);
+    assert.match(r.alertas.join(' '), /rastreio não conferido: a leitura do pixel é de 2026-12-14/, regua.objetivo);
+  }
+});
+
+test('portão do rastreio: rastreio com data depois de hoje conta como não conferido', () => {
+  // revisão final da 5.102: a leitura tem de ser de hoje, e a data de amanhã deslocava a janela e passava calada
+  const canario = quadroDe(extratoConector([QUEIMANDO], { rastreio: rastreio(SAO) }), reguaCompra);
+  assert.equal(canario.quadro[0].faixa, 'CRITICO', 'canario: o mesmo pixel são, lido hoje, deixa o corte seguir');
+  const r = quadroDe(extratoConector([QUEIMANDO], { rastreio: rastreio(SAO, diaMenos(HOJE, -1)) }), reguaCompra);
+  assert.equal(r.quadro[0].faixa, 'RONDA');
+  assert.equal(r.quadro[0].protegido_por, 'rastreio');
+  assert.match(r.alertas.join(' '), new RegExp(`rastreio não conferido: a leitura do pixel é de ${diaMenos(HOJE, -1)}`));
+});
+
+test('portão do rastreio: lead sem rastreio segue como antes, e lead com rastreio passa pelo portão', () => {
+  const lead = { ...reguaCompra, objetivo: 'lead' };
+  const sem = quadroDe(extratoConector([QUEIMANDO]), lead);
+  assert.equal(sem.quadro[0].faixa, 'CRITICO');
+  assert.doesNotMatch(sem.alertas.join(' '), /rastreio|pixel/);
+  const com = quadroDe(extratoConector([QUEIMANDO], { rastreio: rastreio(SEM_RESULTADO) }), lead);
+  assert.equal(com.quadro[0].protegido_por, 'rastreio');
+});
+
+// Codex comum do bloco C, achado 1: lead de formulário no site sem a leitura por evento
+// leva o rastreio só com lido_em e evento_resultado, e o corte espera.
+test('portão do rastreio: rastreio sem eventos segura o corte, em lead de formulário e em compra', () => {
+  for (const [regua, ev] of [[{ ...reguaCompra, objetivo: 'lead' }, 'Lead'], [reguaCompra, 'Purchase']]) {
+    const r = quadroDe(extratoConector([QUEIMANDO], { rastreio: { lido_em: HOJE, evento_resultado: ev } }), regua);
+    assert.equal(r.quadro.length, 1);
+    assert.equal(r.quadro[0].faixa, 'RONDA', regua.objetivo);
+    assert.equal(r.quadro[0].protegido_por, 'rastreio', regua.objetivo);
+    assert.match(r.alertas.join(' '), /rastreio não conferido: a leitura do pixel veio sem o volume de cada evento por dia/, regua.objetivo);
+  }
+});
+
+// Codex comum do bloco C, achado 2 (a reprodução dele): dia que não veio na leitura
+// contava como zero e liberava o corte que o dado completo seguraria.
+test('portão do rastreio: dia sem número do evento do resultado conta como não conferido', () => {
+  const dia = '2026-12-16';
+  const datas = { hoje: dia, ate: dia, de: dia, resultado_ate: dia, gasto_lido_em: dia };
+  const furado = { lido_em: dia, evento_resultado: 'Purchase', eventos: {
+    PageView: { '2026-12-14': 40, '2026-12-15': 40 }, Purchase: { '2026-12-14': 0, '2026-12-15': 0 } } };
+  const r = quadroDe(extratoConector([QUEIMANDO], { ...datas, rastreio: furado }), reguaCompra);
+  assert.equal(r.quadro[0].faixa, 'RONDA');
+  assert.equal(r.quadro[0].protegido_por, 'rastreio');
+  const alerta = r.alertas.join(' ');
+  assert.match(alerta, /rastreio não conferido: a leitura do pixel veio sem o número de Purchase em 2026-12-07, /);
+  assert.match(alerta, /2026-12-13\. Dia sem evento entra com 0 escrito/);
+  // canário: com os 9 dias escritos (zero vale) e nenhuma compra na janela, o corte segue
+  const inteiro = { ...furado, eventos: { ...furado.eventos, Purchase: serie(dia, [0, 0, 0, 0, 0, 0, 0, 0, 0]) } };
+  const c = quadroDe(extratoConector([QUEIMANDO], { ...datas, rastreio: inteiro }), reguaCompra);
+  assert.equal(c.quadro[0].faixa, 'CRITICO');
+  assert.doesNotMatch(c.alertas.join(' '), /rastreio|pixel/);
+});
+
+test('portão do rastreio: conversa fica fora, porque a Meta conta a conversa sem pixel', () => {
+  const parado = rastreio({ PageView: [40, 40, 40, 40, 40, 40, 40, 0, 0], Purchase: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  for (const extras of [{}, { rastreio: parado }]) {
+    const r = quadroDe(extratoConector([QUEIMANDO], extras), reguaLocal);
+    assert.equal(r.quadro[0].faixa, 'CRITICO');
+    assert.doesNotMatch(r.alertas.join(' '), /rastreio|pixel/);
+  }
+});
+
+test('portão do rastreio: export e print ficam fora, só o conector passa pelo portão', () => {
+  const parado = rastreio({ PageView: [40, 40, 40, 40, 40, 40, 40, 0, 0], Purchase: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  for (const fonte of ['export', 'print']) {
+    const r = quadroDe(extratoConector([QUEIMANDO], { fonte, rastreio: parado }), reguaCompra);
+    assert.equal(r.quadro[0].faixa, 'CRITICO', fonte);
+    assert.doesNotMatch(r.alertas.join(' '), /rastreio|pixel/, fonte);
+  }
+});
+
+test('o teto de cortes conta depois do rebaixamento do rastreio', () => {
+  const onze = Array.from({ length: 11 }, (_, i) => ({ ...QUEIMANDO, id: `q${i}` }));
+  // canário: sem o portão os onze batem o teto
+  assert.equal(quadroDe(extratoConector(onze, { rastreio: rastreio(SAO) }), reguaCompra).teto_batido, true);
+  const r = quadroDe(extratoConector(onze, { rastreio: rastreio(SEM_RESULTADO) }), reguaCompra);
+  assert.equal(r.teto_batido, false);
+  assert.equal(r.quadro.filter((x) => x.protegido_por === 'rastreio').length, 11);
+  assert.doesNotMatch(r.alertas.join(' '), /teto/);
+});
+
+test('resultado ausente com fonte nunca vira CRITICO: fica sem leitura, com aviso', () => {
+  for (const fonte of ['conector', 'print']) {
+    const r = quadroDe(extratoConector([
+      { id: 'a', nome: 'sem-o-campo', gasto: 70, ativo: true },
+      { id: 'b', nome: 'zero-escrito', gasto: 70, resultados: 0, ativo: true },
+      { id: 'c', nome: 'pausado', gasto: 70, ativo: false },
+    ], { fonte }), reguaLocal);
+    assert.equal(r.quadro.length, 3);
+    assert.equal(r.quadro[0].faixa, 'RONDA', fonte);
+    assert.equal(r.quadro[0].protegido_por, 'sem_leitura', fonte);
+    assert.match(r.quadro[0].motivo, /resultado não foi lido/);
+    // zero escrito é zero, e o pausado segue com a proteção dele
+    assert.equal(r.quadro[1].faixa, 'CRITICO', fonte);
+    assert.equal(r.quadro[2].protegido_por, 'ja_pausado', fonte);
+    assert.match(r.alertas.join(' '), /resultado não lido: 1 anúncio/);
+  }
+});
+
+test('extrato sem fonte segue igual: ausente é zero e o rastreio não pesa', () => {
+  const parado = rastreio({ PageView: [40, 40, 40, 40, 40, 40, 40, 0, 0], Purchase: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  const anuncios = [{ id: 'a', nome: 'sem-o-campo', gasto: 70, ativo: true }];
+  const antes = quadroDe(extrato(anuncios), reguaCompra);
+  const comRastreio = quadroDe(extrato(anuncios, { rastreio: parado }), reguaCompra);
+  assert.equal(antes.quadro[0].faixa, 'CRITICO');
+  assert.deepEqual(antes.alertas, []);
+  assert.deepEqual(comRastreio, antes);
+});
+
+test('dinheiro queimado: o gasto que o empate não cobre, em reais inteiros', () => {
+  const r = quadroDe(extrato([
+    { id: 'zero', gasto: 70.4, resultados: 0, ativo: true },
+    { id: 'retorno', gasto: 100, resultados: 5, receita: 50, campanha: 'c1', orcamento_dia_campanha: 120, ativo: true },
+    { id: 'novinho', gasto: 10, resultados: 0, ativo: true },
+  ]), { ...reguaCompra, margem_minima: 2 });
+  assert.equal(r.empate.piso, 2);
+  assert.equal(r.quadro[0].faixa, 'CRITICO');
+  assert.equal(r.quadro[0].queimado, 70);
+  assert.equal(r.quadro[1].faixa, 'CRITICO');
+  assert.equal(r.quadro[1].queimado, 75);
+  assert.equal('queimado' in r.quadro[2], false);
+});
+
+test('fila do CRITICO pelo dinheiro queimado, com o quadro na ordem do extrato', () => {
+  const r = quadroDe(extrato([
+    { id: 'a', gasto: 300, resultados: 5, receita: 240, campanha: 'c1', orcamento_dia_campanha: 400, ativo: true },
+    { id: 'b', gasto: 100, resultados: 0, ativo: true },
+    { id: 'c', gasto: 200, resultados: 0, ativo: true },
+    { id: 'd', gasto: 10, resultados: 0, ativo: true },
+  ]), reguaCompra);
+  assert.deepEqual(r.quadro.map((x) => x.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(r.quadro.map((x) => x.queimado), [60, 100, 200, undefined]);
+  assert.deepEqual(r.fila_critica, ['c', 'b', 'a']);
+});
+
+test('teto batido não deixa fila nem valor queimado', () => {
+  const onze = Array.from({ length: 11 }, (_, i) => ({ id: `a${i}`, gasto: 70, resultados: 0 }));
+  const r = quadroDe(extrato(onze), reguaLocal);
+  assert.equal(r.teto_batido, true);
+  assert.deepEqual(r.fila_critica, []);
+  assert.equal(r.quadro.filter((x) => 'queimado' in x).length, 0);
 });

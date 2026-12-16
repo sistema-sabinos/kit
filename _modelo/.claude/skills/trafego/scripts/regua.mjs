@@ -67,6 +67,8 @@ export function conferirConta(entrada, regua) {
 }
 
 const brl = (n) => `R$ ${Number(n || 0).toFixed(2).replace('.', ',')}`;
+// Reais inteiros, com ponto no milhar: o dinheiro queimado já sai arredondado.
+const reais = (n) => `R$ ${String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 const ORDEM = ['CRITICO', 'AVISO', 'PASSE', 'RONDA'];
 
 /** O quadro em texto, pronto pra skill ler em voz alta. */
@@ -80,11 +82,19 @@ export function textoDoQuadro(resultado, regua) {
   linhas.push(`Ticket ${brl(regua.ticket)} · corta abaixo de ${resultado.empate.piso.toFixed(2)} · aprova acima de ${resultado.empate.aprova.toFixed(2)}${resultado.empate.origem === 'meta' ? ' (estimado: o resultado vem da própria plataforma)' : ''}`);
   linhas.push('');
 
+  // O CRITICO sai na ordem da fila (quem mais queima dinheiro primeiro), com o
+  // valor na frente do motivo; as outras faixas, na ordem do extrato.
+  const naFila = new Map((resultado.fila_critica ?? []).map((id, i) => [id, i]));
   for (const faixa of ORDEM) {
     const nesta = resultado.quadro.filter((x) => x.faixa === faixa);
     if (!nesta.length) continue;
     linhas.push(`${faixa} (${nesta.length})`);
-    for (const x of nesta) linhas.push(`  ${x.nome}: ${x.motivo}`);
+    if (faixa === 'CRITICO') {
+      nesta.sort((x, y) => (naFila.get(x.id) ?? 0) - (naFila.get(y.id) ?? 0));
+      for (const x of nesta) linhas.push(`  ${x.nome}: ${reais(x.queimado)} sem retorno. ${x.motivo}`);
+    } else {
+      for (const x of nesta) linhas.push(`  ${x.nome}: ${x.motivo}`);
+    }
     linhas.push('');
   }
 

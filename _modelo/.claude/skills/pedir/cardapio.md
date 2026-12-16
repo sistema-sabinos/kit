@@ -1,6 +1,6 @@
 # Cardápio de pedidos
 
-Nove pares de pedido vago e pedido bom, no jeito de quem vende em marketplace ou direto pro cliente. O pedido
+Onze pares de pedido vago e pedido bom, no jeito de quem vende em marketplace ou direto pro cliente. O pedido
 bom diz o que você quer, pra quê, e como sabe que ficou bom. O produto do exemplo é a
 garrafa térmica 1L; na conversa, ele vira o produto do seu projeto. A skill do lado só
 vale se a pasta dela existir no projeto; sem ela, o pedido bom funciona na conversa.
@@ -58,3 +58,15 @@ vale se a pasta dela existir no projeto; sem ela, o pedido bom funciona na conve
 - Vago: "confere se a proposta não tem preço errado"
 - Bom: "confere a proposta da garrafa 1L pro cliente contra o que ele pediu no WhatsApp e a minha tabela de preço: todo preço, prazo e desconto tem que bater"
 - Skill: `/humanizar` (conferência contra a fonte; a `/proposta-comercial` roda ela antes de entregar)
+
+## 10. Criativo de anúncio
+
+- Vago: "faz um criativo pro Instagram"
+- Bom: "faz os criativos do anúncio da garrafa térmica 1L pro Instagram e pro Facebook, no feed e no Stories, com a foto real que está em fotos/garrafa e o preço em destaque"
+- Skill: `/criativo-anuncio`
+
+## 11. Cortes de vídeo
+
+- Vago: "corta minha live"
+- Bom: "corta a live de ontem em vídeos curtos em pé, de até 1 minuto, com legenda, nos trechos em que mostro a garrafa 1L por dentro"
+- Skill: `/cortar-video` (pacote de vídeo)
