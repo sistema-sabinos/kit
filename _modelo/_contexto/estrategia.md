@@ -24,4 +24,4 @@
 
 ## Contexto com prazo
 
-[o que pesa por um tempo e depois some: campanha de data, mudança de regra de plataforma, temporada. Cada linha com a data em que deixa de valer]
+[o que pesa por um tempo e depois some: campanha de data, mudança de regra de plataforma, temporada. Uma linha por item, neste formato, com a data em que deixa de valer: `- até AAAA-MM-DD: <o que vale até lá>`. A /faxina avisa o que venceu ou vence em 7 dias]

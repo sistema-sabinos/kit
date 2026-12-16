@@ -18,7 +18,9 @@ acento (o whisper.cpp 1.5.5 no Windows pode receber o argumento fora de UTF-8; o
 depois). Lista que nao existe ou sem nome segue sem prompt, com aviso.
 
 Uso: blocos.py BRUTO.mp4 SAIDA.md [--modelo medium] [--nomes marca/nomes.md] [--limiar-db 12] [--gap 0.45] [--min 0.5] [--max-frase 7] [--whisper-bin main]
-Sai uma tabela markdown (n, inicio, fim, duracao, texto do whisper) pra virar o cortes.md.
+Sai uma tabela markdown (n, inicio, fim, duracao, texto do whisper e marca) pra virar o cortes.md. A marca e a
+palavra combinada: "corta, corta" dito logo depois de errar, no mesmo bloco ou no fim de um e no comeco do seguinte
+com ate 2 s entre eles (marcar_corta).
 """
 import argparse, os, shutil, subprocess, sys, tempfile
 
@@ -51,8 +53,9 @@ def run(cmd):
     if r.returncode != 0: sys.exit(f"falhou: {' '.join(cmd)}\n{r.stderr[-2000:]}")
     return r.stdout
 
-def achar_trechos(db, passo=0.05, limiar_db=12.0, gap=0.45, minimo=0.5, max_frase=7.0, pausa_curta=0.15):
-    """db: volume por janela. Devolve (piso, [(ini, fim)]) em segundos."""
+def achar_trechos(db, passo=0.05, limiar_db=12.0, gap=0.45, minimo=0.5, max_frase=7.0, pausa_curta=0.15, curtos=None):
+    """db: volume por janela. Devolve (piso, [(ini, fim)]) em segundos. Com a lista curtos, poe nela os trechos
+    menores que o minimo, que ficam fora da devolucao (5.103: o "corta" dito sozinho e curto)."""
     def juntar(ativo, de, ate, folga):
         out, ini, ult = [], None, None
         for i in range(de, ate):
@@ -110,7 +113,52 @@ def achar_trechos(db, passo=0.05, limiar_db=12.0, gap=0.45, minimo=0.5, max_fras
             _, k, j = max(pausas, key=lambda p: (p[0], -abs(p[1] + p[2] - a - b)))
             fila += [(j * passo, f), (i, k * passo)]
         trechos += sorted(prontos)
+    if curtos is not None: curtos += [(i, f) for i, f in trechos if f - i < minimo]
     return piso, [(i, f) for i, f in trechos if f - i >= minimo]
+
+def candidatos_corta(trechos, curtos, folga=2.0):
+    """5.103 (comum do bloco B): o "corta" dito sozinho entre duas pausas dura menos que o minimo e sumia no filtro
+    antes da transcricao. O curto que comeca ate folga segundos depois do fim de um trecho vai pro whisper so pra
+    procurar a palavra combinada; sem "corta" no texto, ele sai. Revisao final (Codex e Antigravity): o curto vale
+    a ate folga segundos de um trecho ou de outro candidato, antes ou depois dele, porque os dois "corta" podem ser
+    curtos em corrente e o "corta" pode vir colado no comeco da repeticao, longe do erro."""
+    ancoras, resto, out = [tuple(t) for t in trechos], sorted(tuple(c) for c in curtos), []
+    perto = lambda i, f: any(0 <= i - b <= folga + 1e-9 or 0 <= a - f <= folga + 1e-9 for a, b in ancoras)
+    mudou = True
+    while mudou:
+        mudou = False
+        for c in list(resto):
+            if perto(*c):
+                out.append(c); ancoras.append(c); resto.remove(c); mudou = True
+    return sorted(out)
+
+def ouviu_corta(t):
+    """O whisper ouviu a palavra "corta" no curto, com caixa e acento lidos como na marcar_corta ("cortar" nao conta;
+    revisao final do Antigravity na 5.103)."""
+    import re, unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))
+    return "corta" in re.findall(r"[a-z]+", t)
+
+def marcar_corta(blocos, folga=2.0):
+    """blocos: [(ini, fim, texto do whisper)]. Devolve a marca de cada bloco: "corta, corta" quando a pessoa disse a
+    palavra combinada duas vezes seguidas depois de errar, no mesmo bloco ou no fim de um e no comeco do seguinte com
+    ate folga segundos entre eles (a pausa entre os dois "corta" pode passar do gap e separar os blocos). "corta"
+    sozinho, ou os dois com mais de folga entre eles, nao marca (rodada 5.103)."""
+    import re, unicodedata
+    def palavras(t):
+        t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))
+        return re.findall(r"[a-z]+", t)
+    ps = [palavras(t) for _, _, t in blocos]
+    marcas = [[] for _ in blocos]
+    for k, p in enumerate(ps):
+        if any(p[j] == p[j + 1] == "corta" for j in range(len(p) - 1)): marcas[k].append("corta, corta")
+    # busca entre blocos vizinhos: o fim de um junto do comeco do seguinte
+    for k in range(len(blocos) - 1):
+        a, b = ps[k], ps[k + 1]
+        if a and b and a[-1] == "corta" and b[0] == "corta" and blocos[k + 1][0] - blocos[k][1] <= folga + 1e-9:
+            marcas[k].append(f"corta, corta (com o {k + 2})")
+            marcas[k + 1].append(f"corta, corta (com o {k + 1})")
+    return ["; ".join(m) for m in marcas]
 
 def main():
     p = argparse.ArgumentParser()
@@ -153,16 +201,30 @@ def main():
         n = len(x) // jan
         rms = np.sqrt(np.mean(x[: n * jan].reshape(n, jan) ** 2, axis=1) + 1e-12)
         db = 20 * np.log10(rms)
-        piso, trechos = achar_trechos(db, 0.05, a.limiar_db, a.gap, a.min, a.max_frase)
+        curtos = []
+        piso, trechos = achar_trechos(db, 0.05, a.limiar_db, a.gap, a.min, a.max_frase, curtos=curtos)
         print(f"piso {piso:.1f} dB, {len(trechos)} trechos", file=sys.stderr)
-        linhas = ["| n | inicio (s) | fim (s) | dur (s) | whisper |", "|---|---|---|---|---|"]
-        for k, (i, f) in enumerate(trechos, 1):
-            seg = os.path.join(tmp, f"seg{k}.wav")
+        def transcrever(i, f, nome):
+            seg = os.path.join(tmp, nome)
             run(["ffmpeg", "-y", "-v", "error", "-i", wav, "-ss", f"{max(0, i - 0.2):.2f}", "-to", f"{f + 0.15:.2f}", seg])
-            txt = run([prog, "-m", modelo, "-l", "pt", "-nt", "-np", *prompt, "-f", seg])
-            txt = " ".join(txt.split())
-            linhas.append(f"| {k} | {i:.2f} | {f:.2f} | {f - i:.2f} | {txt} |")
-            print(linhas[-1], file=sys.stderr)
+            return " ".join(run([prog, "-m", modelo, "-l", "pt", "-nt", "-np", *prompt, "-f", seg]).split())
+        textos = []
+        for k, (i, f) in enumerate(trechos, 1):
+            textos.append(transcrever(i, f, f"seg{k}.wav"))
+            print(f"| {k} | {i:.2f} | {f:.2f} | {f - i:.2f} | {textos[-1]} |", file=sys.stderr)
+        # 5.103 (comum do bloco B): o curto perto de um trecho entra na tabela so quando o whisper ouve "corta" nele
+        for k, (i, f) in enumerate(candidatos_corta(trechos, curtos), 1):
+            t = transcrever(i, f, f"curto{k}.wav")
+            if ouviu_corta(t):
+                trechos.append((i, f)); textos.append(t)
+                print(f"| curto | {i:.2f} | {f:.2f} | {f - i:.2f} | {t} |", file=sys.stderr)
+        ordem = sorted(range(len(trechos)), key=lambda j: trechos[j][0])
+        trechos, textos = [trechos[j] for j in ordem], [textos[j] for j in ordem]
+        # coluna marca: a palavra combinada "corta, corta" (a decupagem corta a tentativa errada e a palavra)
+        marcas = marcar_corta([(i, f, t) for (i, f), t in zip(trechos, textos)])
+        linhas = ["| n | inicio (s) | fim (s) | dur (s) | whisper | marca |", "|---|---|---|---|---|---|"]
+        for k, ((i, f), txt, m) in enumerate(zip(trechos, textos, marcas), 1):
+            linhas.append(f"| {k} | {i:.2f} | {f:.2f} | {f - i:.2f} | {txt} | {m} |")
         open(a.saida, "w", encoding="utf-8").write("\n".join(linhas) + "\n")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

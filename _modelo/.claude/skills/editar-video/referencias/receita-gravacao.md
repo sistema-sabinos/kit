@@ -33,6 +33,10 @@ O que vale para os dois jeitos vem primeiro. Depois vem o que muda em cada um.
   parar entre as frases, também funciona: o sistema acha as pausas curtas entre
   elas. Mas é com o silêncio que o corte sai mais limpo, e errou, repita a frase
   inteira.
+- **Errou? Diga "corta, corta".** Logo depois do erro, fale "corta, corta" (as
+  duas vezes, pra não confundir com uma fala normal) e repita a frase do começo.
+  O sistema acha a palavra e corta o erro junto com ela. O jeito de antes
+  (respirar, esperar 2 segundos e repetir) continua valendo.
 - **Comece já falando e termine antes de virar o rosto** para ler o roteiro.
   Cabeça virando ou olhar parado no começo e no fim das frases denuncia que é
   leitura.

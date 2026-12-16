@@ -3,9 +3,10 @@ name: aprender-curso
 description: >
   Estuda um curso (playlist, lista de links ou videos no computador) ou um PDF e vira
   mentor do negocio pelo metodo dele, citando aula e minuto. Use quando o usuario disser
-  "assiste esse curso", "estuda essa apostila",
+  "assiste esse curso", "estuda essa apostila", "estuda esses links",
   "quero que voce vire meu mentor nesse assunto", perguntar "o que o curso X diria" ou
-  pedir "cruza esses cursos". Catalogo de produto em PDF e com a /analisar-catalogo.
+  pedir "cruza esses cursos". Com so o tema ("quero aprender X", "acha um curso de X"),
+  busca os videos no YouTube antes. Catalogo de produto em PDF e com a /analisar-catalogo.
 ---
 
 # /aprender-curso, o curso vira mentor
@@ -33,6 +34,26 @@ do `curso.md` com o pedido e perguntar (formato de 4 partes da casa):
 > "Esse curso ja tem pasta de estudo, com <n> aulas, e do que voce mandou <lista> e novo. Acrescento
 > so as novas ou refaco do zero? Pergunto porque refazer substitui os resumos e o mentor de hoje.
 > Pode responder tipo: 'acrescenta as novas', 'refaz do zero', 'me mostra antes o que mudou'."
+
+### 0. So o tema: achar os videos (gratis)
+
+A pessoa deu so o assunto ("quero aprender trafego pago"), sem playlist, link, pasta nem PDF:
+buscar no YouTube, sem chave e sem custo. Escrever o tema em ingles e em portugues (a pesquisa e
+mundial, e o melhor material costuma estar em ingles) e rodar:
+```
+node .claude/skills/aprender-curso/scripts/buscar-tema.mjs --en "<tema em ingles>" --pt "<tema em portugues>"
+```
+O script busca 10 videos em cada lingua, tira o curto (menos de 3 min), o sem duracao (live) e o
+repetido, deixa ate 3 do mesmo canal e mostra ate 10, cada um com a lingua da busca, o titulo, o
+canal, a duracao e o link. Mostrar a lista e perguntar (formato de 4 partes da casa):
+> "Achei estes videos sobre <tema>: <lista>. Estudo quais? Pergunto porque cada video vira uma aula
+> do mentor, e video fraco puxa o metodo pra baixo. Pode responder tipo: 'todos', 'so os em
+> portugues', 'o 1, o 3 e o 5'."
+Com o sim, os links escolhidos seguem pela lista de links soltos do passo 1, na ordem da resposta,
+com `<nome>` tirado do tema, e o `listar-aulas.mjs --titulos` desse caminho roda com `--na-ordem`: a
+pessoa ja escolheu os videos e a ordem, entao numero no titulo nao reordena e o `AVISO` de sem numero
+no titulo nao volta a pergunta. Saiu `AVISO` de menos de 3 videos: pedir outro jeito de dizer o tema e
+buscar de novo. Se o script disser que falta o yt-dlp, instalar como o recado manda.
 
 ### 1. Ver o tamanho do curso (gratis)
 
@@ -114,7 +135,8 @@ da playlist vem com `&list=`: o `--no-playlist` pega so a aula. A playlist intei
 2. **Legenda do YouTube**, pedindo a trilha original primeiro (a trilha `pt` comum pode ser traducao
    automatica de outra lingua):
    `yt-dlp --no-playlist --skip-download --write-auto-subs --sub-langs "pt-orig" --sub-format vtt -o "inteligencia/cursos/<nome>/fontes/%(id)s.%(ext)s" "<link>"`.
-   Sem `pt-orig`, repetir com `--write-subs --sub-langs "pt"`. Depois limpar, que a legenda
+   Sem `pt-orig`, repetir com `--write-subs --sub-langs "pt"`. Video falado em ingles (o `[ingles]` da
+   busca do passo 0): o mesmo com `en-orig` e depois `en`, no lugar de `pt-orig` e `pt`. Depois limpar, que a legenda
    automatica repete cada frase tres vezes:
    `node .claude/skills/aprender-curso/scripts/limpar-legenda.mjs "inteligencia/cursos/<nome>/fontes/<id>.<lingua>.vtt"` (grava o
    `.txt` ao lado).

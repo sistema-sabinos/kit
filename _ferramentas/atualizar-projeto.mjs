@@ -810,7 +810,7 @@ function principal(argv) {
   if (!existsSync(join(projeto, '_contexto'))) throw recusa('fora-de-projeto', `nao parece projeto SabinOS (sem _contexto/): ${projeto}`)
   const kit = resolve(a.kit ?? join(dirname(fileURLToPath(import.meta.url)), '..'))
   const arqPlano = join(projeto, '.sabinos', 'plano.json')
-  // 5.54 (comum do Bloco C): os 30 dias do app entram no aplicar, depois do sim, e nunca no mae, que so
+  // 5.54 (comum do Bloco C): os dias do historico (30 ate a 5.78, 14 nas duas chaves desde a 5.103) entram no aplicar, depois do sim, e nunca no mae, que so
   // compara. O /atualizar-sabinos ja instalado roda o aplicar do motor da versao nova, entao a base que
   // ja existe pega o historico sem precisar de skill nova. Grava so no settings do usuario.
   const historicoDe = k => join(k, '_ferramentas', 'historico-app.mjs')
@@ -821,7 +821,7 @@ function principal(argv) {
     garantirGitignore(projeto)
     writeFileSync(arqPlano, JSON.stringify({ ...plano, kit }, null, 2) + '\n')
     console.log(resumo(plano))
-    if (existsSync(historicoDe(kit))) console.log('Historico do app: o aplicar grava 30 dias de conversas guardadas no settings do computador (~/.claude/settings.json), por cima de outro prazo, e o idioma portugues do Claude e do microfone do chat, so se nenhum idioma foi escolhido')
+    if (existsSync(historicoDe(kit))) console.log('Historico do app: o aplicar grava 14 dias de conversas guardadas no app e no VS Code ou terminal, no settings do computador (~/.claude/settings.json), por cima de outro prazo, e o idioma portugues do Claude e do microfone do chat, so se nenhum idioma foi escolhido')
   } else if (cmd === 'aplicar') {
     if (!existsSync(arqPlano)) throw new Error('rode "plano" antes de "aplicar"')
     const plano = lerJson(arqPlano)

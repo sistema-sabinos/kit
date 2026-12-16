@@ -261,3 +261,50 @@ test('régua sem contas preenchidas segue, e avisa que não conferiu', () => {
   assert.ok(r.saida.length > 0, 'o quadro não pode sair vazio');
   assert.ok(r.saida.includes('sem a linha `contas` preenchida'), 'o aviso precisa aparecer no quadro');
 });
+
+// 5.103 (bloco C, D11): a decisão da ata que venceu abre o quadro, antes até dos avisos,
+// com o antes (baseline da ata) e o agora (a semana do extrato de hoje).
+const ATA_VENCIDA = {
+  data: '2026-12-08', anuncio: 'v1', faixa: 'CRITICO', motivo: 'gastou sem retorno', resposta: 'pausa', via: 'conector',
+  baseline: { gasto: 300, resultados: 2, custo_por_resultado: 150 }, reavaliar_em: '2026-12-15',
+};
+
+test('5.103 D11: a ata vencida abre o quadro, antes dos avisos, com o antes e o agora', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'trafego-cli-'));
+  try {
+    const fRegua = join(pasta, 'regua.md');
+    const fDados = join(pasta, 'dados.json');
+    const fAta = join(pasta, 'decisoes.jsonl');
+    writeFileSync(fRegua, REGUA_COMPRA, 'utf8');
+    // conector sem rastreio em compra: o aviso de rastreio aparece, e a reavaliação vem antes dele
+    writeFileSync(fDados, JSON.stringify({ conta: '123456789012345', fonte: 'conector', ate: '2026-12-15', hoje: '2026-12-16', resultado_ate: '2026-12-15',
+      anuncios: [{ id: 'v1', nome: 'video-depoimento', gasto: 20, resultados: 1, ativo: true, semana: { gasto: 80, resultados: 2 } }] }), 'utf8');
+    writeFileSync(fAta, JSON.stringify(ATA_VENCIDA) + '\n', 'utf8');
+    const r = spawnSync(process.execPath, [SCRIPT_CLI, '--dados', fDados, '--regua', fRegua, '--ata', fAta], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const linhas = r.stdout.split('\n');
+    assert.ok(linhas.length > 3, 'o quadro não pode sair vazio');
+    assert.equal(linhas[0], 'REAVALIAR HOJE (1)');
+    assert.ok(linhas[1].startsWith('  video-depoimento: combinamos reavaliar hoje. Em 2026-12-08: CRITICO, pausa.'), linhas[1]);
+    assert.ok(linhas[1].includes('Antes, nos 7 dias da decisão: R$ 300,00 de gasto, 2 resultado(s), R$ 150,00 por resultado.'), linhas[1]);
+    assert.ok(linhas[1].includes('Agora, nos últimos 7 dias: R$ 80,00 de gasto, 2 resultado(s), R$ 40,00 por resultado.'), linhas[1]);
+    const aviso = r.stdout.indexOf('AVISO:');
+    assert.ok(aviso > 0, 'canário: o extrato precisa levantar um aviso pra ordem valer alguma coisa');
+    assert.ok(r.stdout.indexOf('REAVALIAR HOJE') < aviso, 'a reavaliação vem antes dos avisos');
+    // no JSON a lista vai junto, pra outra ferramenta ler
+    const j = spawnSync(process.execPath, [SCRIPT_CLI, '--dados', fDados, '--regua', fRegua, '--ata', fAta, '--json'], { encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(j.stdout).reavaliar.map((x) => x.anuncio), ['v1']);
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
+});
+
+test('5.103 D11: sem decisão vencida o quadro abre como antes', () => {
+  const regua = lerRegua(REGUA_COMPRA);
+  const entrada = { conta: '123456789012345', fonte: 'conector', ate: '2026-12-15', hoje: '2026-12-15', resultado_ate: '2026-12-15',
+    anuncios: [{ id: 'q', nome: 'queimando', gasto: 70, resultados: 0, ativo: true }] };
+  const resultado = { ...quadroDe(entrada, regua), reavaliar: [] };
+  const txt = textoDoQuadro(resultado, regua);
+  assert.match(txt.split('\n')[0], /rastreio não conferido/);
+  assert.doesNotMatch(txt, /REAVALIAR HOJE/);
+});

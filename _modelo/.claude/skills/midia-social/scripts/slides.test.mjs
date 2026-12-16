@@ -73,15 +73,44 @@ test('--916 le html-916/ e grava final-916/ no 1080x1920', async () => {
   } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
 
-test('11 HTML: nenhum screenshot, saida 1 e o aviso do teto', async () => {
+// 5.103 (D3): o teto passou de 10 pra 20 (o do Instagram, pela tabela por rede); o teste segue o numero novo
+test('21 HTML: nenhum screenshot, saida 1 e o aviso do teto', async () => {
   const raiz = projeto(TETO + 1)
   try {
     const r = [], log = []
+    assert.equal(TETO, 20, 'o teto do slides.mjs e o do Instagram na tabela por rede')
     assert.equal(await gerarSlides({ pasta: PASTA, raiz, carregar: falso(r), log: m => log.push(m) }), 1)
     assert.ok(log.length > 0, 'canario: houve aviso')
-    assert.match(log.join('\n'), /o agendador aceita no maximo 10 slides/)
+    assert.match(log.join('\n'), /o agendador aceita no maximo 20 slides/)
     assert.equal(r.length, 0, 'nem abriu o navegador')
     assert.ok(!existsSync(join(raiz, PASTA, 'final')))
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('5.103 D3: 11 HTML gravam os 11 e avisam em uma linha que o TikTok fica fora', async () => {
+  const raiz = projeto(11)
+  try {
+    const r = [], log = []
+    assert.equal(await gerarSlides({ pasta: PASTA, raiz, carregar: falso(r), log: m => log.push(m) }), 0)
+    assert.equal(fotos(r).length, 11)
+    assert.equal(log.filter(l => /TikTok fica fora/.test(l)).length, 1, log.join('\n'))
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
+test('5.103 D3: 10 HTML nao avisam do TikTok; 11 em pe (--916, so do TikTok) nao gravam nada', async () => {
+  const dez = projeto(10)
+  try {
+    const log = []
+    assert.equal(await gerarSlides({ pasta: PASTA, raiz: dez, carregar: falso([]), log: m => log.push(m) }), 0)
+    assert.ok(log.length > 0, 'canario: houve log')
+    assert.ok(!log.some(l => /TikTok/.test(l)), log.join('\n'))
+  } finally { rmSync(dez, { recursive: true, force: true }) }
+  const raiz = projeto(11, 'html-916')
+  try {
+    const r = [], log = []
+    assert.equal(await gerarSlides({ ...lerArgs(['--pasta', PASTA, '--916']), raiz, carregar: falso(r), log: m => log.push(m) }), 1)
+    assert.match(log.join('\n'), /TikTok, que aceita no maximo 10 slides/)
+    assert.equal(r.length, 0)
   } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
 

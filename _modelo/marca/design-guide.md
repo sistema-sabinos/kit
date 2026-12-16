@@ -70,4 +70,12 @@
 
 ---
 
+## Imagens geradas
+
+> Estilo das imagens que a IA gera pro conteúdo da marca (carrossel). Fica vazio até o primeiro carrossel com imagem de IA: aí a skill mostra 3 amostras do mesmo tema em estilos diferentes e grava aqui o da que você escolher. As fotos do anúncio seguem a categoria do produto e não leem esta seção.
+
+- **Estilo:** *(ex: foto realista, luz natural, fundo limpo)*
+
+---
+
 ## Observações adicionais

@@ -103,6 +103,7 @@ Conferir se `.claude/skills/midia-social/node_modules/playwright` existe; senão
 - **Contexto:** `_contexto/empresa.md`
 - **Tom de voz:** a voz da marca, com as proibições de escrita do `_contexto/preferencias.md`
 - **Render dos slides:** o `slides.mjs` da `/midia-social`
+- **Imagem por IA (opcional):** a escada da `/gerar-imagens`, quando o projeto tem, com o estilo da seção `## Imagens geradas` do guia visual da marca
 
 ## Input
 
@@ -115,7 +116,8 @@ O usuário fornece:
 
 Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM-DD-assunto-curto` (data de hoje, assunto em minúsculas, sem acento, com hífen). É a mesma pasta que a `/publicar-social` lê pra agendar:
 
-- `final/slide-01.png`, `final/slide-02.png`...: os slides prontos, em 4:5, e nada mais nessa pasta (no máximo 10 slides, o teto do agendador).
+- `final/slide-01.png`, `final/slide-02.png`...: os slides prontos, em 4:5, e nada mais nessa pasta (no máximo 20 slides, o teto do Instagram; o TikTok leva até 10, então carrossel de 11 a 20 vai só pro Instagram, com um aviso de uma linha, e nenhum slide é cortado).
+- Slide em vídeo, só no Instagram: o carrossel mistura imagem e vídeo no Instagram. Recurso novo, ainda em teste pela Buffer: avisar a pessoa disso numa frase, e se a Buffer ou o Instagram recusar o post, refazer com aquele slide em imagem. O vídeo entra na sequência com o mesmo nome dos outros, em mp4 (`final/slide-03.mp4` no lugar do `slide-03.png`), na mesma proporção do primeiro slide (4:5, 1080x1350) e com até 60 s. Ele vem pronto, da pessoa ou da `/cortar-video`: o carrossel não grava vídeo. Com vídeo, o carrossel não vai pro TikTok, e a `/publicar-social` diz isso numa linha.
 - `final-916/`: a versão em pé pro TikTok, se pedida, com o mesmo número de slides.
 - `post.md`: a legenda, no formato do molde da mídia social.
 - `roteiro.md`, `imagens/` e `html/`: o texto aprovado, as fotos e os HTMLs dos slides.
@@ -142,7 +144,8 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
 
 6. **Briefing rápido**, perguntar ao usuário (numa mensagem só):
    > "Antes de escrever, me confirma:
-   > - Quantos slides? (padrão: 6 a 9; teto de 10, o limite do agendador)
+   > - Quantos slides? (padrão: 6 a 9; até 20 no Instagram, e acima de 10 o TikTok fica fora)
+   > - Algum slide em vídeo? (só no Instagram; o vídeo vem pronto, até 60 s, em pé 4:5)
    > - Vai querer imagem na capa ou dentro dos slides? Se sim, quantas imagens você tem?
    >   - Se tiver imagens: abro a pasta `producao/<slug>/imagens/` pra você; copia as fotos pra ela e me diz os nomes (não arrasta pro chat)
    >   - Se não tiver: faço um design visual que funciona bem sem foto
@@ -246,7 +249,7 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
    node .claude/skills/midia-social/scripts/slides.mjs --pasta producao/<slug> --so 01
    ```
 
-**CHECKPOINT:** Mostrar slide 1 renderizado. Se aprovado, renderizar os demais com o mesmo comando sem `--so`. Se pedir ajuste, editar o HTML e re-renderizar só aquele slide (`--so NN`). Mais de 10 HTMLs em `html/`: o script não grava nada, porque o agendador aceita no máximo 10.
+**CHECKPOINT:** Mostrar slide 1 renderizado. Se aprovado, renderizar os demais com o mesmo comando sem `--so`. Se pedir ajuste, editar o HTML e re-renderizar só aquele slide (`--so NN`). Mais de 20 HTMLs em `html/`: o script não grava nada, porque o Instagram aceita no máximo 20. De 11 a 20, grava todos e avisa numa linha que o TikTok fica fora. Slide em vídeo não tem HTML: o número dele fica sem `slide-NN.html`, e o mp4 entra direto em `final/` com esse número.
 
 Os PNGs ficam em `producao/<slug>/final/`, com nome `slide-01.png`, `slide-02.png`... (dois dígitos, é por esse nome que o agendador acha e ordena os slides).
 
@@ -256,7 +259,7 @@ Os PNGs ficam em `producao/<slug>/final/`, com nome `slide-01.png`, `slide-02.pn
 
 ### Fase 3, Versão TikTok (opcional)
 
-Após finalizar o Instagram, perguntar:
+Só vale pra carrossel de até 10 slides e sem vídeo (o teto do TikTok; acima disso, pular esta fase e dizer o porquê numa linha). Após finalizar o Instagram, perguntar:
 > "Quer a versão TikTok também? (1080x1920, formato vertical)"
 
 Se sim:
@@ -278,7 +281,7 @@ producao/<AAAA-MM-DD-assunto>/
   roteiro.md                <- texto aprovado dos slides
   imagens/                  <- fotos do usuário ou geradas (se houver)
   html/                     <- slide-01.html, slide-02.html...
-  final/                    <- slide-01.png, slide-02.png... e só isso
+  final/                    <- slide-01.png, slide-02.png (ou .mp4)... e só isso
   html-916/, final-916/     <- versão TikTok (se pedida)
 ```
 
@@ -286,31 +289,22 @@ Fechar dizendo onde está a pasta e como sai pro ar: "Pra agendar no Instagram e
 
 ## Geração de imagens (opcional)
 
-Se o usuário quiser imagens mas não tiver nenhuma, oferecer gerar por IA. A opção mais simples:
+Se o usuário quiser imagens mas não tiver nenhuma, oferecer gerar por IA, pela mesma escada da `/gerar-imagens`: o Codex do plano primeiro, o Gemini com o custo avisado antes, e sem IA quando nenhum dos dois está ligado.
 
-### Pollinations.ai (gratuito, sem cadastro)
+### A escada da /gerar-imagens
 
-Gera imagens direto por URL, sem API key:
+1. **Tem a `/gerar-imagens`?** Ela é de outro pacote. Se o pacote dela está no projeto, existe o `.claude/skills/gerar-imagens/scripts/motor.mjs`. Sem ele, seguir sem IA (as fotos da pessoa ou o design sem foto) e dizer numa linha: "A imagem por IA vem da `/gerar-imagens`, que este projeto ainda não tem; ela entra pelo `/atualizar-sabinos`, no componente `gerar-imagens`."
+2. **Degrau**, quando o pacote da `/gerar-imagens` está no projeto: rodar `node .claude/skills/gerar-imagens/scripts/motor.mjs`. Ele diz o degrau: `codex` (Codex logado com a conta do ChatGPT, sem cobrança por imagem dentro da cota do plano), `gemini` (chave do Gemini no `.env`, pago por imagem) ou `zero-ia` (sem IA: as fotos da pessoa ou o design sem foto, custo zero).
+3. **Estilo da marca.** Ler a seção `## Imagens geradas` do guia visual da marca. Com a linha `Estilo:` preenchida, ela entra na descrição de toda imagem. Vazia, só com o exemplo entre parênteses ou sem a seção: calibrar uma vez, antes da primeira imagem: 3 amostras curtas do mesmo tema em estilos diferentes (ex.: foto realista com luz natural; ilustração chapada nas cores da marca; foto com fundo de cor sólida). Elas entram como 3 imagens na conta do passo 4 e só são geradas no passo 5, depois do custo dito (e do "pode ir", no Gemini), numa lista própria, antes das imagens do carrossel. Mostrar as três e gravar o estilo da escolhida como `- **Estilo:** <estilo>` na seção (sem a seção, criar antes de `## Observações adicionais`); as imagens do carrossel saem depois, já com ele. Depois disso, todo carrossel lê a linha, sem calibrar de novo; a pessoa troca quando quiser, pedindo outro estilo.
+4. **Custo antes.** Degrau `codex`: dizer quantas imagens vão, dentro da cota do plano, e rodar. Com `codex_credito_avulso: sim` no `_contexto/ferramentas.md`, passar do limite do plano gasta os créditos avulsos do Codex, e o lote espera o "pode ir" desta rodada. Degrau `gemini`: conferir na web, hoje, o preço por imagem do modelo de imagem do Gemini (página oficial de preços do Google AI), mostrar a conta (número de imagens vezes o preço do dia) e esperar o "pode ir". Sem ele, nada é gerado e o carrossel segue sem IA.
+5. **Gerar**, quando o pacote da `/gerar-imagens` está no projeto, numa chamada só por lista. Gravar `producao/<slug>/imagens/cenas.json` como uma lista JSON, um item por imagem: `[{ "out": "producao/<slug>/imagens/foto-01.png", "descricao": "<o que a imagem mostra>, <o estilo da seção Imagens geradas>" }]` (o script recusa objeto solto ou um objeto por linha), e rodar, quando o pacote da `/gerar-imagens` está no projeto:
+   `node .claude/skills/gerar-imagens/scripts/gerar-cenario.mjs --degrau codex --cenas producao/<slug>/imagens/cenas.json --uso carrossel`
+   Gemini, só depois do "pode ir": `--degrau gemini --preco-usd <preço do dia> --contexto "<slug>, carrossel" --autorizado --uso carrossel`. O script confere o orçamento e grava o custo no `dados/custos.jsonl` sozinho. Saída 3 falando de `limite_gasto_usd`: o lote passou do teto por vez; pedir o "pode ir" citando o valor e rodar de novo com `--acima-do-teto <o valor citado>`. Codex com saída 1 e `cota_estourada: true`: as que faltaram vão pro Gemini só com o "pode ir" dele; sem, seguem sem IA.
+6. **Mostrar** cada imagem pro usuário aprovar antes de usar no slide. A imagem sai em 4:5 e sem texto: o texto do slide entra no HTML.
 
-```bash
-curl -L "https://image.pollinations.ai/prompt/modern%20office%20desk%20minimal%20clean?width=1080&height=720&nologo=true" --create-dirs -o producao/<slug>/imagens/foto-01.jpg
-```
+### Outro gerador pago (chave de outro serviço)
 
-- Grátis e sem cadastro quando esta skill foi escrita, com fila mais lenta pra quem não tem conta. Regra de serviço grátis muda: se a chamada falhar ou pedir chave, conferir a página oficial do Pollinations antes de dizer que é grátis
-- Qualidade OK pra foto de apoio (não pra foto principal de produto)
-- Não precisa instalar nada
-
-**Como usar no fluxo:**
-1. Perguntar ao usuário o que quer na imagem (ex: "mesa de trabalho com notebook", "pessoa usando celular")
-2. Gerar com Pollinations, salvar em `producao/<slug>/imagens/`
-3. Mostrar pro usuário aprovar antes de usar no slide
-4. Se a qualidade não servir, oferecer um gerador pago (abaixo) ou sugerir que ele gere numa ferramenta que já usa e jogue o arquivo na pasta `imagens/`
-
-**Dica pro prompt:** ser específico e adicionar "no text, clean background, professional" pra resultados mais limpos.
-
-### Gerador pago (requer chave de API)
-
-Se o usuário já tiver chave de algum serviço pago de imagem (OpenAI, Stability AI, Replicate ou outro, com a chave no `.env`), dá pra usar, nesta ordem e sem pular passo:
+Se o usuário já tiver chave de outro serviço pago de imagem (OpenAI, Stability AI, Replicate ou outro, com a chave no `.env`) e preferir ele à escada acima, dá pra usar, nesta ordem e sem pular passo:
 
 1. **Preço do dia.** Abrir a página oficial de preços do serviço, hoje, e anotar o preço por imagem no tamanho que vai ser pedido. Preço de imagem por IA muda de um mês pro outro: nunca dizer de memória.
 2. **Avisar o custo antes.** Mostrar a conta: "São N imagens a US$ X cada, total US$ Y, pelo preço de hoje na página do <serviço>. Pode ir?"

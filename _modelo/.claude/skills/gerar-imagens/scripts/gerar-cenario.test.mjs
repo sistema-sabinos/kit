@@ -287,6 +287,22 @@ test('item 14: cenario de video pede imagem vertical 9:16 no Gemini e no prompt;
   assert.ok(montarPrompt(cenas).includes('1:1'), 'canario: o prompt de anuncio segue pedindo 1:1')
 })
 
+test('5.103 D6: imagem do carrossel sai 4:5 no Gemini e no prompt, sem texto, sem centro vazio e sem fotorrealista fixo', async () => {
+  const corpos = []
+  const { buscar } = geminiFalso({ respostas: [comImagem] })
+  const espiao = async (url, op) => { if (op?.body) corpos.push(JSON.parse(op.body)); return buscar(url, op) }
+  await viaGemini([cenas[0]], { chave: 'k', precoUsd: 0.07, contexto: 'x', uso: 'carrossel', buscar: espiao, gravar: () => {}, registrarCusto: () => {}, esperar: async () => {} })
+  assert.equal(corpos.length, 1, 'canario: o Gemini falso recebeu a cena')
+  assert.equal(corpos[0].generationConfig.imageConfig.aspectRatio, '4:5')
+  const p = montarPrompt(cenas, { uso: 'carrossel' })
+  assert.ok(p.includes('4:5') && p.includes('carrossel') && p.includes('NENHUM texto'))
+  assert.ok(!p.includes('VAZIO') && !p.includes('foto de anuncio') && !p.includes('fotorrealista'), 'o prompt do carrossel herdou regra do anuncio')
+  assert.ok(p.includes('mesa de cozinha'))
+  let entrada = ''
+  await viaCodex(cenas, { raiz: RAIZ_FALSA, uso: 'carrossel', executar: (c, a, op) => { entrada = op.input; return { status: 0, stdout: '', stderr: '' } }, carimbo: () => null })
+  assert.ok(entrada.includes('slide de carrossel'), 'viaCodex')
+})
+
 test('viaGemini: erro no meio do lote nao perde o que ja foi gerado e pago, e a funcao nao rejeita', async () => {
   let chamadasGenerate = 0
   const buscar = async (url) => {

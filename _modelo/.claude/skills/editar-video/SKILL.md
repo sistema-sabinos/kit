@@ -157,9 +157,11 @@ node .claude/skills/editar-video/scripts/py.mjs blocos.py producao/<slug>/bruto/
 O `--nomes` passa ao whisper os nomes próprios da marca, e ele erra menos a
 grafia. Sem a lista, ou com ela vazia, o script avisa e segue sem ela.
 
-Saiu uma tabela (número, início, fim, duração e texto de cada bloco). Serve para
+Saiu uma tabela (número, início, fim, duração, texto e marca de cada bloco). Serve para
 gravação frase por frase e para gravação corrida: trecho longo se divide sozinho
-nas pausas curtas. Ainda não escolha nada.
+nas pausas curtas. A coluna marca traz `corta, corta` no bloco em que o aluno
+errou e disse a palavra combinada (a regra do corte está no
+`referencias/decupagem.md`). Ainda não escolha nada.
 
 **3.2b Assistir o cru.** Antes de cortar, veja o vídeo inteiro como um editor:
 

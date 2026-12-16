@@ -1062,7 +1062,7 @@ test('linha de comando mae: lista os quatro grupos e recusa pasta que nao e kit'
 }))
 
 // 5.54 (comum do Bloco C): o mae e o passo de comparar e roda antes do "pode aplicar?"; gravar ali mudava
-// o settings do computador sem o sim. Os 30 dias vem do aplicar do projeto, que o /atualizar-sabinos ja
+// o settings do computador sem o sim. Os 14 dias (30 ate a 5.78) vem do aplicar do projeto, que o /atualizar-sabinos ja
 // instalado roda depois do sim, com o motor da versao nova. Home de mentira com prazo escolhido (90).
 function comHomeEKits(fn) {
   return comMae(({ raiz, mae, kitNovo }) => {
@@ -1090,15 +1090,18 @@ test('linha de comando mae: com o historico-app no kit novo, nao cria nem muda o
   assert.ok(!existsSync(arq), 'o mae nao cria o settings do usuario')
 }))
 
-test('canario do historico: o resumo do plano avisa os 30 dias e o aplicar com a mesma home grava', () => comHomeEKits(({ kit, projeto, home, arq, env }) => {
+// 5.103: 14 dias nas duas chaves (desktopSessionCleanupPeriodDays e cleanupPeriodDays)
+test('canario do historico: o resumo do plano avisa os 14 dias e o aplicar com a mesma home grava', () => comHomeEKits(({ kit, projeto, home, arq, env }) => {
   const p = rodar(['plano', projeto, '--kit', kit], env)
   assert.equal(p.codigo, 0, p.saida)
-  assert.ok(p.saida.split('\n').some(l => l.startsWith('Historico do app:') && l.includes('30 dias') && l.includes('aplicar')), p.saida)
+  assert.ok(p.saida.split('\n').some(l => l.startsWith('Historico do app:') && l.includes('14 dias') && l.includes('VS Code') && l.includes('aplicar') && !l.includes('30')), p.saida)
   assert.equal(readFileSync(arq, 'utf8'), '{"desktopSessionCleanupPeriodDays": 90}\n', 'o plano nao grava')
   const a = rodar(['aplicar', projeto], env)
   assert.equal(a.codigo, 0, a.saida)
-  assert.ok(a.saida.split('\n').some(l => l.startsWith('Historico do app: 30 dias, gravado em ') && l.includes(home)), a.saida)
-  assert.equal(JSON.parse(readFileSync(arq, 'utf8')).desktopSessionCleanupPeriodDays, 30)
+  assert.ok(a.saida.split('\n').some(l => l.startsWith('Historico do app: 14 dias') && l.includes(home)), a.saida)
+  const depois = JSON.parse(readFileSync(arq, 'utf8'))
+  assert.equal(depois.desktopSessionCleanupPeriodDays, 14)
+  assert.equal(depois.cleanupPeriodDays, 14)
 }))
 
 test('aplicar: JSON quebrado no settings do usuario nao derruba o aplicar, e kit sem o script nao cita o historico', () => comHomeEKits(({ kit, projeto, arq, env }) => {

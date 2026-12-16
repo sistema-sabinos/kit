@@ -258,7 +258,7 @@ const OBRIGATORIOS = [
   '.claude/skills/find-skills/SKILL.md', '.claude/skills/syncar/SKILL.md',
   '.claude/skills/atualizar-kit/SKILL.md',
   '_ferramentas/verificar-kit.mjs', '_ferramentas/backup-pasta-mae.mjs',
-  // 5.54 (C4): o /setup e o /atualizar-kit chamam no fim pro historico de 30 dias do app
+  // 5.54 (C4): o /setup e o /atualizar-kit chamam no fim pro historico do app (30 dias ate a 5.78, 14 nas duas chaves desde a 5.103)
   '_ferramentas/historico-app.mjs',
   // 5.66: o /setup grava pelo importar a resposta que a pessoa trouxe de outra IA
   '_ferramentas/respostas.mjs',

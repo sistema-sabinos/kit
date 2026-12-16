@@ -79,6 +79,25 @@ test('o design-guide do molde nao tem secao de estilo do anuncio', () => {
   assert.ok(!guia.includes('## Estilo por ' + 'categoria'))
 })
 
+// 5.103 (D7): o estilo das imagens geradas do carrossel mora no design-guide, numa secao que nao e a do
+// anuncio e que a /gerar-imagens de anuncio nao le (o anuncio segue a categoria, estilo-anuncio, desde a 4.9)
+test('5.103 D7: a secao Imagens geradas do design-guide nao e a do anuncio e a /gerar-imagens nao le ela', async () => {
+  const { readdirSync } = await import('node:fs')
+  const guia = ler('../../../../marca/design-guide.md')
+  const titulos = guia.split('\n').filter(l => l.startsWith('## '))
+  assert.ok(titulos.includes('## Imagens geradas'), 'canario: a secao nova existe no molde')
+  assert.ok(!titulos.some(t => /estilo por/i.test(t)), titulos.join(' | '))
+  const lidos = { 'SKILL.md': ler('../SKILL.md') }
+  for (const pasta of ['./', './lib/']) {
+    for (const n of readdirSync(fileURLToPath(new URL(pasta, import.meta.url)))) {
+      if (n.endsWith('.mjs') && !n.endsWith('.test.mjs')) lidos[pasta + n] = ler(pasta + n)
+    }
+  }
+  assert.ok(Object.keys(lidos).includes('./estilo.mjs') && Object.keys(lidos).includes('./lib/estilos-md.mjs'), 'canario: o leitor de estilo do anuncio entrou na varredura')
+  const achados = Object.entries(lidos).filter(([, t]) => /Imagens geradas|design-guide/i.test(t)).map(([n]) => n)
+  assert.deepEqual(achados, [])
+})
+
 test('regras-clips nao manda a marca pro anuncio', () => {
   const texto = ler('../../video-produto/referencias/regras-clips-ml.md')
   assert.ok(texto.includes('Foque no produto'), 'canario: regras-clips lido')

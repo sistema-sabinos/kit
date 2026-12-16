@@ -87,6 +87,16 @@ passado; palavra desconhecida sai com erro 3 e não roda nada.) O que cada parte
   acabou ou só ninguém atualizou?". Com o sim, ou a pessoa conta onde o projeto
   está e o `andamento.md` ganha a linha nova, ou a pasta acabou e vai pro
   `_contexto/arquivo/`. Sem backup ligado (`semGit`), pula.
+- `contextoComPrazo`: a seção "Contexto com prazo" do `_contexto/estrategia.md`,
+  uma linha por item no formato `- até AAAA-MM-DD: <o que vale até lá>`. A data
+  de hoje é a do computador (ou a do `--hoje`). `vencidas`: a data já passou
+  (`ha` dias). `vencendo`: vence de hoje até 7 dias (`faltam` dias). Cada uma vai
+  pra "Precisa de você": "a linha '<texto>' do `estrategia.md` vale até <data>;
+  renovo com data nova, tiro ou passo pro `_contexto/arquivo/`?". A faxina nunca
+  tira a linha sozinha. `semData`: linha da seção que não segue o formato ou
+  traz data que não existe; também em "Precisa de você", com a linha reescrita
+  no formato pra pessoa confirmar a data. `secao: false` (projeto sem a seção):
+  pula.
 - `ferramentasSemRegistro`: ferramenta ligada que o `_contexto/ferramentas.md`
   não cita. `mcp` são as conexões do `.mcp.json`; `env` são os nomes das chaves
   do `.env` (só o nome; o valor nunca aparece no relatório). Propor uma linha no
@@ -195,6 +205,12 @@ Um item por vez, ou tudo de uma vez se a pessoa disser "aplica tudo":
   vai pro arquivo sem a pessoa confirmar que não usa mais. Arquivo citado por
   skill instalada (`grep -rl "<caminho>" .claude/skills/` acha) nunca recebe a
   oferta de arquivar: a skill para de achar o que procura.
+- Contexto com prazo: renovar é trocar só a data da linha; tirar é tirar só
+  aquele item do `estrategia.md`, a linha da data junto das linhas recuadas sem
+  traço logo abaixo dela, que continuam o item (o que deixou de valer sai dali,
+  como o próprio arquivo diz); passar pro arquivo é mover o item inteiro pro
+  `_contexto/arquivo/estrategia-prazos.md` (criar se não existe), sem mudar o
+  texto. Linha sem data: gravar a versão no formato que a pessoa confirmou.
 - Habilidade de pasta sem citação: acrescentar a linha mostrada na seção
   "Habilidades desta pasta" do `AGENTS.md` da pasta (sem a seção, ela nasce no
   fim do arquivo com essa linha), sem mexer no resto.

@@ -46,10 +46,17 @@ export function conferirFila({ pendentes, posts, saem }) {
 async function subirMidia(plano, subirFn, slug) {
   const pasta = `sabinos/${slug}`
   if (plano.tipo === 'video') return { video: await subirFn(plano.arquivos[0], `${pasta}/${basename(plano.arquivos[0])}`) }
+  // 5.103 (D4): cada slide volta com a URL e o tipo, na ordem; o tipo vem do plano, nunca da URL do deposito
   const urls = { slides: [], slides916: [] }
-  for (const s of plano.slides) urls.slides.push(await subirFn(s, `${pasta}/${basename(s)}`))
-  for (const s of plano.slides916 || []) urls.slides916.push(await subirFn(s, `${pasta}/916/${basename(s)}`))
+  const itens = plano.itens || plano.slides.map(arquivo => ({ arquivo, tipo: 'imagem' }))
+  for (const s of itens) urls.slides.push({ url: await subirFn(s.arquivo, `${pasta}/${basename(s.arquivo)}`), tipo: s.tipo })
+  for (const s of plano.slides916 || []) urls.slides916.push({ url: await subirFn(s, `${pasta}/916/${basename(s)}`), tipo: 'imagem' })
   return urls
+}
+
+// carrossel so de imagem segue como imagensUrls; com video, a lista leva o tipo de cada slide
+export function midiaDoCarrossel(lista) {
+  return lista.some(m => m.tipo === 'video') ? { midias: lista.map(({ url, tipo }) => ({ url, tipo })) } : { imagensUrls: lista.map(m => m.url) }
 }
 
 const naoExiste = e => /not.?found|nao encontrad|não encontrad/i.test(e?.message || '')
@@ -109,7 +116,7 @@ export async function publicar({ plano, textoPub, quando, substituir, slug, conf
   // 5. um post por rede, gravando depois de cada um
   const feitos = []
   for (const p of plano.posts) {
-    const midia = plano.tipo === 'video' ? { videoUrl: urls.video, capaMs: plano.capaMs } : { imagensUrls: urls[p.midia] }
+    const midia = plano.tipo === 'video' ? { videoUrl: urls.video, capaMs: plano.capaMs } : midiaDoCarrossel(urls[p.midia])
     let id = null
     try {
       id = (await deps.criarPost({ channelId: p.channelId, text: p.text, dueAt: plano.dueAt, metadata: p.metadata, ...midia })).id

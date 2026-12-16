@@ -18,6 +18,12 @@ test('inputDoPost sem capa nao manda metadata no video, e carrossel vira lista d
   assert.deepEqual(inputDoPost({ channelId: 'c', text: '', dueAt: 'd', metadata: {}, imagensUrls: ['a', 'b'] }).assets, [{ image: { url: 'a' } }, { image: { url: 'b' } }])
 })
 
+test('5.103 D4: carrossel com video monta o assets com imagem e video na ordem, pelo tipo e nunca pela URL', () => {
+  const midias = [{ url: 'https://d/a', tipo: 'imagem' }, { url: 'https://d/b.png', tipo: 'video' }, { url: 'https://d/c', tipo: 'imagem' }]
+  assert.deepEqual(inputDoPost({ channelId: 'c', text: '', dueAt: 'd', metadata: {}, midias }).assets,
+    [{ image: { url: 'https://d/a' } }, { video: { url: 'https://d/b.png' } }, { image: { url: 'https://d/c' } }])
+})
+
 test('criarPost manda Bearer e devolve o post', async () => {
   const f = resposta({ createPost: { post: { id: 'p1', dueAt: 'd', status: 'scheduled' } } })
   const r = await criarPost('chave', { channelId: 'c', text: 't', dueAt: 'd', metadata: {}, videoUrl: 'u' }, { fetchFn: f })

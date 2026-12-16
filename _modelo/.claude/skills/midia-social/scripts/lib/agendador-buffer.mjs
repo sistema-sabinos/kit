@@ -32,12 +32,14 @@ async function gql(chave, query, variables, { fetchFn = fetch, escrita = null } 
   return j.data
 }
 
+// post.midias (5.103, D4): carrossel com video, cada item { url, tipo: 'imagem' | 'video' }, na ordem
 export function inputDoPost(post) {
   const video = () => ({ video: { url: post.videoUrl, ...(post.capaMs != null ? { metadata: { thumbnailOffset: post.capaMs } } : {}) } })
+  const doItem = m => m.tipo === 'video' ? { video: { url: m.url } } : { image: { url: m.url } }
   return {
     channelId: post.channelId,
     text: post.text,
-    assets: post.imagensUrls ? post.imagensUrls.map(url => ({ image: { url } })) : [video()],
+    assets: post.midias ? post.midias.map(doItem) : post.imagensUrls ? post.imagensUrls.map(url => ({ image: { url } })) : [video()],
     metadata: post.metadata,
     schedulingType: 'automatic',
     mode: 'customScheduled',

@@ -7,9 +7,11 @@ import { existsSync, readdirSync, mkdirSync, unlinkSync, realpathSync } from 'no
 import { join, resolve } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { RAIZ } from './lib/raiz.mjs'
+import { TETO_MAIOR, TETO_CARROSSEL } from './lib/redes.mjs'
 
 export const INSTALAR = 'npm install --prefix .claude/skills/midia-social'
-export const TETO = 10
+// o maior teto da tabela por rede (o do Instagram); acima do teto do TikTok grava e avisa
+export const TETO = TETO_MAIOR
 const USO = 'uso: node .claude/skills/midia-social/scripts/slides.mjs --pasta producao/<slug> [--so 01] [--916]'
 const NOME = /^slide-(\d{2})\.html$/
 
@@ -32,7 +34,10 @@ export async function gerarSlides({ pasta, so, vertical = false, raiz = RAIZ, ca
   const dirHtml = resolve(raiz, pasta, html)
   const todos = existsSync(dirHtml) ? readdirSync(dirHtml).filter(n => NOME.test(n)).sort() : []
   if (!todos.length) { log(`nenhum slide-NN.html em ${dirHtml}: criar os HTMLs antes`); return 1 }
-  if (todos.length > TETO) { log(`${todos.length} slides em ${html}/: o agendador aceita no maximo ${TETO} slides. Nada gravado`); return 1 }
+  // a versao em pe (--916) e so do TikTok, entao vale o teto dele
+  if (vertical && todos.length > TETO_CARROSSEL.tiktok) { log(`${todos.length} slides em ${html}/: a versao em pe e do TikTok, que aceita no maximo ${TETO_CARROSSEL.tiktok} slides. Nada gravado`); return 1 }
+  if (todos.length > TETO) { log(`${todos.length} slides em ${html}/: o agendador aceita no maximo ${TETO} slides (o teto do Instagram). Nada gravado`); return 1 }
+  if (!vertical && todos.length > TETO_CARROSSEL.tiktok) log(`${todos.length} slides: acima de ${TETO_CARROSSEL.tiktok} o TikTok fica fora, e o carrossel vai so pro Instagram`)
   const lista = so ? todos.filter(n => NOME.exec(n)[1] === so) : todos
   if (!lista.length) { log(`nao achei ${html}/slide-${so}.html`); return 1 }
 

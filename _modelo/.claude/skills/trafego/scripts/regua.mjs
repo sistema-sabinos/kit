@@ -9,10 +9,12 @@
  * Uso:
  *   node regua.mjs --dados dados/trafego/conta-2026-09-18.json --regua _contexto/trafego.md
  *   node regua.mjs --dados ... --regua ... --json      (só o JSON, pra outra ferramenta ler)
+ *   node regua.mjs --dados ... --ata <arquivo>         (a ata; sem ela, dados/trafego/decisoes.jsonl)
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { quadroDe } from './faixas.mjs';
+import { ARQUIVO_ATA, lerAta, reavaliacoes, textoDaReavaliacao } from './ata.mjs';
 
 const NUMERICOS = new Set(['ticket', 'margem_minima', 'cobertura']);
 
@@ -73,7 +75,8 @@ const ORDEM = ['CRITICO', 'AVISO', 'PASSE', 'RONDA'];
 
 /** O quadro em texto, pronto pra skill ler em voz alta. */
 export function textoDoQuadro(resultado, regua) {
-  const linhas = [];
+  // 5.103 (D11): a decisão da ata que venceu abre o quadro, antes até dos avisos.
+  const linhas = [...textoDaReavaliacao(resultado.reavaliar)];
   for (const a of resultado.alertas) linhas.push(`AVISO: ${a}`, '');
 
   const gasto = resultado.quadro.reduce((s, x) => s + x.gasto, 0);
@@ -139,6 +142,7 @@ if (ehCLI) {
     if (!conferencia.ok) throw new Error(conferencia.erro);
     const resultado = quadroDe(entrada, regua);
     if (conferencia.aviso) resultado.alertas.unshift(conferencia.aviso);
+    resultado.reavaliar = reavaliacoes(lerAta(arg('ata') ?? ARQUIVO_ATA, { log: (m) => resultado.alertas.push(m) }), entrada);
     console.log(process.argv.includes('--json')
       ? JSON.stringify(resultado, null, 2)
       : textoDoQuadro(resultado, regua));

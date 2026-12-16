@@ -1561,3 +1561,63 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem a pasta `.claude/skills/gerar-imagens/` e não tem a pasta `.claude/skills/criativo-anuncio/`.
 **Como aplicar:** o `/atualizar-sabinos` já traz a skill nova junto do pacote da `/gerar-imagens`; não precisa instalar nada. Contar à pessoa, numa frase, que dá pra pedir "faz o criativo do anúncio" com uma foto do produto.
 **Como testar:** existem no projeto `.claude/skills/criativo-anuncio/SKILL.md` e `.claude/skills/criativo-anuncio/scripts/criativo.mjs`.
+
+## historico-14-dias
+
+**Desde:** 5.79
+**Pra você:** O Claude passa a guardar suas conversas por 14 dias, igual no app e no VS Code ou terminal. A conversa mais velha que isso some sozinha.
+**O que é:** o aplicar do `/atualizar-sabinos` grava 14 nas duas chaves do `~/.claude/settings.json` do computador: `desktopSessionCleanupPeriodDays` (app) e `cleanupPeriodDays` (VS Code e terminal), por cima de outro prazo. Até a 5.78 o kit gravava 30 só na chave do app. Com as duas já em 14, o arquivo fica como estava.
+**Por quê:** o app só apaga a conversa mais velha que os dois prazos ao mesmo tempo (https://code.claude.com/docs/en/settings-reference.md); só a chave do app em 14, com a outra no padrão de 30, guardaria 30 na prática. Prazo menor deixa a pasta do Claude mais leve e igual nos dois programas.
+**Te afeta se:** o `~/.claude/settings.json` do computador não tem `desktopSessionCleanupPeriodDays` e `cleanupPeriodDays` os dois em 14.
+**Como aplicar:** nada à mão: o aplicar do `/atualizar-sabinos` já gravou, e a linha que começa com `Historico do app:` apareceu antes do "Posso seguir?". Contar à pessoa, numa frase, que as conversas de mais de 14 dias somem na próxima limpeza do Claude, sem aviso; quem quiser guardar alguma copia antes.
+**Como testar:** `node -e "const s=JSON.parse(require('fs').readFileSync(require('os').homedir()+'/.claude/settings.json','utf8'));console.log(s.desktopSessionCleanupPeriodDays,s.cleanupPeriodDays)"` imprime `14 14`.
+
+## carrossel-20-video-imagens
+
+**Desde:** 5.79
+**Pra você:** O carrossel do Instagram vai até 20 slides e pode ter slide em vídeo. A imagem feita por IA passa a sair do mesmo lugar das fotos do anúncio, e o estilo dela é escolhido uma vez só, pela sua marca.
+**O que é:** o teto do carrossel virou um por rede: Instagram 20, TikTok 10. De 11 a 20 slides, ou com vídeo, o post vai só pro Instagram e o TikTok fica de fora com um aviso de uma linha; nada é cortado sozinho. O slide em vídeo é um `slide-NN.mp4` na pasta `final/`, de até 60 s, na mesma proporção do primeiro slide (o recurso ainda está em teste pela Buffer). A imagem por IA saiu do Pollinations e passou pela escada da `/gerar-imagens` (o Codex do plano primeiro, o Gemini com o custo avisado antes, e sem IA quando nenhum dos dois está ligado); sem a `/gerar-imagens` no projeto, o carrossel segue sem IA. O guia da marca ganhou a seção `## Imagens geradas`, com o estilo escolhido entre 3 amostras no primeiro carrossel com IA.
+**Por quê:** o Instagram passou a aceitar 20 itens no carrossel, misturando imagem e vídeo. O Pollinations grátis agora põe a logo dele na imagem e só gera uma a cada 45 segundos.
+**Te afeta se:** o projeto tem `.claude/skills/carrossel/`.
+**Como aplicar:** os scripts e a skill chegam pelo motor do `/atualizar-sabinos`. No `marca/design-guide.md` do projeto, sem a seção `## Imagens geradas`: acrescentar a seção, copiada do `_modelo/marca/design-guide.md` novo, antes de `## Observações adicionais` (sem essa, no fim do arquivo). Mostrar o antes e o depois e gravar com o sim. Sem o sim, tudo bem: o primeiro carrossel com IA cria a seção. Medir o slide em vídeo usa o `ffprobe`, que vem junto do ffmpeg do pacote de vídeo; sem ele, o carrossel com vídeo para e diz isso.
+**Como testar:** `node -e "import('./.claude/skills/midia-social/scripts/lib/redes.mjs').then(m=>console.log(m.TETO_CARROSSEL.instagram))"` imprime `20`, e o `marca/design-guide.md` tem `## Imagens geradas`.
+
+## trafego-ata-e-copy-provas
+
+**Desde:** 5.79
+**Pra você:** Quando o `/trafego` mexe num anúncio, ele anota como o anúncio estava e marca uma data pra olhar de novo. No dia, ele abre lembrando: "combinamos reavaliar hoje", com o antes e o agora. E a copy de venda guarda a prova de cada coisa que ela afirma.
+**O que é:** cada linha da ata do tráfego (`dados/trafego/decisoes.jsonl`) ganha o ponto de partida (gasto, resultados e custo por resultado dos 7 dias antes) e a data de reavaliar (7 dias depois, ou a que você combinar), gravados pelo script `ata.mjs`. A decisão vencida abre o quadro do `/trafego`. Linha antiga, sem esses campos, segue lida e nunca vira cobrança. Na copy de venda, cada afirmação tem a prova anotada em `marca/provas.md` (de onde veio: arquivo, print, número), porque a lei do consumidor manda quem anuncia guardar o que sustenta a mensagem (CDC, art. 36, parágrafo único, e art. 38). Afirmação sem prova sai ou vira promessa mais suave. E a copy conta quantos concorrentes já fazem a mesma promessa: se todo mundo faz, vale buscar um ângulo seu.
+**Por quê:** sem data marcada, a decisão do anúncio ficava sem ninguém conferir se deu certo. E afirmação de venda sem prova guardada é risco na hora de uma reclamação.
+**Te afeta se:** o projeto tem `.claude/skills/trafego/` sem o arquivo `.claude/skills/trafego/scripts/ata.mjs`, ou tem `.claude/skills/copy-venda/SKILL.md` sem o texto `marca/provas.md`.
+**Como aplicar:** o `/trafego` chega inteiro pelo motor do `/atualizar-sabinos`; a ata que já existe fica como está. A copy de venda foi adaptada ao negócio, então não se troca inteira: do `_modelo/templates/skills/copy-venda.md` novo, acrescentar as duas linhas novas das Dependências, as seções `## Onde a prova fica guardada` e `## A promessa que todo mundo faz` logo depois de `## Inventário de prova`, e os dois itens novos de `## Antes de entregar, confere`. Mostrar o antes e o depois e gravar com o sim.
+**Como testar:** existe `.claude/skills/trafego/scripts/ata.mjs`, e a copy de venda tem `## Onde a prova fica guardada`.
+
+## aprender-curso-so-tema
+
+**Desde:** 5.79
+**Pra você:** Dá pra pedir "aprende sobre <um assunto>" sem ter link nenhum: o sistema busca os vídeos no YouTube, em inglês e em português, mostra até 10 e estuda os que você escolher.
+**O que é:** passo novo no começo da `/aprender-curso`. O script `buscar-tema.mjs` busca pelo `yt-dlp`, sem baixar e sem chave, tira vídeo curto demais e repetido, deixa até 3 por canal e diz de que língua veio cada um. Os escolhidos seguem pelo caminho de links soltos, que já existia.
+**Por quê:** muita gente sabe o que quer aprender, mas não sabe onde está o bom material.
+**Te afeta se:** o projeto tem `.claude/skills/aprender-curso/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Contar à pessoa, numa frase, que dá pra pedir só o tema.
+**Como testar:** existe `.claude/skills/aprender-curso/scripts/buscar-tema.mjs`.
+
+## faxina-contexto-com-prazo
+
+**Desde:** 5.79
+**Pra você:** A `/faxina` passa a avisar o que venceu, ou vence em até 7 dias, na parte "Contexto com prazo" da sua estratégia, pra você decidir se renova, tira ou guarda. Ela nunca apaga sozinha.
+**O que é:** a seção `## Contexto com prazo` do `_contexto/estrategia.md` ganha um formato fixo de linha: `- até AAAA-MM-DD: <o que vale até lá>`. A faxina lê a seção e lista o vencido, o que vence em até 7 dias e a linha que ela não conseguiu ler a data.
+**Por quê:** coisa com prazo (uma campanha, uma regra temporária) ficava na estratégia depois de vencer e continuava pesando nas decisões.
+**Te afeta se:** o projeto tem `.claude/skills/faxina/` e o `_contexto/estrategia.md` tem a seção `## Contexto com prazo` com alguma linha fora do formato `- até AAAA-MM-DD: ...`.
+**Como aplicar:** o `estrategia.md` é da pessoa e não se troca. Pra cada linha da seção fora do formato, mostrar como ela fica no formato novo, com a data que a pessoa disser (sem data combinada, perguntar até quando vale), e gravar com o sim. Linha que não tem prazo de verdade sai da seção pra outra parte da estratégia, também com o sim. Sem a seção, nada a fazer: a faxina só pula.
+**Como testar:** `node .claude/skills/faxina/scripts/faxina.mjs` roda sem erro e o relatório traz `contextoComPrazo`.
+
+## video-corta-corta
+
+**Desde:** 5.79
+**Pra você:** Errou na gravação? Diga "corta, corta" e repita a frase. Na edição, a tentativa errada e a palavra saem sozinhas.
+**O que é:** a `/editar-video` reconhece a palavra combinada "corta, corta" na transcrição, mesmo com uma pausa entre os dois "corta", e a decupagem corta do começo da tentativa errada até o fim da palavra, ficando a repetição. O jeito antigo (2 segundos de silêncio e repetir a frase) segue valendo.
+**Por quê:** marcar o erro na hora da gravação é mais fácil do que lembrar depois onde foi.
+**Te afeta se:** o projeto tem `.claude/skills/editar-video/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Contar à pessoa, numa frase, que dá pra dizer "corta, corta" depois de errar.
+**Como testar:** a `.claude/skills/editar-video/referencias/decupagem.md` tem "Palavra combinada".

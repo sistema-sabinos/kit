@@ -74,9 +74,9 @@ de rodar. Nunca usar outro endereço.
 
    Quando o plano imprimir a linha que começa com `Historico do app:`, mostrar
    sempre essa parte, antes do "Posso seguir?", em palavras simples: o aplicar
-   vai fazer o Claude guardar as conversas por 30 dias neste computador e, se ainda não tem idioma escolhido, deixar o Claude e o microfone do chat em português. O sim
+   vai fazer o Claude guardar as conversas por 14 dias neste computador, no app e no VS Code ou terminal, e, se ainda não tem idioma escolhido, deixar o Claude e o microfone do chat em português. O sim
    do "Posso seguir?" vale pra isso também, porque o aplicar grava junto. Se a
-   pessoa não quiser os 30 dias, dizer que eles vêm com a troca e perguntar se
+   pessoa não quiser os 14 dias, dizer que eles vêm com a troca e perguntar se
    segue assim ou deixa a atualização pra depois.
 
 3. "Componentes que o projeto ainda não tem": oferecer cada um numa linha, com o

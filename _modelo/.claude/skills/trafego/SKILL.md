@@ -110,13 +110,15 @@ Nunca calcular de cabeça e nunca falar número que não saiu daqui:
 node .claude/skills/trafego/scripts/regua.mjs --dados dados/trafego/conta-AAAA-MM-DD.json --regua _contexto/trafego.md
 ```
 
-Roda da raiz do projeto. Sem `--regua`, ele procura `_contexto/trafego.md` sozinho. Com `--json` no fim, devolve o quadro estruturado em vez do texto, pra outra ferramenta ler.
+Roda da raiz do projeto. Sem `--regua`, ele procura `_contexto/trafego.md` sozinho. Com `--json` no fim, devolve o quadro estruturado em vez do texto, pra outra ferramenta ler. A ata, `dados/trafego/decisoes.jsonl`, ele lê sozinho (outro caminho com `--ata`).
 
 Se o script reclamar (bloco `regua` ausente, ticket faltando, `--dados` sem caminho, conta do extrato fora da linha `contas` da régua), a própria mensagem de erro diz o que fazer. Corrigir e rodar de novo, nunca contornar o script.
 
 ## Como ler o quadro pro usuário
 
-Os alertas que o script devolver (dado parado, resultado não lido, pixel parado, evento do resultado sumido, rastreio não conferido, anúncio sem orçamento da campanha, teto de cortes batido) vêm antes de tudo, em voz alta. Alerta do pixel ou do rastreio quer dizer que a rodada segurou o corte: o que destrava é conferir o pixel no Gerenciador de Eventos da Meta ou trazer a leitura do pixel de hoje. Teto batido quer dizer que a rodada não entrega lista de corte nenhuma: o que se confere primeiro é o ticket. Anúncio sem orçamento da campanha quer dizer que a regra de corte por retorno ficou desligada nele, então a rodada não confirma que está tudo bem: o que destrava é trazer `orcamento_dia_campanha` e `campanha` de cada anúncio.
+Decisão da ata que venceu abre o quadro, no bloco `REAVALIAR HOJE`, e vem primeiro de tudo. Ler em voz alta: "combinamos reavaliar hoje", o que foi decidido e quando, o antes (os 7 dias antes da decisão) e o agora (os últimos 7 dias), com os números que o script deu. Depois perguntar se mantém, desfaz ou combina outra data, e gravar a resposta como linha nova da ata (seção "O gate"): a mais recente de cada anúncio é a que vale. Linha antiga da ata, sem `reavaliar_em`, segue lida e não cobra nada.
+
+Os alertas que o script devolver (dado parado, resultado não lido, pixel parado, evento do resultado sumido, rastreio não conferido, anúncio sem orçamento da campanha, teto de cortes batido) vêm logo depois, em voz alta. Alerta do pixel ou do rastreio quer dizer que a rodada segurou o corte: o que destrava é conferir o pixel no Gerenciador de Eventos da Meta ou trazer a leitura do pixel de hoje. Teto batido quer dizer que a rodada não entrega lista de corte nenhuma: o que se confere primeiro é o ticket. Anúncio sem orçamento da campanha quer dizer que a regra de corte por retorno ficou desligada nele, então a rodada não confirma que está tudo bem: o que destrava é trazer `orcamento_dia_campanha` e `campanha` de cada anúncio.
 
 Depois, nesta ordem:
 
@@ -140,12 +142,20 @@ Cofrinho da verba: se o `_contexto/autonomia.md` tem a área `verba-meta` (Faceb
 Com os itens marcados, aplicar pelo MCP um por um, dizendo o que fez a cada passo, e registrar cada ação em `dados/trafego/decisoes.jsonl`, uma linha por ação, com `"via":"conector"`. Sem MCP: passar uma ação por vez o que clicar no Gerenciador de Anúncios (anúncio, campo, valor antigo, valor novo), esperar a pessoa dizer "feito" e só então gravar a linha da ata, com `"via":"manual"`:
 
 ```json
-{"data":"<AAAA-MM-DD>","anuncio":"<id>","faixa":"<CRITICO, PASSE ou AVISO>","motivo":"<o motivo que o script deu>","resposta":"<o que o usuário respondeu>","via":"<conector ou manual>"}
+{"data":"<AAAA-MM-DD>","anuncio":"<id>","faixa":"<CRITICO, PASSE ou AVISO>","motivo":"<o motivo que o script deu>","baseline":{"gasto":<número>,"resultados":<número>,"custo_por_resultado":<número>},"reavaliar_em":"<AAAA-MM-DD>","resposta":"<o que o usuário respondeu>","via":"<conector ou manual>"}
 ```
+
+A linha se grava pelo script, nunca à mão: escrever o JSON acima sem `baseline` e sem `reavaliar_em` em `dados/trafego/linha.json` e rodar, da raiz do projeto:
+
+```bash
+node .claude/skills/trafego/scripts/ata.mjs --gravar dados/trafego/linha.json --dados dados/trafego/conta-AAAA-MM-DD.json
+```
+
+O script põe o `baseline`, o ponto de partida: gasto, resultados e custo por resultado dos 7 dias antes da ação, tirados da `semana` do anúncio no extrato do dia. E põe o `reavaliar_em` 7 dias depois. Se a pessoa combinar outra data, ela vai no `reavaliar_em` da linha e fica como veio. Extrato sem a `semana` do anúncio faz o script recusar: ler os 7 dias do anúncio, pôr no extrato e rodar de novo.
 
 ## Quando o usuário discordar
 
-Discordância entra no mesmo `dados/trafego/decisoes.jsonl` (a ata do Mercado Livre, `dados/decisoes.jsonl`, é outra e não se mistura), com a resposta dele em `resposta` e o motivo que ele deu. Na terceira discordância do mesmo tipo de corte, parar e dizer em voz alta que o ticket provavelmente está errado, e oferecer refazer a entrevista pra recalcular a régua. É o ajuste que o método manda fazer, e ele só se percebe pelo histórico do arquivo.
+Discordância entra no mesmo `dados/trafego/decisoes.jsonl` (a ata do Mercado Livre, `dados/decisoes.jsonl`, é outra e não se mistura), com a resposta dele em `resposta` e o motivo que ele deu, gravada pelo mesmo `--gravar`, com ponto de partida e data de reavaliar como as outras. Na terceira discordância do mesmo tipo de corte, parar e dizer em voz alta que o ticket provavelmente está errado, e oferecer refazer a entrevista pra recalcular a régua. É o ajuste que o método manda fazer, e ele só se percebe pelo histórico do arquivo.
 
 ## O que esta skill nunca faz
 

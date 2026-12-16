@@ -1,4 +1,4 @@
-// Testes do historico de 30 dias no settings do usuario (5.54, C4, decisao 6).
+// Testes do historico de 14 dias no settings do usuario (5.54, C4, decisao 6; 14 dias e as duas chaves desde a 5.103).
 // Rodar: node --test --test-reporter=tap _ferramentas/historico-app.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -30,12 +30,16 @@ function rodar(settings) {
   }
 }
 
-test('cria o settings do usuario com 30 dias quando ele nao existe', () => {
+// 5.103: o app so apaga a conversa mais velha que os dois prazos (desktopSessionCleanupPeriodDays e
+// cleanupPeriodDays, https://code.claude.com/docs/en/settings-reference.md), entao as duas chaves vao a 14
+const DOIS = { desktopSessionCleanupPeriodDays: 14, cleanupPeriodDays: 14 }
+
+test('cria o settings do usuario com 14 dias nas duas chaves quando ele nao existe', () => {
   const r = rodar(null)
   assert.ok(r.saida.trim(), 'canario: o script imprimiu')
   assert.ok(r.saida.includes(r.arq), 'canario: o caminho impresso comeca no mkdtemp')
   assert.equal(r.codigo, 0, r.saida)
-  assert.deepEqual(JSON.parse(r.depois), { desktopSessionCleanupPeriodDays: 30, language: 'portuguese' })
+  assert.deepEqual(JSON.parse(r.depois), { ...DOIS, language: 'portuguese' })
 })
 
 test('preserva as outras chaves do settings do usuario', () => {
@@ -43,31 +47,57 @@ test('preserva as outras chaves do settings do usuario', () => {
   const r = rodar(JSON.stringify(antes, null, 2))
   assert.equal(r.codigo, 0, r.saida)
   assert.ok(r.saida.includes(r.arq), 'canario: o caminho impresso comeca no mkdtemp')
-  assert.deepEqual(JSON.parse(r.depois), { ...antes, desktopSessionCleanupPeriodDays: 30, language: 'portuguese' })
+  assert.deepEqual(JSON.parse(r.depois), { ...antes, ...DOIS, language: 'portuguese' })
 })
 
-test('valor que ja existe com outro numero vira 30', () => {
+test('valor que ja existe com outro numero vira 14, nas duas chaves', () => {
   const r = rodar(JSON.stringify({ desktopSessionCleanupPeriodDays: 90, model: 'opus' }))
   assert.equal(r.codigo, 0, r.saida)
-  assert.deepEqual(JSON.parse(r.depois), { desktopSessionCleanupPeriodDays: 30, model: 'opus', language: 'portuguese' })
+  assert.deepEqual(JSON.parse(r.depois), { ...DOIS, model: 'opus', language: 'portuguese' })
+  // quem ja tinha 30 nas duas (o kit ate a 5.78 e o padrao do Claude Code) passa a 14 ao puxar a atualizacao
+  const r2 = rodar('{"desktopSessionCleanupPeriodDays":30,"cleanupPeriodDays":30,"language":"portuguese"}')
+  assert.equal(r2.codigo, 0, r2.saida)
+  assert.deepEqual(JSON.parse(r2.depois), { ...DOIS, language: 'portuguese' })
+  assert.ok(r2.saida.includes('Historico do app: 14 dias'), r2.saida)
 })
 
-test('com 30 e o idioma ja gravados nao muda o arquivo', () => {
+test('so uma das duas chaves em 14 grava a outra', () => {
+  for (const [antes, falta] of [
+    ['{"desktopSessionCleanupPeriodDays":14,"language":"portuguese"}', 'cleanupPeriodDays'],
+    ['{"desktopSessionCleanupPeriodDays":14,"cleanupPeriodDays":30,"language":"portuguese"}', 'cleanupPeriodDays'],
+    ['{"cleanupPeriodDays":14,"language":"portuguese"}', 'desktopSessionCleanupPeriodDays'],
+  ]) {
+    const r = rodar(antes)
+    assert.equal(r.codigo, 0, r.saida)
+    assert.notEqual(r.depois, antes, `${falta} faltava em 14: o arquivo tinha que mudar`)
+    assert.deepEqual(JSON.parse(r.depois), { ...DOIS, language: 'portuguese' }, antes)
+  }
+})
+
+test('com 14 nas duas chaves e o idioma ja gravados nao muda o arquivo', () => {
   // formato compacto de proposito: regravar com indentacao mudaria os bytes
-  const antes = '{"model":"opus","desktopSessionCleanupPeriodDays":30,"language":"portuguese"}'
+  const antes = '{"model":"opus","desktopSessionCleanupPeriodDays":14,"cleanupPeriodDays":14,"language":"portuguese"}'
   const r = rodar(antes)
   assert.equal(r.codigo, 0, r.saida)
   assert.ok(r.saida.includes(r.arq), 'canario: o caminho impresso comeca no mkdtemp')
   assert.equal(r.depois, antes)
+  assert.ok(r.saida.includes('Historico do app: ja estava em 14 dias'), r.saida)
+})
+
+test('a frase diz 14 dias e os dois programas', () => {
+  const r = rodar(null)
+  const linha = r.saida.split('\n').find(l => l.startsWith('Historico do app:'))
+  assert.ok(linha, r.saida)
+  assert.ok(linha.includes('14 dias') && linha.includes('app') && linha.includes('VS Code') && !linha.includes('30'), linha)
 })
 
 // revisao interna da C4: arquivo vazio nao tem configuracao a preservar, vale como {}
-test('settings vazio ou so com espaco ganha os 30 dias', () => {
+test('settings vazio ou so com espaco ganha os 14 dias', () => {
   for (const antes of ['', '  \r\n']) {
     const r = rodar(antes)
     assert.ok(r.saida.includes(r.arq), 'canario: o caminho impresso comeca no mkdtemp')
     assert.equal(r.codigo, 0, r.saida)
-    assert.deepEqual(JSON.parse(r.depois), { desktopSessionCleanupPeriodDays: 30, language: 'portuguese' })
+    assert.deepEqual(JSON.parse(r.depois), { ...DOIS, language: 'portuguese' })
   }
 })
 
@@ -82,17 +112,18 @@ test('JSON quebrado sai 2 sem gravar', () => {
 
 // 5.79: o microfone do chat usa a chave language e, sem ela, ouve em ingles
 test('idioma: sem a chave ou vazia vira portuguese, nas duas linhas impressas', () => {
-  for (const antes of ['{"desktopSessionCleanupPeriodDays":30}', '{"desktopSessionCleanupPeriodDays":30,"language":""}', '{"language":"  "}']) {
+  for (const antes of ['{"desktopSessionCleanupPeriodDays":14,"cleanupPeriodDays":14}', '{"desktopSessionCleanupPeriodDays":14,"cleanupPeriodDays":14,"language":""}', '{"language":"  "}']) {
     const r = rodar(antes)
     assert.equal(r.codigo, 0, r.saida)
     assert.equal(JSON.parse(r.depois).language, 'portuguese', antes)
-    assert.equal(JSON.parse(r.depois).desktopSessionCleanupPeriodDays, 30, antes)
+    assert.equal(JSON.parse(r.depois).desktopSessionCleanupPeriodDays, 14, antes)
+    assert.equal(JSON.parse(r.depois).cleanupPeriodDays, 14, antes)
     assert.ok(r.saida.includes('Historico do app:') && r.saida.includes('Idioma do Claude e do microfone: portugues, gravado'), r.saida)
   }
 })
 
-test('idioma que a pessoa ja escolheu fica, e com 30 ja gravado o arquivo nao muda', () => {
-  const antes = '{"language":"english","desktopSessionCleanupPeriodDays":30}'
+test('idioma que a pessoa ja escolheu fica, e com 14 ja gravado o arquivo nao muda', () => {
+  const antes = '{"language":"english","desktopSessionCleanupPeriodDays":14,"cleanupPeriodDays":14}'
   const r = rodar(antes)
   assert.equal(r.codigo, 0, r.saida)
   assert.equal(r.depois, antes)
@@ -100,7 +131,7 @@ test('idioma que a pessoa ja escolheu fica, e com 30 ja gravado o arquivo nao mu
   // Codex comum da 5.79: a frase nao promete o idioma da pessoa dentro da pasta-mae, onde o settings dela ganha
   assert.ok(r.saida.includes('so na pasta SabinOS-Sistema'), r.saida)
   const r2 = rodar('{"language":"japanese","desktopSessionCleanupPeriodDays":7}')
-  assert.deepEqual(JSON.parse(r2.depois), { language: 'japanese', desktopSessionCleanupPeriodDays: 30 })
+  assert.deepEqual(JSON.parse(r2.depois), { language: 'japanese', ...DOIS })
 })
 
 test('JSON quebrado nao imprime linha de idioma', () => {
@@ -119,6 +150,8 @@ test('o /atualizar-kit chama o script e o /setup chama pelo aplicar --registro',
     .map(p => readFileSync(p, 'utf8')).join('\n')
   assert.ok(kitTxt.length > 1000 && setup.length > 1000 && readdirSync(refs).length > 5, 'canario: as duas skills e as referencias do setup vieram')
   assert.ok(kitTxt.includes(cmd), `o /atualizar-kit chama o ${cmd}`)
+  // 5.103: o /atualizar-kit diz o prazo novo
+  assert.ok(kitTxt.includes('prazo de 14 dias de conversas guardadas, no app e no VS Code ou terminal') && !kitTxt.includes('30 dias de conversas'), 'o /atualizar-kit diz 14 dias')
   assert.ok(setup.includes('aplicar <pasta-do-projeto> --registro') && !setup.includes(cmd), 'o /setup chama pelo aplicar, sem a chamada direta')
 })
 

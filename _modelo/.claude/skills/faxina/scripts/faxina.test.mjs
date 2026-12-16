@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { lerDecisoes, planoArquivo, aplicarArquivo, varrerSegredos, cpfValido, orfaos, automacoes, foraDoBackup, memoriaDoAgente, diasEntre, relatorio, diarioRende, frescor, ferramentasSemRegistro, skillsSemCitacao, fatosRepetidos } from './faxina.mjs'
+import { lerDecisoes, planoArquivo, aplicarArquivo, varrerSegredos, cpfValido, orfaos, automacoes, foraDoBackup, memoriaDoAgente, diasEntre, relatorio, diarioRende, frescor, ferramentasSemRegistro, skillsSemCitacao, fatosRepetidos, contextoComPrazo } from './faxina.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./faxina.mjs', import.meta.url))
 const HOJE = '2026-10-05'
@@ -953,4 +953,79 @@ test('D2a: erro que nao e arquivo preso continua subindo', () => {
   } finally {
     rmSync(raiz, { recursive: true, force: true })
   }
+})
+
+// Rodada 5.103 (D9): a faxina le o "Contexto com prazo" do estrategia.md (formato "- até AAAA-MM-DD: <texto>")
+// e lista o vencido e o que vence em ate 7 dias; linha fora do formato vai pra semData. Hoje e 2026-10-05.
+const ESTRATEGIA = [
+  '# Foco atual', '', '## Contexto com prazo', '',
+  '[o que pesa por um tempo e depois some. Uma linha por item: `- até AAAA-MM-DD: <o que vale até lá>`]',
+  '- até 2026-10-01: campanha do Dia das Criancas',
+  '- até 2026-10-05: frete gratis no app',
+  '- ate 2026-10-12: cupom de 10% na loja',
+  '  (so pra quem ja comprou)',
+  '- até 2026-10-13: regra nova de foto do marketplace',
+  '- até 2026-12-31: Black Friday ate o fim do ano',
+  'Black Friday termina em 30/11',
+  '- até 2026-02-30: data que nao existe',
+  '', '## Outra secao', '- até 2026-01-01: fora da secao, nao conta', '',
+].join(String.fromCharCode(13, 10))
+
+test('5.103 D9: contextoComPrazo lista vencida, vencendo em 7 dias e fora do formato; futura e hoje nao vencem', () => {
+  comProjeto({ '_contexto/estrategia.md': ESTRATEGIA }, raiz => {
+    const r = contextoComPrazo(raiz, HOJE)
+    assert.equal(r.secao, true, 'canario: a secao foi achada')
+    assert.deepEqual(r.vencidas, [{ linha: 6, data: '2026-10-01', texto: 'campanha do Dia das Criancas', ha: 4 }])
+    assert.deepEqual(r.vencendo, [
+      { linha: 7, data: '2026-10-05', texto: 'frete gratis no app', faltam: 0 },
+      { linha: 8, data: '2026-10-12', texto: 'cupom de 10% na loja', faltam: 7 },
+    ])
+    assert.deepEqual(r.semData, [
+      { linha: 12, texto: 'Black Friday termina em 30/11' },
+      { linha: 13, texto: '- até 2026-02-30: data que nao existe' },
+    ])
+    // pelo relatorio, com a data de hoje passada de fora
+    assert.deepEqual(relatorio(raiz, HOJE, raiz).contextoComPrazo, r)
+    // um dia depois, a linha de hoje vence
+    assert.deepEqual(contextoComPrazo(raiz, '2026-10-06').vencidas.map(v => v.data), ['2026-10-01', '2026-10-05'])
+  })
+})
+
+// Codex comum do bloco B: depois do primeiro item, um segundo item recuado sumia como se fosse continuacao
+test('5.103 D9: contextoComPrazo le os itens recuados como itens, e so o texto recuado sem traco como continuacao', () => {
+  const recuado = ['## Contexto com prazo', '  - até 2026-10-01: campanha A', '    detalhe da campanha A', '  - até 2026-10-02: campanha B', '  sem traco e sem data', ''].join(String.fromCharCode(10))
+  comProjeto({ '_contexto/estrategia.md': recuado }, raiz => {
+    const r = contextoComPrazo(raiz, HOJE)
+    assert.equal(r.secao, true, 'canario: a secao foi achada')
+    assert.deepEqual(r.vencidas.map(v => v.texto), ['campanha A', 'campanha B'])
+    assert.deepEqual(r.semData, [])
+  })
+})
+
+test('5.103 D9: sem a secao ou sem o estrategia.md, contextoComPrazo volta vazio e o relatorio nao quebra', () => {
+  const vazio = { secao: false, vencidas: [], vencendo: [], semData: [] }
+  comProjeto({ '_contexto/estrategia.md': ['# Foco atual', '', '## Fase', '', '- até 2026-01-01: fora da secao', ''].join(String.fromCharCode(10)) }, raiz => {
+    assert.deepEqual(contextoComPrazo(raiz, HOJE), vazio)
+  })
+  comProjeto({ 'AGENTS.md': 'x' }, raiz => {
+    assert.deepEqual(contextoComPrazo(raiz, HOJE), vazio)
+    assert.deepEqual(relatorio(raiz, HOJE, raiz).contextoComPrazo, vazio)
+  })
+})
+
+test('5.103 D9: o molde do estrategia.md traz o formato e nao gera aviso', () => {
+  const molde = readFileSync(fileURLToPath(new URL('../../../../_contexto/estrategia.md', import.meta.url)), 'utf8')
+  assert.ok(molde.includes('- até AAAA-MM-DD: <o que vale até lá>'), 'o molde perdeu o formato da linha')
+  comProjeto({ '_contexto/estrategia.md': molde }, raiz => {
+    assert.deepEqual(contextoComPrazo(raiz, HOJE), { secao: true, vencidas: [], vencendo: [], semData: [] })
+  })
+})
+
+test('5.103 D9: CLI com --hoje le o prazo pela data passada', () => {
+  comProjeto({ '_contexto/estrategia.md': ESTRATEGIA }, raiz => {
+    const r = JSON.parse(execFileSync('node', [SCRIPT, '--hoje', '2026-09-30'], { cwd: raiz, encoding: 'utf8' }))
+    assert.ok(r.contextoComPrazo.secao, 'canario: o relatorio trouxe a secao')
+    assert.deepEqual(r.contextoComPrazo.vencidas, [])
+    assert.deepEqual(r.contextoComPrazo.vencendo.map(v => v.faltam), [1, 5])
+  })
 })

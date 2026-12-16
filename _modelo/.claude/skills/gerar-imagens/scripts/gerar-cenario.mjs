@@ -3,9 +3,11 @@
 // texto pelo montar-peca.mjs, porque a IA erra letra e redesenha rotulo.
 // Com --uso video o cenario e fundo de video vertical (a /editar-video): sai em pe, 9:16, com o
 // assunto do lugar no centro, porque o que sobrar nas bordas e cortado.
+// Com --uso carrossel (5.103) e imagem de apoio do slide da /carrossel: 4:5, sem texto nem marca, no
+// estilo que a descricao de cada cena traz.
 // Uso:
-//   node .claude/skills/gerar-imagens/scripts/gerar-cenario.mjs --degrau codex --cenas <cenas.json> [--uso video]
-//   node .claude/skills/gerar-imagens/scripts/gerar-cenario.mjs --degrau gemini --cenas <cenas.json> --preco-usd 0.05 --contexto "designer <slug>" [--autorizado] [--acima-do-teto <valor do pode ir>] [--uso video] [--video <slug>]
+//   node .claude/skills/gerar-imagens/scripts/gerar-cenario.mjs --degrau codex --cenas <cenas.json> [--uso video|carrossel]
+//   node .claude/skills/gerar-imagens/scripts/gerar-cenario.mjs --degrau gemini --cenas <cenas.json> --preco-usd 0.05 --contexto "designer <slug>" [--autorizado] [--acima-do-teto <valor do pode ir>] [--uso video|carrossel] [--video <slug>]
 // cenas.json: [{ "out": "anuncios/<slug>/cenarios/cozinha.png", "descricao": "..." }]
 // --preco-usd e o preco por imagem conferido na pagina oficial do Gemini NO DIA.
 // --video <slug>: o video em que o cenario entra, anotado na linha de custo pra media do orcamento do mes.
@@ -42,14 +44,26 @@ export const REGRAS_VIDEO = `REGRAS OBRIGATORIAS, valem para TODAS as imagens:
 - Luz natural suave, profundidade de campo rasa, sem saturacao exagerada
 - Formato vertical 9:16 (em pe), fotorrealista`
 
+// 5.103 (D6): imagem de apoio do slide da /carrossel, 4:5 como o slide; o estilo da marca vem na descricao de cada cena
+export const REGRAS_CARROSSEL = `REGRAS OBRIGATORIAS, valem para TODAS as imagens:
+- NENHUM texto, letra, numero, logo, placa ou rotulo: o texto do slide entra depois, em HTML
+- NENHUMA marca, embalagem ou produto de marca reconhecivel
+- Composicao limpa, com respiro pra o texto do slide por cima
+- Formato vertical 4:5 (1080x1350), no estilo descrito em cada cena`
+
+const PROPORCAO = { anuncio: '1:1', video: '9:16', carrossel: '4:5' }
+export const proporcaoDoUso = (uso) => PROPORCAO[uso] || PROPORCAO.anuncio
+
 const barra = (p) => p.split(String.fromCharCode(92)).join('/')
 
 export function montarPrompt(cenas, { uso = 'anuncio' } = {}) {
-  const regras = uso === 'video' ? REGRAS_VIDEO : REGRAS
-  const destino = uso === 'video' ? 'CENARIO DE FUNDO de video vertical, atras de uma pessoa gravada no fundo verde' : 'CENARIO DE FUNDO em foto de anuncio'
+  const regras = uso === 'video' ? REGRAS_VIDEO : uso === 'carrossel' ? REGRAS_CARROSSEL : REGRAS
+  const destino = uso === 'video' ? 'CENARIO DE FUNDO de video vertical, atras de uma pessoa gravada no fundo verde' : uso === 'carrossel' ? 'IMAGEM DE APOIO de um slide de carrossel de rede social' : 'CENARIO DE FUNDO em foto de anuncio'
   const blocos = cenas.map((c, i) => `CENA ${i + 1}, arquivo: ${barra(resolve(c.out))}\n${c.descricao}`).join('\n\n')
-  const formato = uso === 'video' ? 'vertical(is) 9:16' : 'quadrada(s) 1:1'
-  return `Gere ${cenas.length === 1 ? 'UMA imagem' : `${cenas.length} imagens`} ${formato}, fotorrealista(s), para servir de ${destino}.
+  const formato = uso === 'video' ? 'vertical(is) 9:16' : uso === 'carrossel' ? 'vertical(is) 4:5' : 'quadrada(s) 1:1'
+  // no carrossel o estilo (foto, ilustracao) e o da marca, escrito na descricao da cena
+  const foto = uso === 'carrossel' ? '' : ', fotorrealista(s)'
+  return `Gere ${cenas.length === 1 ? 'UMA imagem' : `${cenas.length} imagens`} ${formato}${foto}, para servir de ${destino}.
 
 ${regras}
 
@@ -169,7 +183,7 @@ export async function viaGemini(cenas, {
   }
   for (const c of cenas) {
     try {
-      const corpo = { contents: [{ parts: [{ text: montarPrompt([c], { uso }) }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: uso === 'video' ? '9:16' : '1:1' } } }
+      const corpo = { contents: [{ parts: [{ text: montarPrompt([c], { uso }) }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: proporcaoDoUso(uso) } } }
       let json = null
       for (let tentativa = 1; tentativa <= 3; tentativa++) {
         // Codex comum (5.52, chat 3): erro do proprio POST (ECONNRESET, prazo) pode vir depois do pedido sair e ser
@@ -232,7 +246,7 @@ export async function main(argv = process.argv.slice(2), { raiz = RAIZ, ler = le
   const a = lerArgs(argv)
   let cenas
   try {
-    if (!['codex', 'gemini'].includes(a.degrau) || !a.cenas || ![undefined, 'video', 'anuncio'].includes(a.uso)) throw new Error('uso: --degrau codex|gemini --cenas <cenas.json> [--uso video|anuncio] (veja o topo do arquivo)')
+    if (!['codex', 'gemini'].includes(a.degrau) || !a.cenas || ![undefined, 'video', 'anuncio', 'carrossel'].includes(a.uso)) throw new Error('uso: --degrau codex|gemini --cenas <cenas.json> [--uso video|anuncio|carrossel] (veja o topo do arquivo)')
     cenas = JSON.parse(readFileSync(a.cenas, 'utf8'))
     if (!Array.isArray(cenas) || !cenas.length || cenas.some(c => !c.out || !c.descricao)) throw new Error('cenas.json e uma lista de { "out", "descricao" }')
   } catch (e) { console.error(e.message); process.exitCode = 2; return }

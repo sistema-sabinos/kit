@@ -182,6 +182,33 @@ test('carrossel sobe cada slide e manda as urls na ordem; TikTok usa o 9:16 quan
   assert.deepEqual(criados[1][2], ['https://dep/sabinos/p/916/slide-01.png', 'https://dep/sabinos/p/916/slide-02.png'])
 })
 
+// 5.103 (D4): ponta a ponta, da pasta final/ ao assets do Buffer. O deposito de mentira devolve URL sem
+// extensao, entao o tipo de cada slide so chega certo se andar junto desde o acharMidia.
+test('5.103 D4 ponta a ponta: slide-01.png, slide-02.mp4 e slide-03.png chegam ao criarPost na ordem, com o tipo certo', async () => {
+  const { montarPlano } = await import('./plano.mjs')
+  const { inputDoPost } = await import('../../midia-social/scripts/lib/agendador-buffer.mjs')
+  const textoPost = ['# Post: teste', '', 'ia: nao', '', '## Legenda', 'Legenda do carrossel'].join('\n')
+  const plano = montarPlano({ dir: 'producao/p', quando: QUANDO, config: CONFIG, agora: agora(), mtime: () => 1, lerTexto: () => textoPost,
+    ls: d => d.endsWith('916') ? [] : ['slide-03.png', 'slide-02.mp4', 'slide-01.png'],
+    medir: f => f.endsWith('.mp4') ? { largura: 1080, altura: 1350, duracao: 30 } : { largura: 1080, altura: 1350, duracao: 0 } })
+  assert.deepEqual(plano.posts.map(p => p.rede), ['instagram'], 'canario: com video o carrossel vai so pro Instagram')
+  const recebidos = [], assets = []
+  let n = 0
+  const f = falsos()
+  const deps = { ...f.deps,
+    subir: async () => `https://dep/objeto-${++n}`,
+    criarPost: async p => { recebidos.push(p); assets.push(inputDoPost(p).assets); return { id: 'novo-1' } },
+  }
+  const r = await publicar({ ...base(), plano, textoPub: '', deps })
+  assert.equal(r.falha, null)
+  assert.equal(recebidos.length, 1)
+  assert.deepEqual(recebidos[0].midias, [
+    { url: 'https://dep/objeto-1', tipo: 'imagem' }, { url: 'https://dep/objeto-2', tipo: 'video' }, { url: 'https://dep/objeto-3', tipo: 'imagem' },
+  ])
+  assert.equal(recebidos[0].imagensUrls, undefined)
+  assert.deepEqual(assets[0], [{ image: { url: 'https://dep/objeto-1' } }, { video: { url: 'https://dep/objeto-2' } }, { image: { url: 'https://dep/objeto-3' } }])
+})
+
 test('conferirFila recusa canal cheio e desconta os antigos que o --substituir vai apagar', () => {
   const posts = [post('tiktok', 'canal-tt')]
   assert.throws(() => conferirFila({ pendentes: { 'canal-tt': 10 }, posts, saem: {} }), /tiktok.*10/)

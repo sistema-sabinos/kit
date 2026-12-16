@@ -504,6 +504,40 @@ export function frescor(raiz, hoje) {
   return { semGit: false, parados }
 }
 
+// ---------- contexto com prazo ----------
+// Secao "## Contexto com prazo" do _contexto/estrategia.md, uma linha por item no formato do molde:
+// "- até AAAA-MM-DD: <o que vale até lá>" (rodada 5.103). So lista, pra pessoa decidir se renova, tira
+// ou passa pro arquivo: a faxina nunca apaga a linha. Vencida: a data ja passou (hoje ainda vale).
+// Vencendo: de hoje ate 7 dias. Linha que nao segue o formato, ou com data que nao existe, vai pra
+// semData, nunca some calada. A linha do molde entre colchetes e a continuacao recuada de um item ficam fora.
+const PRAZO_AVISO = 7
+const RE_PRAZO = /^-\s+at[eé]\s+(\d{4}-\d{2}-\d{2})\s*:\s*(\S.*)$/i
+const dataExiste = s => { const [y, m, d] = s.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d }
+
+export function contextoComPrazo(raiz, hoje) {
+  const r = { secao: false, vencidas: [], vencendo: [], semData: [] }
+  let linhas
+  try { linhas = readFileSync(join(raiz, '_contexto', 'estrategia.md'), 'utf8').split(/\r?\n/) } catch { return r }
+  const ini = linhas.findIndex(l => /^## +Contexto com prazo\s*$/i.test(l.normalize('NFC')))
+  if (ini < 0) return r
+  r.secao = true
+  let item = false
+  for (let i = ini + 1; i < linhas.length && !/^#{1,2} /.test(linhas[i]); i++) {
+    const cru = linhas[i].normalize('NFC')
+    const l = cru.trim()
+    if (!l || (l.startsWith('[') && l.endsWith(']')) || /^<!--.*-->$/.test(l)) { if (!l) item = false; continue }
+    // recuado sem traco e continuacao do item de cima; recuado com traco e outro item (comum do Codex do bloco B)
+    if (item && /^\s/.test(cru) && !l.startsWith('-')) continue
+    const m = RE_PRAZO.exec(l)
+    item = true
+    if (!m || !dataExiste(m[1])) { r.semData.push({ linha: i + 1, texto: l }); continue }
+    const faltam = diasEntre(hoje, m[1])
+    if (faltam < 0) r.vencidas.push({ linha: i + 1, data: m[1], texto: m[2], ha: -faltam })
+    else if (faltam <= PRAZO_AVISO) r.vencendo.push({ linha: i + 1, data: m[1], texto: m[2], faltam })
+  }
+  return r
+}
+
 // habilidade guardada numa pasta de projeto que o AGENTS.md dela nao cita: com a sessao no projeto-pai, ninguem acha.
 // Pasta de projeto tem contexto.md ou andamento.md (repositorio baixado com .claude/skills proprio fica fora).
 // O nome se compara por palavra inteira, sem caixa: `post-bia-2` citado nao esconde o `post-bia`.
@@ -657,6 +691,7 @@ export function relatorio(raiz, hoje = dataLocal(), home) {
     memoriaDoAgente: memoriaDoAgente(raiz, home),
     diarioRende: diarioRende(raiz, hoje),
     frescor: frescor(raiz, hoje),
+    contextoComPrazo: contextoComPrazo(raiz, hoje),
     ferramentasSemRegistro: ferramentasSemRegistro(raiz),
     skillsSemCitacao: skillsSemCitacao(raiz),
     fatosRepetidos: fatosRepetidos(raiz, hoje),

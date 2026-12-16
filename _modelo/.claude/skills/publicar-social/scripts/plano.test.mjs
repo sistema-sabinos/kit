@@ -99,16 +99,106 @@ test('montarPlano de carrossel: Instagram post, TikTok sem rotulo e com aviso na
   assert.ok(p.avisos.some(a => /YouTube/.test(a)))
 })
 
-test('carrossel com menos de 4 slides tira o TikTok, e com mais de 10 recusa', () => {
+// 5.103 (D3): o teto passou de 10 unico pra tabela por rede (Instagram 20, TikTok 10); o teste segue os numeros novos
+const nSlides = (n, ext = 'png') => Array.from({ length: n }, (_, i) => `slide-${String(i + 1).padStart(2, '0')}.${ext}`)
+
+test('carrossel com menos de 4 slides tira o TikTok, e com mais de 20 recusa', () => {
   const tres = montarPlano({ ...base, ls: d => d.endsWith('916') ? [] : ['slide-01.png', 'slide-02.png', 'slide-03.png'] })
   assert.deepEqual(tres.posts.map(x => x.rede), ['instagram'])
-  const onze = Array.from({ length: 11 }, (_, i) => `slide-${String(i + 1).padStart(2, '0')}.png`)
-  assert.throws(() => montarPlano({ ...base, ls: d => d.endsWith('916') ? [] : onze }), /10/)
+  const vinte = montarPlano({ ...base, ls: d => d.endsWith('916') ? [] : nSlides(20) })
+  assert.deepEqual(vinte.posts.map(x => x.rede), ['instagram'], 'canario: 20 slides ainda vao pro Instagram')
+  assert.throws(() => montarPlano({ ...base, ls: d => d.endsWith('916') ? [] : nSlides(21) }), /no maximo 20/)
+})
+
+test('5.103 D3: tabela de teto por rede, Instagram 20, TikTok 10 com minimo 4', async () => {
+  const { TETO_CARROSSEL, TETO_MAIOR, MIN_SLIDES_TIKTOK } = await import('../../midia-social/scripts/lib/redes.mjs')
+  assert.deepEqual(TETO_CARROSSEL, { instagram: 20, tiktok: 10 })
+  assert.equal(TETO_MAIOR, 20)
+  assert.equal(MIN_SLIDES_TIKTOK, 4)
+  const dez = montarPlano({ ...base, ls: d => d.endsWith('916') ? [] : nSlides(10) })
+  assert.deepEqual(dez.posts.map(x => x.rede), ['instagram', 'tiktok'], '10 slides ainda vao pro TikTok')
+})
+
+test('5.103 D3: carrossel com 11 slides sai do TikTok com o aviso de uma linha, sem cortar slide', () => {
+  const p = montarPlano({ ...base, ls: d => d.endsWith('916') ? [] : nSlides(11) })
+  assert.deepEqual(p.posts.map(x => x.rede), ['instagram'])
+  assert.equal(p.slides.length, 11, 'nenhum slide cortado')
+  const aviso = p.avisos.filter(a => /^TikTok fora: /.test(a))
+  assert.equal(aviso.length, 1, p.avisos.join(' | '))
+  assert.match(aviso[0], /11 slides e o TikTok aceita ate 10/)
+  assert.ok(!aviso[0].includes('\n'))
+  assert.throws(() => montarPlano({ ...base, redes: ['tiktok'], ls: d => d.endsWith('916') ? [] : nSlides(11) }), /nenhuma rede sobrou.*TikTok aceita ate 10/)
+})
+
+// medidas de mentira: o primeiro slide 1080x1350 e o video do nome pedido
+const medidas = tabela => f => tabela[f.split(/[\\/]/).pop()] || { largura: 1080, altura: 1350, duracao: 0 }
+const MISTO = ['slide-03.png', 'slide-01.png', 'slide-02.mp4', 'nota.txt']
+
+test('5.103 D4: acharMidia com png e mp4 misturados devolve os slides em ordem, com o tipo de cada um', () => {
+  const m = acharMidia('fin', { ls: d => d.endsWith('916') ? [] : MISTO, mtime: () => 1 })
+  assert.equal(m.tipo, 'carrossel')
+  assert.deepEqual(m.itens.map(i => [i.arquivo.split(/[\\/]/).pop(), i.tipo]), [['slide-01.png', 'imagem'], ['slide-02.mp4', 'video'], ['slide-03.png', 'imagem']])
+  assert.deepEqual(m.slides.map(s => s.split(/[\\/]/).pop()), ['slide-01.png', 'slide-02.mp4', 'slide-03.png'])
+  assert.throws(() => acharMidia('fin', { ls: () => ['slide-01.png', 'slide-02.png', 'slide-02.mp4'], mtime: () => 1 }), /dois slides com o numero 02/)
+  assert.throws(() => acharMidia('fin', { ls: () => ['slide-01.png', 'slide-02.mov'], mtime: () => 1 }), /so em mp4/)
+})
+
+test('5.103 D4: carrossel com video sai do TikTok com o aviso e passa na conferencia de proporcao e duracao', () => {
+  const p = montarPlano({ ...base, ls: d => d.endsWith('916') ? [] : [...MISTO, 'slide-04.png'], medir: medidas({ 'slide-02.mp4': { largura: 1080, altura: 1350, duracao: 60 } }) })
+  assert.deepEqual(p.posts.map(x => x.rede), ['instagram'])
+  assert.equal(p.avisos.filter(a => a === 'TikTok fora: carrossel com video so vai pro Instagram').length, 1, p.avisos.join(' | '))
+  assert.deepEqual(p.itens.map(i => i.tipo), ['imagem', 'video', 'imagem', 'imagem'])
+})
+
+test('5.103 D4: video com proporcao diferente da do primeiro slide recusa', () => {
+  const ls = d => d.endsWith('916') ? [] : MISTO
+  assert.doesNotThrow(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-02.mp4': { largura: 720, altura: 900, duracao: 10 } }) }), 'canario: 720x900 e a mesma 4:5')
+  assert.throws(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-02.mp4': { largura: 1080, altura: 1920, duracao: 10 } }) }), /proporcao do primeiro/)
+})
+
+// Codex comum do bloco A: com o video como primeiro slide, ele era comparado com ele mesmo
+test('5.103 D4: video com proporcao diferente da do primeiro slide recusa, tambem com o video primeiro', () => {
+  const ls = d => d.endsWith('916') ? [] : ['slide-01.mp4', 'slide-02.png', 'slide-03.png']
+  assert.doesNotThrow(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-01.mp4': { largura: 1080, altura: 1350, duracao: 10 } }) }), 'canario: video 4:5 primeiro com PNGs 4:5 passa')
+  assert.throws(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-01.mp4': { largura: 1080, altura: 1920, duracao: 30 } }) }), /slide-02\.png esta em 1080x1350 e o primeiro slide em 1080x1920/)
+})
+
+test('5.103 D4: video de 61 s recusa', () => {
+  const ls = d => d.endsWith('916') ? [] : MISTO
+  assert.throws(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-02.mp4': { largura: 1080, altura: 1350, duracao: 61 } }) }), /61 s: video no carrossel vai ate 60 s/)
+  assert.throws(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-02.mp4': { largura: 1080, altura: 1350, duracao: 0 } }) }), /duracao/)
+})
+
+test('5.103 D4: carrossel so de imagem nao mede nada (nao precisa do ffprobe)', () => {
+  let chamou = 0
+  montarPlano({ ...base, ls: d => d.endsWith('916') ? [] : nSlides(4), medir: () => { chamou++; return {} } })
+  assert.equal(chamou, 0)
+})
+
+test('5.103 D4: medirMidia le largura, altura e duracao do ffprobe, vira a medida com rotacao e avisa sem ffprobe', async () => {
+  const { medirMidia } = await import('./plano.mjs')
+  const saida = (rot) => ({ status: 0, stdout: JSON.stringify({ streams: [{ codec_type: 'video', width: 1920, height: 1080, ...(rot ? { side_data_list: [{ rotation: rot }] } : {}) }, { codec_type: 'audio' }], format: { duration: '12.5' } }) })
+  const pedidos = []
+  assert.deepEqual(medirMidia('f/slide-02.mp4', (c, a, o) => { pedidos.push([c, o.timeout]); return saida(0) }), { largura: 1920, altura: 1080, duracao: 12.5 })
+  assert.deepEqual(pedidos, [['ffprobe', 60000]])
+  assert.deepEqual(medirMidia('f/slide-02.mp4', () => saida(-90)), { largura: 1080, altura: 1920, duracao: 12.5 })
+  assert.throws(() => medirMidia('f/slide-02.mp4', () => ({ error: new Error('spawnSync ffprobe ENOENT') })), /ffprobe, que vem com o ffmpeg/)
 })
 
 test('carrossel com final-916 de tamanho diferente recusa', () => {
   const ls = d => d.endsWith('916') ? ['slide-01.png'] : ['slide-01.png', 'slide-02.png', 'slide-03.png', 'slide-04.png']
   assert.throws(() => montarPlano({ ...base, ls }), /remontar/)
+})
+
+// Final do Codex na 5.103: carrossel ampliado de 10 pra 11 com a versao em pe antiga (10) em final-916/. O TikTok sai
+// pelo teto, e o final-916/ dele nao pode travar o Instagram num "remontar" que o slides.mjs --916 recusa acima de 10
+test('5.103 D3: final-916 antigo de carrossel ampliado acima de 10 nao trava o Instagram e nao sobe', () => {
+  const p = montarPlano({ ...base, ls: d => d.endsWith('916') ? nSlides(10) : nSlides(11) })
+  assert.deepEqual(p.posts.map(x => x.rede), ['instagram'])
+  assert.equal(p.slides.length, 11, 'canario: os 11 slides seguem no plano')
+  assert.deepEqual(p.slides916, [])
+  assert.equal(p.arquivos.length, 11, 'so os slides do Instagram sobem')
+  assert.ok(p.avisos.some(a => /^TikTok fora: .*11 slides/.test(a)), p.avisos.join(' | '))
 })
 
 test('idsValidosAgora le so a secao VALIDO AGORA', () => {

@@ -15,7 +15,8 @@ Pega a pasta `producao/<post>/`:
 
 - `final/` com **um** video `.mp4` (o mais novo que nao tenha `-preview` no nome) **ou** as imagens
   do carrossel (`slide-01.png`, `slide-02.png`...). Pra o TikTok, o carrossel pode ter uma versao
-  em pe em `final-916/`, com o mesmo numero de imagens.
+  em pe em `final-916/`, com o mesmo numero de imagens. No Instagram o carrossel mistura imagem e
+  video: um slide pode ser `slide-NN.mp4`, na ordem dos outros.
 - `post.md`, com a legenda, o titulo e a descricao do YouTube e a linha `ia: sim` ou `ia: nao`
   (quem escreve e a `/pauta`; o formato esta em `producao/_molde/post.md`).
 
@@ -90,6 +91,12 @@ chave no chat: a chave vai no arquivo `.env`.
 - O que esta agendado de verdade fica na secao "VALIDO AGORA" do `publicacao.md`; o Historico guarda
   cada passo. O `--apagar` tambem tira os ids de la.
 - Carrossel nao vai pro YouTube (o Buffer so publica video la) e so vai pro TikTok com 4 imagens ou mais.
+- Teto do carrossel por rede: ate 20 slides no Instagram e ate 10 no TikTok. De 11 a 20, o plano tira o
+  TikTok e diz isso numa linha; acima de 20, para sem cortar nada, e a pessoa escolhe o que sai da pasta.
+- Slide em video (`slide-NN.mp4`) so vai pro Instagram: com ele, o TikTok fica fora, com o aviso de uma
+  linha. Antes de subir, o script confere que o video e mp4, tem ate 60 s e esta na proporcao do
+  primeiro slide (o Instagram corta todos pela proporcao do primeiro). Medir o video pede o `ffprobe`,
+  que vem com o ffmpeg.
 - Categoria do Short no YouTube: `categoria_youtube` no `_contexto/midia-social.md` (22 = Pessoas e blogs).
 - O que se promete sobre o produto segue a regra do marketplace onde a pessoa vende: nada de
   promessa de efeito, cura ou resultado garantido na legenda.

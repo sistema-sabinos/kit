@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Historico de 30 dias do app (5.54, C4, decisao 6): grava desktopSessionCleanupPeriodDays: 30 no
-// ~/.claude/settings.json do usuario, nunca no do projeto (a chave vale so no settings do usuario
-// ou no gerenciado). Sem ela o app guarda as conversas sem prazo. Chamado no fim do /setup e do
-// /atualizar-kit e no aplicar do atualizar-projeto.mjs (depois do sim do /atualizar-sabinos).
-// Preserva as outras chaves; valor diferente de 30 vira 30; com 30 ja gravado o arquivo fica como
+// Historico de 14 dias (5.54, C4, decisao 6; 14 dias e as duas chaves desde a 5.103): grava
+// desktopSessionCleanupPeriodDays: 14 (app) e cleanupPeriodDays: 14 (VS Code e terminal) no
+// ~/.claude/settings.json do usuario, nunca no do projeto (a chave do app vale so no settings do usuario
+// ou no gerenciado). Sem a do app, o app guarda as conversas sem prazo; e ele so apaga a conversa mais
+// velha que os dois prazos (https://code.claude.com/docs/en/settings-reference.md), entao so a do app em
+// 14, com a outra no padrao de 30, guardaria 30. Chamado no fim do /setup e do /atualizar-kit e no
+// aplicar do atualizar-projeto.mjs (depois do sim do /atualizar-sabinos).
+// Preserva as outras chaves; valor diferente de 14 vira 14; com as duas em 14 o arquivo fica como
 // estava. JSON quebrado sai 2 sem gravar.
 // 5.79: grava tambem language: "portuguese" quando a chave falta ou esta vazia. O microfone do chat usa a mesma
 // chave e, vazia, ouve em ingles (https://code.claude.com/docs/en/voice-dictation). Idioma que a pessoa ja
@@ -14,7 +17,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const CHAVE = 'desktopSessionCleanupPeriodDays'
-export const DIAS = 30
+export const CHAVE_TERMINAL = 'cleanupPeriodDays'
+export const DIAS = 14
 export const CHAVE_IDIOMA = 'language'
 export const IDIOMA = 'portuguese'
 
@@ -34,9 +38,9 @@ export function gravarHistorico(home = homedir()) {
     if (!atual || typeof atual !== 'object' || Array.isArray(atual)) return { codigo: 2, caminho, estado: 'quebrado', idioma: 'quebrado' }
   }
   const idioma = semIdioma(atual[CHAVE_IDIOMA]) ? 'gravado' : (atual[CHAVE_IDIOMA] === IDIOMA ? 'igual' : 'outro')
-  const estado = atual[CHAVE] === DIAS ? 'igual' : 'gravado'
+  const estado = atual[CHAVE] === DIAS && atual[CHAVE_TERMINAL] === DIAS ? 'igual' : 'gravado'
   if (estado === 'igual' && idioma !== 'gravado') return { codigo: 0, caminho, estado, idioma }
-  const novo = { ...atual, [CHAVE]: DIAS }
+  const novo = { ...atual, [CHAVE]: DIAS, [CHAVE_TERMINAL]: DIAS }
   if (idioma === 'gravado') novo[CHAVE_IDIOMA] = IDIOMA
   mkdirSync(join(home, '.claude'), { recursive: true })
   writeFileSync(caminho, JSON.stringify(novo, null, 2) + '\n')
@@ -44,8 +48,8 @@ export function gravarHistorico(home = homedir()) {
 }
 
 const FRASE = {
-  gravado: c => `Historico do app: 30 dias, gravado em ${c}`,
-  igual: c => `Historico do app: ja estava em 30 dias em ${c}`,
+  gravado: c => `Historico do app: 14 dias no app e no VS Code ou terminal, gravado em ${c}`,
+  igual: c => `Historico do app: ja estava em 14 dias no app e no VS Code ou terminal em ${c}`,
   quebrado: c => `Historico do app: o ${c} tem JSON quebrado, nada foi gravado`,
 }
 const FRASE_IDIOMA = {

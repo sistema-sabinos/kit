@@ -438,8 +438,8 @@ qual é o próximo passo ao terminar cada etapa)".
    "igual" e nada é trocado: o que fica é o recibo `.sabinos/instalado.json` e o
    motor guardado, que deixam o `/atualizar-sabinos` saber, na versão seguinte,
    o que veio do SabinOS e o que é da pessoa. A saída do `aplicar` pode trazer
-   a linha que começa com `Historico do app:` (o prazo de 30 dias de conversas guardadas
-   neste computador) e a que começa com `Idioma do Claude e do microfone:` (o português do
+   a linha que começa com `Historico do app:` (o prazo de 14 dias de conversas guardadas
+   no app e no VS Code ou terminal deste computador) e a que começa com `Idioma do Claude e do microfone:` (o português do
    microfone do chat, que sem ele ouve em inglês): mostrar essas linhas como vieram. Se a primeira disser
    que o arquivo tem JSON quebrado, o arquivo tem um erro de escrita e nada foi
    gravado: dizer isso em uma frase e seguir, sem consertar sozinho.

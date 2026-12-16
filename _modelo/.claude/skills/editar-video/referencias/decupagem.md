@@ -48,6 +48,14 @@ quase sempre vem de escolher pelo texto sem ver a imagem.
   vezes. A ordem é a do roteiro aprovado.
 - **Erro de fala sai, fala solta que completa fica.** "Olha isso aqui" e "e o
   mais importante" ficam. Tropeço, palavra trocada e frase cortada no meio saem.
+- **Palavra combinada.** Bloco com `corta, corta` na coluna marca do
+  `trab/blocos.md` (o número é o mesmo do `bordas.md`): o aluno errou, disse
+  "corta, corta" e repetiu a frase. Corte do começo da tentativa errada até o
+  fim da segunda palavra "corta", e fica a repetição, que vem depois. Com
+  `(com o N)`, os dois "corta" caíram em blocos vizinhos, o primeiro no fim de
+  um e o segundo no começo do outro. Quando a repetição começa no mesmo bloco do
+  segundo "corta", leve o começo desse trecho para depois da palavra, pela
+  tira. Sem a marca, vale a regra do take repetido.
 
 ## O arquivo `trab/decupagem.md`
 

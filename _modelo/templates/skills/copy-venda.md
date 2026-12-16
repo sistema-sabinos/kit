@@ -19,6 +19,8 @@ description: >
 - o guia visual da marca (linha "a marca" do Mapa no `AGENTS.md`; pasta de projeto com `marca/` própria usa a dela): só se o texto for pra peça visual
 - Concorrentes ou referências da seção `## Cliente e concorrência` do `empresa.md`, se houver
 - `marca/voz-do-cliente.md`: frases reais do cliente já registradas; pode não existir ainda na primeira vez (a própria skill cria)
+- `marca/provas.md`: a prova de cada afirmação, com a fonte; pode não existir ainda na primeira vez (a própria skill cria)
+- `/espionar-concorrente`, se estiver no projeto: conta quantos concorrentes fazem a mesma promessa
 
 ## Antes de escrever (formato de 4 partes, só o que ainda não estiver na memória)
 
@@ -62,6 +64,38 @@ a ser conseguir a primeira prova.
 Depois de escrever, reler cada afirmação como o cliente mais desconfiado, aquele que
 responde "ah, tá bom" em tudo. Se a frase seguinte não prova, prova ou corta.
 Adjetivo vira fato: "rápido" vira "chega em 40 minutos".
+
+## Onde a prova fica guardada
+
+Toda afirmação do texto que dá pra conferir (número, prazo, garantia, "mais vendido",
+resultado) precisa de prova guardada em `marca/provas.md`. Uma linha por afirmação,
+com a fonte: o arquivo, o print ou o número de onde ela saiu. Exemplo:
+
+`- "300 festas entregues em 2025": planilha de pedidos, dados/pedidos-2025.csv`
+
+Por que guardar: a lei do consumidor manda quem anuncia manter com ele os dados que
+sustentam o anúncio (CDC, art. 36, parágrafo único). E, se alguém questionar, quem
+tem de provar que é verdade é quem anunciou (CDC, art. 38).
+
+Afirmação sem linha no `marca/provas.md` sai da copy ou vira promessa suave: "muita
+gente volta pra comprar de novo" no lugar de "90% voltam". Linha sem fonte conta
+como sem prova. Prova nova que a pessoa contar entra no arquivo com o ok dela e com
+a fonte que ela disser. O arquivo nasce na primeira vez, com uma linha no topo
+explicando o que é.
+
+## A promessa que todo mundo faz
+
+Pra cada promessa principal do texto, contar quantos concorrentes já fazem a mesma
+promessa. A conta sai da `/espionar-concorrente`, quando ela estiver no projeto. Sem
+ela, a IA diz que não contou, e nunca chuta o número.
+
+Promessa que todos os concorrentes fazem não ajuda o cliente a escolher. Ela vira
+sinal pra buscar um ângulo próprio: o diferencial da `## Diferencial` do
+`empresa.md`, uma prova que só você tem, ou uma frase do cliente que ninguém usa.
+
+Ao lado do texto entregue, uma linha por promessa principal. Exemplos: "entrega no
+mesmo dia: 4 de 5 concorrentes prometem" / "entrega no mesmo dia: não contei, a
+/espionar-concorrente não está no projeto".
 
 ## Objeções, antes de o cliente falar
 
@@ -121,6 +155,8 @@ Vale pro fluxo completo (o modo rápido tem a conferência dele, ver mais abaixo
 
 - [ ] A temperatura de quem lê bate com o gancho
 - [ ] Cada promessa tem prova logo depois, ou saiu do texto
+- [ ] Cada afirmação que dá pra conferir tem linha com a fonte no `marca/provas.md`, ou saiu, ou virou promessa suave
+- [ ] Cada promessa principal tem a conta de quantos concorrentes fazem a mesma, ou a linha dizendo que não contou
 - [ ] Objeções antecipadas: 3 a 5 em peça longa, só a principal em peça curta (anúncio, legenda, mensagem)
 - [ ] Uma ideia central só, e não três
 - [ ] Zero travessão e zero "não é X, é Y"
