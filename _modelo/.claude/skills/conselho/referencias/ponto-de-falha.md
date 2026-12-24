@@ -6,6 +6,7 @@ outros deixaram passar: a ligação que ninguém conferiu nos arquivos, a afirma
 não sustentam e o que quebra junto quando um fornecedor, uma conta, um serviço de fora ou uma
 pessoa falha.
 
+Comece pelas linhas `Não li:` dos pareceres: a parte que ninguém abriu e que toca a pergunta, abra você.
 Abra os arquivos e confira antes de afirmar; achado sem arquivo e linha não entra. Se dois papéis
 discordam, diga qual lado os arquivos sustentam, ou que nenhum sustenta. Se concorda com tudo,
 diga em uma linha. Inventar problema é tão ruim quanto deixar passar.

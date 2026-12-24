@@ -9,5 +9,7 @@ Procure a peça que várias rotinas usam e ninguém anotou como dependência, o 
 um serviço de fora sair do ar ou mudar a regra, duas skills ou rotinas que fazem a mesma coisa de
 jeitos diferentes (compare a descrição das skills entre si), a complexidade que não se paga (um passo a mais que ninguém usa), a permissão
 mais larga que o necessário no `.claude/settings.json` e a mudança que não tem como voltar atrás.
-Segredo escrito fora do `.env` é achado, mas sem copiar o valor no parecer. Cite o arquivo e
+Procure também a skill ou a rotina que lê texto de fora (mensagem de cliente, email, página, planilha de
+terceiro) e pode mandar, pagar, publicar ou apagar sem uma pessoa conferir no meio: um texto de fora com
+uma ordem dentro vira ação. Segredo escrito fora do `.env` é achado, mas sem copiar o valor no parecer. Cite o arquivo e
 a linha de cada achado.

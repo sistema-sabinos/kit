@@ -389,7 +389,7 @@ const OBRIGATORIOS = [
   '_modelo/.claude/skills/diretoria/referencias/cadeira-pe-no-chao.md',
   // 5.68: o /conselho, o papel que ele despacha (so leitura, Gate 2) e a copia da pasta-mae
   '_modelo/.claude/skills/conselho/SKILL.md', '_modelo/.claude/agents/conselho-conselheiro.md',
-  '_modelo/.claude/skills/conselho/scripts/copia.mjs',
+  '_modelo/.claude/skills/conselho/scripts/copia.mjs', '_modelo/.claude/skills/conselho/scripts/indice.mjs',
   '_modelo/.claude/skills/conselho/referencias/fluxo.md',
   '_modelo/.claude/skills/conselho/referencias/ferramentas-dados.md',
   '_modelo/.claude/skills/conselho/referencias/dono-tempo.md',

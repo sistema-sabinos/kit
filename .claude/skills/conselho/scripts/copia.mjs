@@ -5,7 +5,10 @@
 // mesmo se a reuniao caiu antes da ata.
 // Uso (da raiz do projeto):
 //   node .claude/skills/conselho/scripts/copia.mjs antes <arquivo> [<arquivo>...] --reuniao <AAAA-MM-DD-tema>
-//   node .claude/skills/conselho/scripts/copia.mjs voltar [--reuniao <AAAA-MM-DD-tema>]...
+//   node .claude/skills/conselho/scripts/copia.mjs lista [--reuniao <AAAA-MM-DD-tema>]
+//   node .claude/skills/conselho/scripts/copia.mjs voltar --reuniao <AAAA-MM-DD-tema> [--reuniao ...]
+// O voltar sem nome nao volta nada: a ultima do registro pode nao ser a ultima reuniao (a que nao guardou
+// copia nao aparece ali), e em uso real ele voltaria a reuniao errada (2026-12-24). Ele mostra a lista e para.
 // Com mais de um --reuniao, as reunioes voltam juntas (as que se cruzaram nos mesmos arquivos).
 // A reuniao se chama como a ata (data e tema), pra duas reunioes de mesmo tema em dias diferentes
 // nao se misturarem. Na volta, o que esta no arquivo agora fica guardado antes, entao nada se perde.
@@ -126,16 +129,64 @@ function antes(projeto, args, agora) {
   return { codigo: 0, stdout: saida.join(LF) }
 }
 
+// linha do registro que nao da pra voltar: arquivo recusado, copia apagada ou registro mexido a mao
+const semCopia = (projeto, l) => l.acao === 'antes' && (!alvo(projeto, l.arquivo) || (l.copia !== 'novo' &&
+  (!barra(l.copia || '').startsWith(barra(PASTA) + '/') || l.copia.includes('..') || !existsSync(join(projeto, l.copia)) || !dentro(projeto, join(projeto, l.copia)))))
+
+// arquivo guardado que virou pasta depois da reuniao: nao tem onde voltar
+const virouPasta = (projeto, l) => { const a = l.acao === 'antes' && l.copia !== 'novo' && alvo(projeto, l.arquivo); return !!a && existsSync(a.cheio) && !statSync(a.cheio).isFile() }
+// a volta recusa a reuniao inteira por um arquivo so: a que ela recusaria sai dita, e nunca prometida
+function separar(projeto, grupos) {
+  const linhas = linhasDoRegistro(projeto), boas = [], ruins = []
+  for (const g of grupos) {
+    const da = linhas.filter(l => l.tema === g[0]), nomes = f => [...new Set(da.filter(l => f(projeto, l)).map(l => l.arquivo))].join(', ')
+    const falta = nomes(semCopia), pasta = nomes(virouPasta)
+    if (falta || pasta) ruins.push(`reuniao ${g[0]} nao volta: ${[falta && `falta a copia de ${falta}`, pasta && `${pasta} virou pasta`].filter(Boolean).join('; ')}`)
+    else boas.push(g)
+  }
+  return { boas, ruins }
+}
+
+// reunioes com copia que ainda nao voltaram, da mais nova pra mais velha, com os arquivos de cada uma
+function comCopia(linhas) {
+  const voltadas = new Set(linhas.filter(l => l.acao === 'voltou').map(l => l.tema))
+  const grupos = new Map()
+  for (const l of linhas) if (l.acao === 'antes' && !voltadas.has(l.tema)) {
+    const arquivos = grupos.get(l.tema) ?? new Set()
+    grupos.delete(l.tema)
+    grupos.set(l.tema, arquivos.add(l.arquivo))
+  }
+  return [...grupos].reverse()
+}
+const mostrar = grupos => grupos.map(([tema, arquivos]) => `reuniao ${tema}: ${[...arquivos].join(', ')}`).join(LF)
+
+// so leitura: o que cada reuniao tem guardado, pra resposta so prometer a volta do que volta
+function lista(projeto, args) {
+  const tema = opcao(args, '--reuniao')
+  if (args.includes('--reuniao') && !TEMA.test(tema ?? '')) return { codigo: 2, stderr: 'uso: copia.mjs lista [--reuniao <AAAA-MM-DD-tema>]' }
+  if (!registroDentro(projeto)) return { codigo: 2, stderr: `recusado: ${barra(PASTA)} aponta pra fora do projeto` }
+  const grupos = comCopia(linhasDoRegistro(projeto)).filter(([t]) => !tema || t === tema)
+  if (!grupos.length) return { codigo: 1, stdout: tema ? `sem copia: nada da reuniao ${tema} volta por aqui` : 'nenhuma reuniao com copia guardada' }
+  const { boas, ruins } = separar(projeto, grupos)
+  return { codigo: boas.length ? 0 : 1, stdout: [mostrar(boas), ...ruins].filter(Boolean).join(LF) }
+}
+
 function voltar(projeto, args, agora) {
   // varias reunioes juntas (--reuniao A --reuniao B): reunioes que se cruzaram nos mesmos arquivos
   // so voltam limpas juntas, cada arquivo pro estado de antes da primeira delas (final do Codex)
   const pedidos = args.flatMap((a, i) => a === '--reuniao' ? [args[i + 1]] : [])
-  if (pedidos.some(p => !TEMA.test(p ?? ''))) return { codigo: 2, stderr: 'uso: copia.mjs voltar [--reuniao <AAAA-MM-DD-tema>]...' }
+  if (pedidos.some(p => !TEMA.test(p ?? ''))) return { codigo: 2, stderr: 'uso: copia.mjs voltar --reuniao <AAAA-MM-DD-tema> [--reuniao ...]' }
   if (!registroDentro(projeto)) return { codigo: 2, stderr: `nao voltei nada: ${barra(PASTA)} aponta pra fora do projeto` }
   const linhas = linhasDoRegistro(projeto)
   const doAntes = linhas.filter(l => l.acao === 'antes')
-  const temas = new Set(pedidos.length ? pedidos : doAntes.slice(-1).map(l => l.tema))
-  if (!temas.size) return { codigo: 1, stdout: 'nada pra voltar: o registro esta vazio' }
+  const temas = new Set(pedidos)
+  if (!temas.size) {
+    const grupos = comCopia(linhas)
+    if (!grupos.length) return { codigo: 1, stdout: 'nada pra voltar: nenhuma reuniao com copia guardada' }
+    const { boas, ruins } = separar(projeto, grupos)
+    if (!boas.length) return { codigo: 1, stdout: [`nada mudou, e nenhuma reuniao volta por aqui:`, ...ruins].join(LF) }
+    return { codigo: 1, stdout: `nada mudou: diga qual reuniao voltar, com --reuniao. Com copia guardada, da mais nova pra mais velha:${LF}${mostrar(boas.slice(0, 5))}${grupos.length > Math.min(boas.length, 5) ? `${LF}e mais ${grupos.length - Math.min(boas.length, 5)}: copia.mjs lista mostra todas` : ''}` }
+  }
   const voltadas = new Set(linhas.filter(l => l.acao === 'voltou').map(l => l.tema))
   for (const t of temas) {
     if (voltadas.has(t)) return { codigo: 1, stdout: `nada pra voltar: a reuniao ${t} ja voltou` }
@@ -143,12 +194,11 @@ function voltar(projeto, args, agora) {
   }
   const daReuniao = doAntes.filter(l => temas.has(l.tema))
   // tudo conferido antes de mexer: copia que sumiu ou registro mexido a mao nao volta nada pela metade (interna do ramo)
-  const ruim = daReuniao.find(l => !alvo(projeto, l.arquivo) || (l.copia !== 'novo' &&
-    (!barra(l.copia || '').startsWith(barra(PASTA) + '/') || l.copia.includes('..') || !existsSync(join(projeto, l.copia)) || !dentro(projeto, join(projeto, l.copia)))))
+  const ruim = daReuniao.find(l => semCopia(projeto, l))
   if (ruim) return { codigo: 2, stderr: `nao voltei nada: falta a copia de ${ruim.arquivo} (${ruim.copia}), apagada ou o registro foi mexido` }
   // arquivo que virou pasta depois da reuniao nao tem onde voltar: recusa antes de mexer em qualquer
   // um, senao a reuniao ficaria marcada como voltada sem ele (final do Codex)
-  const virou = daReuniao.find(l => l.copia !== 'novo' && existsSync(alvo(projeto, l.arquivo).cheio) && !statSync(alvo(projeto, l.arquivo).cheio).isFile())
+  const virou = daReuniao.find(l => virouPasta(projeto, l))
   if (virou) return { codigo: 2, stderr: `nao voltei nada: ${virou.arquivo} virou pasta depois da reuniao; tire a pasta do caminho e peca de novo` }
   // outra reuniao que ainda nao voltou e mexeu num destes arquivos depois da primeira vez que esta mexeu
   // perderia a mudanca dela (interna do ramo); conta da primeira vez em cada arquivo, nao do fim da
@@ -209,7 +259,8 @@ export function rodar(args, { projeto = process.cwd(), agora = new Date() } = {}
   const raiz = resolve(projeto)
   if (args[0] === 'antes') return antes(raiz, args, agora)
   if (args[0] === 'voltar') return voltar(raiz, args, agora)
-  return { codigo: 2, stderr: 'uso: copia.mjs antes <arquivo> --reuniao <tema> | copia.mjs voltar [--reuniao <tema>]' }
+  if (args[0] === 'lista') return lista(raiz, args)
+  return { codigo: 2, stderr: 'uso: copia.mjs antes <arquivo> --reuniao <tema> | copia.mjs lista [--reuniao <tema>] | copia.mjs voltar --reuniao <tema>' }
 }
 
 function chamadoDireto() {

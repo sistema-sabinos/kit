@@ -2,7 +2,7 @@
 name: diretoria
 description: >
   Reúne a Diretoria do negócio, que lê o projeto por vários ângulos e mostra o risco.
-  Custa umas 6 conversas normais e só roda com o sim. Oferecer (nunca rodar sozinha)
+  Custa de 10 a 20 conversas normais e só roda com o sim. Oferecer (nunca rodar sozinha)
   quando a pessoa vai gastar, contratar ou assinar algo, no check-up do mês do negócio,
   quando o negócio mudou de fase e no "Como foi?" de uma decisão antiga. Rodar quando a
   pessoa disser "chama a diretoria". Dúvida do dia a dia fica na conversa normal.
@@ -50,12 +50,12 @@ como as áreas e os processos do negócio se ligam é o `/conselho`, outra reuni
 Antes de qualquer leitura, uma mensagem curta:
 
 "Posso levar isso pra Diretoria: até cinco leituras do seu projeto, cada uma de um ângulo
-(dinheiro, vendas, operação, regras e um olhar de fora no fim). Gasta umas 6
+(dinheiro, vendas, operação, regras e um olhar de fora no fim). Gasta de 10 a 20
 conversas normais da sua cota. Quer?"
 
-(Os números vêm do teste de 2026-11-14: uma reunião completa gastou uns 250 mil tokens
-novos, umas 6 vezes uma conversa comum com o mesmo material. Cota é dado que muda com o
-plano da pessoa.)
+(Os números vêm de uma reunião completa medida em 2026-12-24 num projeto com muita história: 17
+vezes uma conversa comum. No teste de 2026-11-14, com negócio pequeno e o modelo de antes, foram 6;
+com o de hoje a conta por leitura passa de 10. Muda com o modelo, com o projeto e com o plano.)
 
 Sem o sim, a conversa segue normal. Com o sim, Passo 2.
 

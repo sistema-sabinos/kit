@@ -1,12 +1,13 @@
 {
- "versao": "5.81",
+ "versao": "5.82",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
   },
   ".claude/agents/conselho-conselheiro.md": {
    "7a241a0b68e764d5": "5.56",
-   "c226e980ed9596ab": "5.67"
+   "c226e980ed9596ab": "5.67",
+   "c5a004b025fde867": "5.82"
   },
   ".claude/agents/copywriter.md": {
    "c8a7c2ee22a5a5f7": "anterior-3.6"
@@ -574,7 +575,7 @@
    "23d39577b4182580": "anterior-5.4",
    "3cdadc95d35b5922": "5.4",
    "420f89354262d536": "anterior-5.4",
-   "a087bf58d646732d": "5.81",
+   "a087bf58d646732d": "anterior-5.81",
    "ebb0aec63113ca62": "5.18",
    "f0c02eaf99fb58e2": "5.81"
   },
@@ -583,8 +584,8 @@
    "0bd528ce7fc83663": "5.81",
    "326e498f098cc9b5": "5.7",
    "5221f6ec68364af5": "anterior-5.46",
-   "5a6adf9857c72ffb": "5.81",
-   "64be1b83925059ac": "5.81",
+   "5a6adf9857c72ffb": "anterior-5.81",
+   "64be1b83925059ac": "anterior-5.81",
    "76b8e4f9e3aca165": "anterior-5.70",
    "90710f7f9c9eb465": "5.1",
    "b6950577c0e71f23": "5.70",
@@ -832,10 +833,10 @@
    "2db33ebe8c929d73": "anterior-4.6",
    "3c71660cffd8ffbb": "5.20",
    "49297760a39c08e4": "anterior-4.6",
-   "4b2be380717602b4": "5.81",
+   "4b2be380717602b4": "anterior-5.81",
    "5bcd0286ebac2f80": "anterior-4.6",
    "72f20afacdb861e2": "5.7",
-   "9b50738fa4bb5bd5": "5.81",
+   "9b50738fa4bb5bd5": "anterior-5.81",
    "cfb6e991cc8cb8c3": "5.81",
    "ead52a84d74d9acd": "4.6"
   },
@@ -885,6 +886,7 @@
    "4528ce98f080867d": "anterior-4.3",
    "4a786671cd0e69bc": "5.55",
    "4e8061a15ea81e13": "anterior-5.43",
+   "50c75b2394db8ab4": "5.82",
    "5e38bfaa286107ef": "5.7",
    "624793af9662c066": "anterior-5.43",
    "64e5e3c8a763929c": "anterior-5.43",
@@ -1026,7 +1028,7 @@
    "cf7f4d90a038e6b0": "anterior-5.70"
   },
   ".claude/skills/caixa/referencias/fatos.md": {
-   "7216ef151e2fc8fe": "5.81",
+   "7216ef151e2fc8fe": "anterior-5.81",
    "8c4fddbfcddbc1da": "4.6",
    "e0d9eacb9bf77508": "5.81"
   },
@@ -1384,7 +1386,7 @@
    "2a42a50ab61116c7": "4.9",
    "3684da02cb3db118": "4.6",
    "8fecbfb5ba1601e3": "anterior-3.8",
-   "c101551189dc0cde": "5.81",
+   "c101551189dc0cde": "anterior-5.81",
    "dd876ed6fe956222": "3.8",
    "e687fe93ae2b05a3": "anterior-3.8",
    "e7cb1745fb89a9fd": "5.81",
@@ -1793,6 +1795,8 @@
    "ff75ecd69edf1585": "4.1"
   },
   ".claude/skills/conselho/SKILL.md": {
+   "045b424f9fff4d5b": "5.82",
+   "1b76285f29f17e3b": "5.82",
    "23fdf528b8bc75d9": "5.67",
    "27b45ec31b4d8b7e": "5.70",
    "2901b4ccd3136f82": "anterior-5.56",
@@ -1800,22 +1804,26 @@
    "63f889daf171c485": "anterior-5.56",
    "66b6d46d88693c2d": "anterior-5.56",
    "719d69c8b1ef843e": "anterior-5.67",
+   "b0b1b1605d94fc3c": "5.82",
    "e6265c26cb0d1690": "anterior-5.67",
    "ec22182472083c5a": "5.56"
   },
   ".claude/skills/conselho/referencias/arquiteto-ia.md": {
    "0302910ae1c962f3": "anterior-5.67",
    "893f5830431ec88d": "anterior-5.67",
-   "fef4a5399a7a5a1d": "5.67"
+   "fef4a5399a7a5a1d": "5.67",
+   "ffa3420e3b869a94": "5.82"
   },
   ".claude/skills/conselho/referencias/cientista-dados.md": {
-   "7f255e62ee948f2b": "5.67"
+   "7f255e62ee948f2b": "5.67",
+   "b2ca6d1794e07260": "5.82"
   },
   ".claude/skills/conselho/referencias/dono-tempo.md": {
    "87ba6a73efad8435": "5.56"
   },
   ".claude/skills/conselho/referencias/engenheiro-llmops.md": {
-   "127ebc3a3c065819": "5.67"
+   "127ebc3a3c065819": "5.67",
+   "7512c0859c8a392c": "5.82"
   },
   ".claude/skills/conselho/referencias/engenheiro-ml.md": {
    "ac1b41cc0e965a3e": "5.67"
@@ -1828,15 +1836,24 @@
   },
   ".claude/skills/conselho/referencias/ponto-de-falha.md": {
    "09a65a0e4666f988": "5.67",
+   "75269ff8d8f7eb8f": "5.82",
    "81a71a13568396a3": "5.56"
   },
   ".claude/skills/conselho/scripts/copia.mjs": {
+   "0fd41a1d1a893003": "5.82",
    "5654df0f4d8a4c7a": "anterior-5.56",
    "7dd5e5d5948b5f95": "5.56",
    "88e1bcd707e863ae": "anterior-5.56",
+   "9216c930b684fc6c": "5.82",
    "ac3c23e789333053": "anterior-5.56",
+   "b55b2807f74724aa": "5.82",
    "b71cd4d07a8a1e48": "anterior-5.56",
    "fefb94294d41de13": "anterior-5.56"
+  },
+  ".claude/skills/conselho/scripts/indice.mjs": {
+   "4601e477f6efd94d": "5.82",
+   "50aa2207ad3da881": "5.82",
+   "795b3741409ec513": "5.82"
   },
   ".claude/skills/cortar-video/SKILL.md": {
    "0d8800d82374e68f": "anterior-5.78",
@@ -1936,6 +1953,7 @@
    "9281004fadea9912": "anterior-5.55",
    "9d96646138c700e4": "anterior-5.53",
    "a3eca5c46929d406": "5.53",
+   "b46a5e814a8f161e": "5.82",
    "b6c0fcc7762013d0": "anterior-5.53",
    "b733b27be767de51": "5.56",
    "cc8b686d0a11c234": "anterior-5.55",
@@ -2888,6 +2906,7 @@
    "0ea5672813d1c158": "5.55",
    "125b0d71fd20698f": "anterior-3.0",
    "277acdba56845c48": "4.4",
+   "27e75f7de28c5b04": "5.82",
    "2d037be72aa48ec0": "5.52",
    "463dd3b295ef70c8": "3.7",
    "4cfe5288be5dce49": "3.0",
@@ -3004,7 +3023,7 @@
   },
   ".claude/skills/mei/SKILL.md": {
    "0cc9ac7ebc4a780f": "anterior-5.70",
-   "10f89c34d86098c5": "5.81",
+   "10f89c34d86098c5": "anterior-5.81",
    "196244b93665959e": "5.7",
    "3493a95761683f5f": "4.6",
    "36e246cb8f910806": "5.70",
@@ -3017,7 +3036,7 @@
   },
   ".claude/skills/mei/referencias/fatos.md": {
    "1e486ea409718a98": "5.81",
-   "3db0cf0b385b2a76": "5.81",
+   "3db0cf0b385b2a76": "anterior-5.81",
    "46397e33455b3689": "4.6",
    "fe132253089fc930": "anterior-4.6"
   },
@@ -4034,7 +4053,7 @@
    "065b184bf20e3dc0": "anterior-3.0",
    "0712026e19d48034": "5.77",
    "0eae47ca101674ee": "4.1",
-   "15cfe4646c29b17f": "5.81",
+   "15cfe4646c29b17f": "anterior-5.81",
    "16d2afb3add7da4e": "anterior-5.77",
    "28e3c9e500cf909f": "anterior-4.1",
    "2f4419fbcadb7ae4": "anterior-5.14",
@@ -4433,7 +4452,8 @@
  "mae": {
   ".claude/agents/conselho-conselheiro.md": {
    "7a241a0b68e764d5": "5.56",
-   "c226e980ed9596ab": "5.67"
+   "c226e980ed9596ab": "5.67",
+   "c5a004b025fde867": "5.82"
   },
   ".claude/skills/.gitkeep": {
    "e3b0c44298fc1c14": "3.0"
@@ -4477,21 +4497,25 @@
    "fa385b945950f7ad": "5.54"
   },
   ".claude/skills/conselho/SKILL.md": {
+   "1b76285f29f17e3b": "5.82",
    "23fdf528b8bc75d9": "5.67",
    "27b45ec31b4d8b7e": "5.70",
    "ec22182472083c5a": "5.56"
   },
   ".claude/skills/conselho/referencias/arquiteto-ia.md": {
-   "fef4a5399a7a5a1d": "5.67"
+   "fef4a5399a7a5a1d": "5.67",
+   "ffa3420e3b869a94": "5.82"
   },
   ".claude/skills/conselho/referencias/cientista-dados.md": {
-   "7f255e62ee948f2b": "5.67"
+   "7f255e62ee948f2b": "5.67",
+   "b2ca6d1794e07260": "5.82"
   },
   ".claude/skills/conselho/referencias/dono-tempo.md": {
    "87ba6a73efad8435": "5.56"
   },
   ".claude/skills/conselho/referencias/engenheiro-llmops.md": {
-   "127ebc3a3c065819": "5.67"
+   "127ebc3a3c065819": "5.67",
+   "7512c0859c8a392c": "5.82"
   },
   ".claude/skills/conselho/referencias/engenheiro-ml.md": {
    "ac1b41cc0e965a3e": "5.67"
@@ -4504,13 +4528,22 @@
   },
   ".claude/skills/conselho/referencias/ponto-de-falha.md": {
    "09a65a0e4666f988": "5.67",
+   "75269ff8d8f7eb8f": "5.82",
    "81a71a13568396a3": "5.56"
   },
   ".claude/skills/conselho/scripts/copia.mjs": {
+   "0fd41a1d1a893003": "5.82",
    "7dd5e5d5948b5f95": "5.56"
   },
   ".claude/skills/conselho/scripts/copia.test.mjs": {
-   "5393fd9d1ab6b359": "5.56"
+   "5393fd9d1ab6b359": "5.56",
+   "a907e2e96221a8e4": "5.82"
+  },
+  ".claude/skills/conselho/scripts/indice.mjs": {
+   "50aa2207ad3da881": "5.82"
+  },
+  ".claude/skills/conselho/scripts/indice.test.mjs": {
+   "84f8dc9322bfc5b1": "5.82"
   },
   ".claude/skills/find-skills/SKILL.md": {
    "5924ba36058bcb50": "3.0",
@@ -4797,6 +4830,7 @@
    "43396d7fe369f57d": "4.4",
    "43abc75bed4d12ef": "5.68",
    "4792b961317f63f2": "4.6",
+   "47bce132fee495b7": "5.82",
    "4b4dc94433599ba1": "3.7",
    "4b5f08e24ab8f859": "3.4",
    "4b8c04ca686f9657": "5.79",
@@ -4900,6 +4934,7 @@
    "46ddf28762d070de": "5.53",
    "49a506dd32096b01": "3.11",
    "4a53900bbc603256": "5.78",
+   "4aaac2350db89ab8": "5.82",
    "4c673c95a8dcd8ad": "5.32",
    "4ccf541be996cb55": "5.54",
    "4da33b375501651a": "5.5",
@@ -5159,6 +5194,7 @@
    "9c3d9ea4b9a3a194": "5.77",
    "ad2de54e4d56cc1e": "5.15",
    "add687b17c584993": "5.71",
+   "afe86919196e92ae": "5.82",
    "b855fca6dde60242": "5.14",
    "bc081fb7713b8c5c": "5.25",
    "c038c00906f96c5d": "3.11",
@@ -5213,6 +5249,7 @@
    "627b322ab232fd9c": "5.26",
    "67b17693c12dce70": "3.0",
    "73ce0f969bc2fb62": "5.33",
+   "7529b7996dc00d55": "5.82",
    "7651b5c4fad9c25c": "5.54",
    "80d688f30459e491": "5.43",
    "8511f61b8c9e66e8": "4.4",
@@ -5682,7 +5719,11 @@
    "39e768ed8e393d3d": "5.17"
   },
   "_modelo/.claude/skills/conselho/scripts/copia.test.mjs": {
-   "5393fd9d1ab6b359": "5.56"
+   "5393fd9d1ab6b359": "5.56",
+   "a907e2e96221a8e4": "5.82"
+  },
+  "_modelo/.claude/skills/conselho/scripts/indice.test.mjs": {
+   "84f8dc9322bfc5b1": "5.82"
   },
   "_modelo/.claude/skills/cortar-video/scripts/conferir-cortes.test.mjs": {
    "a1045566c598dc36": "5.78"

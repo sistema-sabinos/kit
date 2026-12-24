@@ -2,7 +2,7 @@
 name: conselho
 description: >
   Reúne o Conselho do projeto ou da pasta-mãe e aponta o que está quebrado ou caro. Gasta
-  umas 6 conversas normais ou mais, só com o sim. Rodar quando a pessoa chamar /conselho
+  umas 10 conversas normais (com muita história, de 15 a 35), só com o sim. Rodar quando a pessoa chamar /conselho
   ou disser "chama o conselho", "reunião do conselho", "como meus projetos se ligam" ou
   "revisão técnica das minhas skills". Pedido de conselho ou opinião ("me dá um conselho",
   "o que você acha") fica na conversa normal; conselheiro de uma pessoa famosa é a
@@ -39,7 +39,7 @@ precisa da pessoa pra dizer sim no aviso e pra decidir o vermelho.
 
 ## Passo 1, a mesa e o aviso
 
-Antes de qualquer leitura, escolher a mesa pelo assunto do pedido:
+Antes de abrir qualquer arquivo, escolher a mesa pelo assunto do pedido:
 
 - **técnica**: o pedido fala de skill, agente, robô, automação, rotina agendada, script, prompt,
   IA, modelo, custo de IA ou de serviço pago, integração, dado ou medida.
@@ -50,23 +50,39 @@ Antes de qualquer leitura, escolher a mesa pelo assunto do pedido:
   pergunta só, com as três opções e o custo de cada uma, e seguir com a escolhida.
 
 As duas mesas juntas nunca saem por padrão: a mista só vem quando o pedido fala dos dois lados ou
-a pessoa escolhe. Depois, uma mensagem curta com a mesa:
+a pessoa escolhe.
+
+O custo depende de quanta história o projeto tem. Com a lista de textos do Passo 2 (só os nomes, sem
+abrir), rodar:
+
+`node .claude/skills/conselho/scripts/indice.mjs <arquivo> [<arquivo>...]`
+
+A primeira linha diz a faixa, e o número do aviso sai daqui:
+
+| Mesa | Faixa pequena | Faixa grande |
+|---|---|---|
+| organização | umas 10 | de 15 a 20 |
+| técnica | umas 10 | de 15 a 20 |
+| mista | umas 20 | de 25 a 35 |
+
+Depois, uma mensagem curta com a mesa e o número:
 
 - organização: "Posso chamar o Conselho: quatro leituras dos seus arquivos, cada uma de um ângulo
   (como o trabalho passa de mão em mão, ferramentas e dados, o que depende só de você e o que
-  quebra junto). Gasta umas 6 conversas normais da sua cota. Quer?"
-- técnica: "Posso chamar o Conselho técnico: cinco leituras dos seus arquivos (como as peças
-  técnicas se apoiam, como a IA é usada, onde um modelo que aprende ajudaria, o que os números
-  mostram e o que quebra junto). Gasta umas 4 conversas normais da sua cota. Quer?"
-- mista: "Posso chamar o Conselho com as duas mesas: oito leituras dos seus arquivos (a
-  organização e a parte técnica, e o que quebra junto). Gasta umas 6 conversas normais da sua
-  cota, ou mais na pasta-mãe. Quer?"
+  quebra junto). Gasta <número> conversas normais da sua cota. Quer?"
+- técnica: "Posso chamar o Conselho técnico: quatro leituras dos seus arquivos (como as peças
+  técnicas se apoiam, como a IA é usada, o que os números mostram e o que quebra junto). Gasta
+  <número> conversas normais da sua cota. Quer?"
+- mista: "Posso chamar o Conselho com as duas mesas: sete leituras dos seus arquivos (a
+  organização e a parte técnica, e o que quebra junto). Gasta <número> conversas normais da sua
+  cota. Quer?"
 
-(O número vem do teste de 2026-11-16: a reunião mais cara, a da pasta-mãe, gastou umas 6 vezes
-os tokens novos de uma conversa comum com o mesmo pedido; num projeto, de 3 a 5 vezes. O da técnica
-vem do teste de 2026-12-03, do mesmo jeito: de 3 a 4 vezes, na pasta-mãe inclusive. A mista só foi
-medida num projeto, umas 5 vezes; o aviso dela fica no teto da organização. Cota é dado que muda
-com o plano da pessoa.)
+Com o papel de ML na mesa (Passo 4), é uma leitura a mais, e o aviso diz qual.
+
+(O número vem de 25 reuniões de verdade num projeto só, de 2026-12-10 a 2026-12-24, e de duas de teste em
+2026-12-24, contra a conversa comum do teste de 2026-11-14. Com o modelo de hoje, cada leitura gastou quase
+3 conversas num projeto de até 200 KB de texto e de 3 a 4,5 acima disso. A organização e a mista pequena
+não foram medidas assim: o número delas sai da mesma conta por leitura. Muda com o modelo e com o plano.)
 
 Sem o sim, a conversa segue normal. Com o sim, Passo 2.
 
@@ -91,6 +107,10 @@ ou robô (com arquivo `.mjs`, `.js`, `.py` ou `.ps1` fora de `.claude/`, sem `no
 nomes das pastas de `.claude/skills/` e as pastas com script ou robô; e a pasta `_ferramentas/` da
 mãe. Skill e ferramenta que vieram do SabinOS e ninguém mexeu se atualizam pelo `/atualizar-sabinos`:
 achado nelas vai pra resposta como aviso, nunca como mudança.
+
+**Ninguém escolhe trecho pelos papéis.** Cada um recebe o caminho dos arquivos inteiros e, dos grandes, o
+índice que o `indice.mjs` imprimiu (rodar de novo se a lista mudou). O índice mostra onde está cada
+coisa; quem decide o que abrir é o papel.
 
 Ficam fora sempre: `.env`, `.mcp.json` e qualquer arquivo de senha, `~/.claude`, pasta de fora
 deste lugar. A pergunta da reunião sai com as palavras da pessoa; sem pergunta, vale "como as
@@ -120,8 +140,12 @@ reiniciar; nunca trocar calado por outro tipo de subagente.
 Os papéis da mesa rodam juntos, e o Ponto de Falha vem depois:
 
 - organização: `fluxo`, `ferramentas-dados` e `dono-tempo`;
-- técnica: `arquiteto-ia`, `engenheiro-llmops`, `engenheiro-ml` e `cientista-dados`;
-- mista: os sete.
+- técnica: `arquiteto-ia`, `engenheiro-llmops` e `cientista-dados`;
+- mista: os papéis das duas.
+
+O `engenheiro-ml` só entra, na técnica ou na mista, quando o pedido fala de prever, classificar,
+recomendar, reconhecer áudio ou imagem ou treinar um modelo, ou quando a pessoa pede. Fora disso ele
+quase sempre responde que não cabe modelo, e a leitura se paga à toa.
 
 O prompt de cada um é o conteúdo inteiro de `.claude/skills/conselho/referencias/<papel>.md`, e o
 nome do papel é o do título da referência (o que vem depois de "Papel"), mais no fim:
@@ -131,11 +155,12 @@ PAPEL: <nome>
 LUGAR: <projeto ou pasta-mãe>
 PERGUNTA: <com as palavras da pessoa>
 ARQUIVOS: <lista do pacote, por caminho>
+ÍNDICE: <a saída do indice.mjs, sem a linha da faixa, ou "nenhum arquivo grande">
 ```
 
 Depois que todos voltaram, o Ponto de Falha vai pelo mesmo subagente, com
 `referencias/ponto-de-falha.md`, o mesmo bloco e, debaixo de `PARECERES:`, os pareceres da mesa
-colados inteiros.
+colados inteiros, com a linha `Não li:` de cada um: ele começa pelo que ninguém leu e toca a pergunta.
 
 Cada leitura devolve, no fim, quanto usou; somar e guardar pra linha `Tokens:` da ata.
 
@@ -167,7 +192,8 @@ as que mais pesam. Projeto ou pasta-mãe em ordem: a resposta diz isso em uma li
 está bem amarrado e não mexe em nada; inventar problema é tão ruim quanto deixar passar.
 
 O nível de cada uma sai desta tabela, pelo alvo e pela ação. O nível que o papel sugeriu só pode **subir** o da tabela, nunca baixar. Alvo que não
-está na tabela vale vermelho.
+está na tabela vale vermelho. Pra subir, o papel diz o que quebra, o que gasta ou o que não tem volta;
+sem isso, fica o da tabela.
 
 | Alvo | Ação | Nível |
 |---|---|---|
@@ -175,12 +201,17 @@ está na tabela vale vermelho.
 | `_memoria/recados/` | acrescentar recado | verde |
 | `_contexto/empresa.md`, `_contexto/estrategia.md`, `_contexto/ferramentas.md`, `_contexto/automacoes.md`, `_contexto/pessoas/<nome>.md` do projeto aberto | acrescentar ou trocar linha | amarelo |
 | `tarefas.md` do projeto aberto | acrescentar tarefa | amarelo |
+| plano, desenho, `backlog.md` e `andamento.md` de dentro do projeto aberto | anotar ou trocar linha | amarelo |
 | `_contexto/autonomia.md` | qualquer mudança | vermelho |
 | skill, agente ou qualquer coisa em `.claude/` | criar ou mudar | vermelho |
 | rotina do `/agendar` ou automação nova | criar, ligar ou mudar | vermelho |
 | qualquer arquivo ou pasta | apagar ou mover | vermelho |
 | dinheiro, mensagem pra fora, publicação, conta de terceiro | qualquer | vermelho |
 | arquivo de outro projeto (reunião na pasta-mãe) | qualquer escrita que não seja recado | vermelho |
+
+Anotação que decide gasto, publicação, permissão, conta de terceiro ou apagar alguma coisa vale pelo que
+ela decide: é vermelha, mesmo num arquivo do amarelo. E o que mora em `.claude/` é vermelho até quando se
+chama plano.
 
 Na pasta-mãe não há amarelo: o que um projeto precisa mudar vira recado no `_memoria/recados/`
 dele (`AAAA-MM-DD-conselho-<assunto>.md`, começando com `de: conselho`, `quando:` e `precisa de
@@ -191,7 +222,8 @@ ação: sim`), e a mudança se faz numa conversa aberta na pasta daquele projeto
 Verde se aplica direto. Amarelo se aplica sozinho, com volta garantida, menos quando a linha
 `Modo:` do `_contexto/preferencias.md` diz Consultivo: aí o amarelo vira pergunta, um por vez.
 
-Antes de criar ou mexer em cada arquivo fora da ata (amarelo e recado), guardar a cópia pelo
+Antes de criar ou mexer em cada arquivo fora da ata, de qualquer nível (o vermelho que a pessoa aprovou
+também, seja qual for a hora em que ele se aplica), guardar a cópia pelo
 script, que copia byte a byte e anota o registro antes da mudança:
 
 `node .claude/skills/conselho/scripts/copia.mjs antes <arquivo> [<arquivo>...] --reuniao <AAAA-MM-DD-tema>`
@@ -211,6 +243,11 @@ linhas. Gasto, contrato ou assinatura: oferecer a `/diretoria`. Vermelho de risc
 `.claude/detalhe-regras.md`) passa pela `/segunda-opiniao` antes do ok, como manda o `AGENTS.md`.
 Sem o sim, fica anotado na ata como "não feito".
 
+Vermelho que é só anotação num arquivo de fora deste lugar (um plano guardado em outra pasta, por
+exemplo) vai numa pergunta só, com a lista: "posso anotar estas <quantas> no plano?". O script de cópia não
+guarda arquivo de fora: a pergunta avisa que essa anotação não volta pelo "desfazer", e é a única mudança
+que se faz sem o `antes` do Passo 7.
+
 ## Passo 9, a resposta e a ata
 
 Uma resposta só, em linguagem simples, sem citar papel nem parecer:
@@ -218,7 +255,11 @@ Uma resposta só, em linguagem simples, sem citar papel nem parecer:
 - **Como está ligado:** o desenho de hoje, em poucas linhas.
 - **O que eu arrumei:** cada mudança do verde e do amarelo, com o antes e o depois.
 - **O que precisa de você:** o vermelho, se ainda faltar resposta.
-- **Pra desfazer:** "é só pedir: volta o que o conselho mudou".
+- **O que ficou sem leitura:** só quando alguma parte que toca a pergunta ninguém leu; dizer qual.
+- **Pra desfazer:** só se promete o que tem cópia. Rodar `node
+  .claude/skills/conselho/scripts/copia.mjs lista --reuniao <AAAA-MM-DD-tema>` e comparar com o que
+  mudou. Tudo na lista: "é só pedir: volta o que o conselho mudou na reunião <AAAA-MM-DD-tema>".
+  Faltou algum: dizer quais voltam e quais não. Não mudou arquivo: "não mudei nenhum arquivo".
 
 Gravar a resposta debaixo de `## Resposta` na ata, mais a tabela das recomendações:
 
@@ -234,7 +275,11 @@ Quando a pessoa pede pra desfazer (nesta conversa ou em outra):
 
 `node .claude/skills/conselho/scripts/copia.mjs voltar --reuniao <AAAA-MM-DD-tema>`
 
-Sem `--reuniao`, volta a última reunião do registro. O script devolve cada arquivo como estava,
+O nome da reunião vai sempre. Se a pessoa não disser qual, rodar `copia.mjs lista`, mostrar as reuniões
+com os arquivos de cada uma e perguntar: a última reunião pode não ter cópia, e a do topo da lista ser
+outra. Reunião fora da lista não volta por aqui; dizer isso. A lista só conhece o que foi copiado: antes de
+voltar, comparar com a tabela da ata e dizer qual mudança foi feita sem cópia e vai ficar como está.
+O script devolve cada arquivo como estava,
 apaga o que a reunião criou e anota a volta no registro. Antes, ele guarda o que está em cada
 arquivo naquela hora (com o que a pessoa mexeu depois da reunião) e diz onde ficou: contar isso
 à pessoa, pra ela pegar de volta o que quiser. Depois, marcar `sim` na coluna Voltou da
