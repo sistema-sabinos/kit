@@ -774,3 +774,18 @@ test('descricao pendente de anuncio que a pessoa ja publicou: nao pausa, nao gri
     rmSync(p.raiz, { recursive: true, force: true })
   }
 })
+
+test('5.108 D: enviar recusa payload com palavra proibida no titulo, sem chamar a API', async () => {
+  const p = projeto()
+  try {
+    await montado(p)
+    writeFileSync(join(p.pasta, 'copy.json'), JSON.stringify({ ...p.ler('copy'), titulo: 'Moedor Acme Oferta' }))
+    writeFileSync(join(p.pasta, 'auditoria.json'), JSON.stringify({ ...p.ler('auditoria'), carimbos: carimbosDoAnuncio(p.pasta) }))
+    const chamadas = []
+    const api = { get: async c => { chamadas.push(c); return {} }, escrever: async (m, c) => { chamadas.push(c); return { ok: true, dado: {} } }, subirImagem: async () => { chamadas.push('imagem'); return {} } }
+    await assert.rejects(enviar(SLUG, { api, raiz: p.raiz }), /tem "oferta".*nada foi enviado/s)
+    assert.deepEqual(chamadas, [])
+  } finally {
+    rmSync(p.raiz, { recursive: true, force: true })
+  }
+})

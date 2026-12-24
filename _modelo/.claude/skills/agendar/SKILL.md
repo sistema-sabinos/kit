@@ -205,6 +205,12 @@ app. Rodar `node .claude/skills/agendar/scripts/conferir-claude.mjs`, que imprim
   conta do Claude que você usa aqui." e só então rodar a conferência com `--login`, com `timeout` de
   600000 (ela espera o clique até 9 minutos). Quem decide se deu certo é a palavra
   que ela imprime; continuou `SEM-LOGIN`, oferecer de novo.
+- `VENCE-EM <dias>`, junto do `LOGADO`: o login do Claude acaba nesse prazo, e usar o Claude não estica
+  a data. Dizer "O login do Claude vence em <dias> dias, e aí o robô para. Renovo agora? É um clique em
+  **Autorizar**." e, com o sim, rodar a conferência com `--login`, do mesmo jeito do `SEM-LOGIN`.
+
+O robô com IA avisa sozinho, uma vez por dia, quando faltam 7 dias ou menos. "Renova o login do Claude pro robô" no
+chat é a conferência com `--login`; se ela não abrir a janela, o login ainda está longe de vencer: dizer isso.
 
 Continuou `FALTA` depois do instalador: dizer o que aconteceu e não agendar o robô com IA (ele pararia
 em toda rodada); dá pra agendar com `iaPorDia: 0`. Sem isso, o aviso do robô no Telegram diz "não achou o

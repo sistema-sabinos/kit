@@ -258,6 +258,8 @@ const OBRIGATORIOS = [
   '.claude/skills/find-skills/SKILL.md', '.claude/skills/syncar/SKILL.md',
   '.claude/skills/atualizar-kit/SKILL.md',
   '_ferramentas/verificar-kit.mjs', '_ferramentas/backup-pasta-mae.mjs',
+  // 5.108: o AGENTS.md da pasta-mae manda ler o resto das regras dela aqui, fora da heranca dos projetos
+  '_ferramentas/regras-da-pasta-mae.md',
   // 5.54 (C4): o /setup e o /atualizar-kit chamam no fim pro historico do app (30 dias ate a 5.78, 14 nas duas chaves desde a 5.103)
   '_ferramentas/historico-app.mjs',
   // 5.105: o historico-app.mjs chama os padroes do computador (modelo, janela, Remote Control e bypass)

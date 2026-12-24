@@ -1,7 +1,13 @@
 """
 Acha os blocos de fala num bruto e transcreve cada um com whisper.cpp pra confirmar o texto. Timestamp por token
 do whisper nao serve com pausa longa; o que funciona e envelope RMS (janela 50 ms, limiar 12 dB acima do piso, gap
-minimo 0,45 s) e transcricao trecho a trecho.
+minimo 0,45 s) e a frase como medida.
+
+O whisper processa uma janela de 30 s por chamada, mesmo com 4 s de fala: uma chamada por frase gastava uma janela por
+frase (172 s pra 20 s de fala, contra 51 s em pacotes, medido em 2026-12-24 com a maquina parada). As frases vao juntas em pacotes de ate 28 s, com meio segundo de
+silencio entre elas, e cada palavra volta pra frase dela pelo tempo. Sem a pausa longa no meio, o tempo da palavra
+serve pra isso; o inicio e o fim do bloco seguem saindo do envelope. Frase que volta vazia ou com "corta" e
+transcrita sozinha, junto com as vizinhas (refazer_sozinhas).
 
 Gravacao frase por frase (2 s de silencio entre elas) sai um bloco por frase. Gravacao corrida tambem serve: trecho
 mais longo que --max-frase se divide nas pausas curtas de dentro dele (0,15 s ou mais abaixo do limiar), a mais
@@ -116,6 +122,45 @@ def achar_trechos(db, passo=0.05, limiar_db=12.0, gap=0.45, minimo=0.5, max_fras
     if curtos is not None: curtos += [(i, f) for i, f in trechos if f - i < minimo]
     return piso, [(i, f) for i, f in trechos if f - i >= minimo]
 
+def montar_pacotes(duracoes, pausa=0.5, teto=28.0):
+    """duracoes: segundos de cada frase. Devolve os pacotes, cada um uma lista de (indice da frase, inicio, fim) dentro
+    do pacote, com pausa segundos de silencio entre as frases. O pacote cabe numa janela de 30 s do whisper; frase maior
+    que o teto vai sozinha."""
+    pacotes, pos = [], 0.0
+    for k, d in enumerate(duracoes):
+        if not pacotes or pos + d > teto:
+            pacotes.append([]); pos = 0.0
+        pacotes[-1].append((k, pos, pos + d))
+        pos += d + pausa
+    return pacotes
+
+def repartir(palavras, pacote):
+    """palavras: [(ini, fim, texto)] do pacote. Devolve {indice da frase: texto}: a palavra vai pra frase onde cai o meio
+    dela, ou pra mais perto quando ele cai no silencio."""
+    textos = {k: "" for k, _, _ in pacote}
+    for a, b, t in palavras:
+        m = (a + b) / 2
+        k = min(pacote, key=lambda p: max(p[1] - m, 0, m - p[2]))[0]
+        textos[k] += t
+    return {k: " ".join(t.split()) for k, t in textos.items()}
+
+def refazer_sozinhas(textos):
+    """Indices das frases que vao de novo ao whisper, uma a uma: a vazia, a que tem "corta" e as vizinhas das duas. Uma
+    palavra na borda pode cair na frase do lado: na fala comum a decupagem ve, mas um "corta" deslocado marcaria pra
+    cortar a frase certa (Codex comum do plano da 5.108)."""
+    suspeitas = [k for k, t in enumerate(textos) if not t or ouviu_corta(t)]
+    return sorted({v for k in suspeitas for v in (k - 1, k, k + 1) if 0 <= v < len(textos)})
+
+def ler_palavras(caminho):
+    """O JSON do whisper com uma palavra por segmento -> [(ini, fim, texto)] em segundos. Arquivo que nao saiu ou nao
+    abre devolve vazio, e as frases dele sao transcritas uma a uma."""
+    import json
+    try:
+        with open(caminho, encoding="utf-8", errors="replace") as f: d = json.load(f)
+        return [(s["offsets"]["from"] / 1000, s["offsets"]["to"] / 1000, s["text"]) for s in d["transcription"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
 def candidatos_corta(trechos, curtos, folga=2.0):
     """5.103 (comum do bloco B): o "corta" dito sozinho entre duas pausas dura menos que o minimo e sumia no filtro
     antes da transcricao. O curto que comeca ate folga segundos depois do fim de um trecho vai pro whisper so pra
@@ -208,10 +253,25 @@ def main():
             seg = os.path.join(tmp, nome)
             run(["ffmpeg", "-y", "-v", "error", "-i", wav, "-ss", f"{max(0, i - 0.2):.2f}", "-to", f"{f + 0.15:.2f}", seg])
             return " ".join(run([prog, "-m", modelo, "-l", "pt", "-nt", "-np", *prompt, "-f", seg]).split())
-        textos = []
-        for k, (i, f) in enumerate(trechos, 1):
-            textos.append(transcrever(i, f, f"seg{k}.wav"))
-            print(f"| {k} | {i:.2f} | {f:.2f} | {f - i:.2f} | {textos[-1]} |", file=sys.stderr)
+        def transcrever_juntas(frases):
+            pedacos = [x[int(max(0, i - 0.2) * sr): int((f + 0.15) * sr)] for i, f in frases]
+            pacotes = montar_pacotes([len(p) / sr for p in pedacos])
+            mudo = np.zeros(int(0.5 * sr), dtype=x.dtype)
+            entradas, saidas = [], []
+            for n, pacote in enumerate(pacotes, 1):
+                som = np.concatenate([parte for k, _, _ in pacote for parte in (pedacos[k], mudo)])
+                arq = os.path.join(tmp, f"pacote{n}.wav")
+                wavfile.write(arq, sr, (som * 32768.0).astype(np.int16))
+                entradas += ["-f", arq]; saidas += ["-of", os.path.join(tmp, f"pacote{n}")]
+            if pacotes: run([prog, "-m", modelo, "-l", "pt", "-np", "-ml", "1", "-sow", "-oj", *prompt, *saidas, *entradas])
+            textos = {}
+            for n, pacote in enumerate(pacotes, 1):
+                textos.update(repartir(ler_palavras(os.path.join(tmp, f"pacote{n}.json")), pacote))
+            return [textos[k] for k in range(len(frases))]
+        textos = transcrever_juntas(trechos)
+        for k in refazer_sozinhas(textos): textos[k] = transcrever(*trechos[k], f"seg{k + 1}.wav")
+        for k, ((i, f), t) in enumerate(zip(trechos, textos), 1):
+            print(f"| {k} | {i:.2f} | {f:.2f} | {f - i:.2f} | {t} |", file=sys.stderr)
         # 5.103 (comum do bloco B): o curto perto de um trecho entra na tabela so quando o whisper ouve "corta" nele
         for k, (i, f) in enumerate(candidatos_corta(trechos, curtos), 1):
             t = transcrever(i, f, f"curto{k}.wav")

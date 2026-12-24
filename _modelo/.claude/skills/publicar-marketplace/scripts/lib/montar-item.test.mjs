@@ -396,3 +396,9 @@ test('a barrada de contato diz o trecho, o porque e o que fazer', () => {
   assert.match(b[0], /o Mercado Livre proibe contato no anuncio e pausa o anuncio que tiver/)
   assert.match(b[0], /Tire do copy\.json, rode o ml-auditor de novo e monte outra vez/)
 })
+
+test('5.108 D: palavra proibida no titulo vira pendencia; na descricao, nao', () => {
+  assert.ok(noTitulo('Frete Grátis').pendencias.some(p => /titulo do copy.json tem "gratis"/.test(p)), noTitulo('Frete Grátis').pendencias.join(' | '))
+  assert.ok(!naDescricao('Frete grátis').pendencias.some(p => /nao aceita no titulo/.test(p)))
+  assert.ok(!montarItem(base).pendencias.some(p => /nao aceita no titulo/.test(p)), 'titulo limpo passa')
+})

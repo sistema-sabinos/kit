@@ -106,6 +106,16 @@ export function marcaDaFicha({ copy, decisao }) {
 // oferece" (Central de Vendedores, propriedade intelectual, lida em 2026-10-12). Sem marca na
 // decisao (sem marca ou kit que mistura marcas) nao confere: marca de outro fabricante no
 // titulo nao tem lista pra conferir, isso fica com o ml-auditor.
+// O que a Ajuda do Mercado Livre deixa fora do titulo (regras-ml.md, conferido em 2026-12-15) e nunca e nome de
+// produto. "brinde", "melhor" e "original" seguem com o ml-auditor, que le o texto: "Caneta Brinde" e "Sabor
+// Original" sao produto, e "100% Algodao" tambem.
+const PROIBIDA_NO_TITULO = /(?<![a-z0-9])(?:promoc(?:ao|oes|ional|ionais)|gratis|ofertas?|descontos?|estoque|\d{1,2}\s?%\s?off)(?![a-z0-9])/
+export function palavraProibidaNoTitulo({ copy }) {
+  const achada = String(copy?.titulo ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(PROIBIDA_NO_TITULO)
+  if (!achada) return null
+  return `o titulo do copy.json tem "${achada[0]}", que o Mercado Livre nao aceita no titulo. Tire do copy.json, rode o ml-auditor de novo e monte outra vez`
+}
+
 export function marcaNoTitulo({ copy, decisao }) {
   const real = marcaDaDecisao(decisao)
   if (!real) return null

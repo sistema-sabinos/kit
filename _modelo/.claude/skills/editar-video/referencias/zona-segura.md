@@ -8,8 +8,8 @@ progresso). Texto fora dessa zona fica escondido atrás desses elementos. Este
 documento é a régua que o sistema usa, e o script `zona-segura.py` confere por
 medição.
 
-Medições conferidas em 2026-09-22. Regra de plataforma muda: reconfira em
-dezembro de 2026, nas páginas oficiais listadas no fim.
+Números oficiais conferidos em 2026-12-24, iguais aos de setembro; as medições de terceiros são de
+2026-09-22. Regra de plataforma muda: passou de três meses, reconfira nas páginas oficiais do fim.
 
 ## O que é oficial e o que é medição de terceiros
 
@@ -18,9 +18,9 @@ YouTube não publicam nada.
 
 | Plataforma | Fonte oficial | O que diz | Visto em |
 |---|---|---|---|
-| Instagram Reels (anúncio) | Meta Ads Guide, vídeo de Reels | 14 % do topo, 35 % da base e 6 % de cada lado livres. Em 1080x1920: 269 px no topo, 672 na base, 65 nos lados | 22/09/2026 |
-| TikTok (anúncio) | Especificações de vídeo do TikTok Ads | "Depende da dimensão, do tamanho da legenda e dos formatos extras". Nenhum número publicado | 22/09/2026 |
-| YouTube Shorts | Ajuda oficial do YouTube | Nada sobre zona segura. Só duração e 1080p | 22/09/2026 |
+| Instagram Reels (anúncio) | Meta Ads Guide, vídeo de Reels | 14 % do topo, 35 % da base e 6 % de cada lado livres. Em 1080x1920: 269 px no topo, 672 na base, 65 nos lados | 24/12/2026 |
+| TikTok (anúncio) | Especificações de vídeo do TikTok Ads | "Depende da dimensão, do tamanho da legenda e dos formatos extras". Nenhum número na página, só arquivos de modelo pra baixar | 24/12/2026 |
+| YouTube Shorts | Ajuda oficial do YouTube | Nada sobre zona segura. Só duração e 1080p | 24/12/2026 |
 
 Para post comum existe só medição de terceiros, e elas divergem entre si:
 

@@ -167,3 +167,80 @@ test('5.103 D10: o curto entra quando o whisper ouve a palavra "corta", com caix
   assert.equal(ouviu('cortar'), false)
   assert.equal(ouviu('hum'), false)
 }))
+
+// 5.108 A: as frases vao juntas ao whisper, em pacotes que cabem numa janela de 30 s dele, e cada palavra volta pra
+// frase dela pelo tempo. Uma chamada por frase gastava uma janela inteira por frase
+test('5.108 A: montar_pacotes junta ate o teto, com pausa, e a frase maior que o teto vai sozinha', () => comTemp((d) => {
+  assert.deepEqual(funcao(d, 'montar_pacotes', '[5, 5, 5]'), [[[0, 0, 5], [1, 5.5, 10.5], [2, 11, 16]]])
+  assert.deepEqual(funcao(d, 'montar_pacotes', '[10, 10, 10]'), [[[0, 0, 10], [1, 10.5, 20.5]], [[2, 0, 10]]])
+  assert.deepEqual(funcao(d, 'montar_pacotes', '[2, 40, 3]'), [[[0, 0, 2]], [[1, 0, 40]], [[2, 0, 3]]])
+  assert.deepEqual(funcao(d, 'montar_pacotes', '[]'), [])
+}))
+
+test('5.108 A: repartir poe a palavra na frase onde cai o meio dela, e a do silencio na mais perto', () => comTemp((d) => {
+  const pacote = '[[3, 0, 2], [4, 2.5, 5]]'
+  assert.deepEqual(funcao(d, 'repartir', '[[0, 1, " o"], [1, 2, " preco"], [2.6, 3, " e"], [3, 4, " dez"]], ' + pacote), { 3: 'o preco', 4: 'e dez' })
+  // meio em 2.1 (perto da primeira) e em 2.4 (perto da segunda)
+  assert.deepEqual(funcao(d, 'repartir', '[[2.0, 2.2, " fim"], [2.3, 2.5, " comeco"]], ' + pacote), { 3: 'fim', 4: 'comeco' })
+  assert.deepEqual(funcao(d, 'repartir', '[], ' + pacote), { 3: '', 4: '' })
+}))
+
+test('5.108 A: refazer_sozinhas pega a vazia, a do "corta" e as vizinhas, e mais ninguem', () => comTemp((d) => {
+  const refaz = (t) => funcao(d, 'refazer_sozinhas', JSON.stringify(t), ['ouviu_corta'])
+  assert.deepEqual(refaz(['um', 'dois', 'tres']), [])
+  assert.deepEqual(refaz(['', 'dois', 'tres', 'quatro']), [0, 1])
+  assert.deepEqual(refaz(['um', 'dois', 'errei Corta', 'o certo', 'cinco']), [1, 2, 3])
+  assert.deepEqual(refaz(['um', 'vou cortar', 'tres']), [], '"cortar" nao e a palavra combinada')
+}))
+
+test('5.108 A: blocos.py chama o whisper uma vez com o pacote, reparte pelo tempo e repete sozinhas a frase vazia e as vizinhas', () => comTemp((d) => {
+  const wdir = join(d, 'whisper'), diario = join(d, 'chamadas.jsonl')
+  mkdirSync(wdir)
+  writeFileSync(join(wdir, 'ggml-falso.bin'), '')
+  // whisper de mentira: com -oj grava o JSON do pacote (a segunda frase volta vazia); sem ele, responde na tela
+  writeFileSync(join(wdir, 'falso.mjs'), [
+    "import { appendFileSync, writeFileSync } from 'node:fs'",
+    'const a = process.argv.slice(2)',
+    'appendFileSync(' + JSON.stringify(diario) + ', JSON.stringify(a) + String.fromCharCode(10))',
+    "if (a.includes('-oj')) {",
+    "  const p = (de, ate, text) => ({ offsets: { from: de, to: ate }, text })",
+    "  writeFileSync(a[a.indexOf('-of') + 1] + '.json', JSON.stringify({ transcription: [p(2000, 2300, ' segunda'), p(2300, 2900, ' frase'), p(3800, 4600, ' terceira'), p(5700, 6300, ' quarta')] }))",
+    "} else console.log('sozinha ' + a.at(-1).match(/seg([0-9]+)[.]wav$/)[1])",
+  ].join('\n'))
+  if (process.platform === 'win32') writeFileSync(join(wdir, 'eco.cmd'), ['@echo off', '"' + process.execPath + '" "%~dp0falso.mjs" %*', ''].join(String.fromCharCode(13, 10)))
+  else {
+    writeFileSync(join(wdir, 'eco'), ['#!/bin/sh', '"' + process.execPath + '" "$(dirname "$0")/falso.mjs" "$@"', ''].join('\n'))
+    chmodSync(join(wdir, 'eco'), 0o755)
+  }
+  // quatro frases de 1 s com 1 s de silencio: no pacote elas comecam em 0, 1.85, 3.7 e 5.55 s (0,35 s de folga e 0,5 de pausa)
+  const bruto = join(d, 'bruto.wav'), sai = join(d, 'blocos.md')
+  const tom = ['-f', 'lavfi', '-i', 'sine=f=440:d=1:sample_rate=16000'], mudo = ['-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono:d=1']
+  const ff = spawnSync('ffmpeg', ['-y', '-v', 'error', ...mudo, ...tom, ...mudo, ...tom, ...mudo, ...tom, ...mudo, ...tom, ...mudo, '-filter_complex', '[0][1][2][3][4][5][6][7][8]concat=n=9:v=0:a=1', '-ac', '1', bruto], { encoding: 'utf8' })
+  assert.equal(ff.status, 0, 'ffmpeg falhou: ' + ff.stderr)
+  const r = rodarPython(BLOCOS, [bruto, sai, '--modelo', 'falso', '--whisper-bin', 'eco'], { env: { ...ENV, WHISPER_DIR: wdir } })
+  assert.equal(r.status, 0, texto(r))
+  const linhas = readFileSync(sai, 'utf8').split(/\r?\n/).filter((l) => /^[|] [0-9]+ [|]/.test(l)).map((l) => l.split('|')[5].trim())
+  assert.deepEqual(linhas, ['sozinha 1', 'sozinha 2', 'terceira', 'quarta'])
+  const chamadas = readFileSync(diario, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+  assert.equal(chamadas.length, 3, 'uma chamada com o pacote, uma da frase vazia e uma da vizinha')
+  assert.ok(chamadas[0].includes('-oj') && chamadas[0].filter((x) => x === '-f').length === 1, 'canario: a primeira chamada leva o pacote unico')
+  assert.ok(chamadas.slice(1).every((c) => !c.includes('-oj')), 'as outras duas vao sem o arquivo de tempos')
+}))
+
+// roda uma funcao pura do blocos.py (tirada pelo ast, sem importar o arquivo) e devolve o retorno em JSON
+function funcao(d, nome, args, ajudantes = []) {
+  const arq = join(d, 'chama.py')
+  writeFileSync(arq, [
+    'import ast, json, sys',
+    'fonte = open(sys.argv[1], encoding="utf-8").read()',
+    'nomes = ' + JSON.stringify([nome, ...ajudantes]),
+    'no = [n for n in ast.parse(fonte).body if isinstance(n, ast.FunctionDef) and n.name in nomes]',
+    'assert len(no) == len(nomes), "funcao nao achada"',
+    'ns = {}',
+    'exec(compile(ast.Module(body=no, type_ignores=[]), "f", "exec"), ns)',
+    'print(json.dumps(ns[' + JSON.stringify(nome) + '](' + args + ')))',
+  ].join('\n'))
+  const r = rodarPython(arq, [BLOCOS], { env: ENV })
+  assert.equal(r.status, 0, texto(r))
+  return JSON.parse(r.stdout)
+}

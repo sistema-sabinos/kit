@@ -1671,3 +1671,33 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem `.claude/skills/conselho/`.
 **Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Contar à pessoa a frase do **Pra você**.
 **Como testar:** `node .claude/skills/conselho/scripts/indice.mjs _contexto/empresa.md` responde com uma linha que começa por `Faixa:`.
+
+## transcricao-junta
+
+**Desde:** 5.83
+**Pra você:** Editar vídeo ficou umas 3 vezes mais rápido no passo em que o sistema escuta a sua gravação. Com muito barulho e pouca fala, esse passo pode demorar mais.
+**O que é:** a `/editar-video` manda as frases juntas pro programa que transcreve, em vez de uma por vez. Cada texto volta pra frase dele, e a frase que voltar vazia é ouvida de novo sozinha.
+**Por quê:** o programa processa 30 segundos de áudio por vez, mesmo quando a frase tem 4, e uma gravação de 2 minutos chegou a levar 45.
+**Te afeta se:** o projeto tem `.claude/skills/editar-video/`.
+**Como aplicar:** as skills chegam pelo motor do `/atualizar-sabinos`. O motor de vídeo mora em `_video/motor`: rodar `node .claude/skills/configurar-video/scripts/sincronizar-motor.mjs` e `node .claude/skills/configurar-video/scripts/teste-rapido.mjs`.
+**Como testar:** o `teste-rapido.mjs` passa, e o `_video/motor/scripts/blocos.py` tem `montar_pacotes`.
+
+## robo-avisa-login
+
+**Desde:** 5.83
+**Pra você:** Se você tem robô que usa IA, ele passa a avisar uma semana antes de o login do Claude vencer. Antes ele só parava.
+**O que é:** o login do Claude tem data pra acabar, e usar o Claude não estica a data. O robô avisa uma vez por dia nos últimos 7 dias, e o `/checar` mostra em amarelo.
+**Por quê:** o aviso do próprio Claude não aparece quando ele roda dentro do robô (https://code.claude.com/docs/en/authentication, conferido em 2026-12-24).
+**Te afeta se:** o projeto tem `.claude/skills/agendar/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Com robô que usa IA, rodar `node .claude/skills/agendar/scripts/conferir-claude.mjs` e, se sair `VENCE-EM`, oferecer renovar.
+**Como testar:** o `conferir-claude.mjs` responde `OK` e `LOGADO`.
+
+## titulo-sem-palavra-proibida
+
+**Desde:** 5.83
+**Pra você:** O sistema agora barra título de anúncio com "promoção", "grátis", "oferta", "desconto" ou "estoque", que o Mercado Livre não aceita.
+**O que é:** a regra existia só no texto que a IA lê. Agora o script confere o título na hora de montar e de enviar, tanto direto pro Mercado Livre quanto pelo Bling.
+**Por quê:** anúncio com essas palavras no título pode ir pra moderação.
+**Te afeta se:** o projeto tem `.claude/skills/mercado-livre/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Anúncio já no ar não muda.
+**Como testar:** `node --input-type=module -e "import { palavraProibidaNoTitulo as p } from './.claude/skills/mercado-livre/scripts/lib/pipeline.mjs'; console.log(p({ copy: { titulo: 'Moedor gratis' } }))"` imprime a barrada.

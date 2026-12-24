@@ -1,13 +1,14 @@
 // Confere se o robo com IA acha o Claude Code com o computador sozinho (5.78, bloco B). O Agendador do Windows e o
 // launchd nao passam o CLAUDE_CODE_EXECPATH da extensao nem do app: a conferencia procura sem ele, como o motor vai
-// procurar. Imprime so palavras: FALTA, ou OK e depois LOGADO ou SEM-LOGIN. Nada do que o status devolve vai pra tela.
+// procurar. Imprime so palavras: FALTA, ou OK e depois LOGADO ou SEM-LOGIN, e
+// VENCE-EM <dias> quando o login acaba em 7 dias ou menos. Nada do que o status devolve vai pra tela.
 // Uso: node .claude/skills/agendar/scripts/conferir-claude.mjs [--login]
 //   --login: roda o `auth login` da assinatura pelo caminho achado (logo depois do instalador o PATH da sessao ainda
-//   nao tem a pasta nova) e confere de novo.
+//   nao tem a pasta nova) e confere de novo. Com o login perto de vencer, renova do mesmo jeito.
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { acharClaude, ambienteDoFilho, rodarFilho, pastaNeutra } from '../../../hooks/lib/claude-filho.mjs'
-import { lerStatusPadrao, LOGINS_DA_ASSINATURA } from './lib/ia.mjs'
+import { lerStatusPadrao, loginVencendo, LOGINS_DA_ASSINATURA } from './lib/ia.mjs'
 
 // Abaixo dos 600000 ms, o teto da ferramenta que roda o script: o node imprime a palavra antes de ser cortado
 // (revisao interna da 5.78)
@@ -30,7 +31,7 @@ export function ambienteDoAgendador(env = process.env, plataforma = process.plat
   return ambienteDoFilho(semExec)
 }
 
-export async function conferir({ env = process.env, casa, existe, plataforma, lerStatus = lerStatusPadrao, executar, login = false } = {}) {
+export async function conferir({ env = process.env, casa, existe, plataforma, lerStatus = lerStatusPadrao, executar, login = false, agora = () => new Date() } = {}) {
   const envFilho = ambienteDoAgendador(env, plataforma ?? process.platform)
   let claude
   try {
@@ -40,16 +41,19 @@ export async function conferir({ env = process.env, casa, existe, plataforma, le
     throw e
   }
   const cwd = pastaNeutra()
-  const logado = async () => {
+  const ver = async () => {
     try {
       const st = await lerStatus({ claude, env: envFilho, cwd, executar })
-      return st?.status === 0 && LOGINS_DA_ASSINATURA.includes(st.authMethod)
-    } catch { return false }
+      const logado = st?.status === 0 && LOGINS_DA_ASSINATURA.includes(st.authMethod)
+      const dias = logado ? loginVencendo(st.loginExpiresAt, agora()) : null
+      return { logado, ...(dias === null ? {} : { venceEm: dias }) }
+    } catch { return { logado: false } }
   }
-  if (login && !(await logado())) {
+  const antes = login ? await ver() : null
+  if (antes && (!antes.logado || antes.venceEm !== undefined)) {
     await rodarFilho({ executar, comando: claude.comando, args: [...claude.antes, 'auth', 'login', '--claudeai'], env: envFilho, cwd, prazoMs: PRAZO_LOGIN_MS, quem: 'o login do Claude Code' }).catch(() => {})
   }
-  return { achou: true, logado: await logado() }
+  return { achou: true, ...(await ver()) }
 }
 
 // realpath dos dois lados, como o motor: o caminho com atalho dava falso calado na comparacao crua
@@ -61,4 +65,5 @@ if (rodandoDireto()) {
   const r = await conferir({ login: process.argv.includes('--login') })
   console.log(r.achou ? 'OK' : 'FALTA')
   if (r.achou) console.log(r.logado ? 'LOGADO' : 'SEM-LOGIN')
+  if (r.venceEm !== undefined) console.log('VENCE-EM ' + r.venceEm)
 }

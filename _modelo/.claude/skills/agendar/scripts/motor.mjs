@@ -19,8 +19,8 @@ import { esperarSeBootRecente } from './lib/boot-guard.mjs'
 import { armarCaoDeGuarda } from './lib/watchdog.mjs'
 import { fetchComTimeout } from './lib/fetch-timeout.mjs'
 import { avisar as avisarTelegram } from './avisar.mjs'
-import { dataLocal, chaveDa, chaveDaRodada, jaRodou, registrar, caminhoTrava, travar, RESERVA_IA, reservasDeIa } from './registro.mjs'
-import { chamarIa } from './lib/ia.mjs'
+import { dataLocal, chaveDa, chaveDaRodada, jaRodou, registrar, caminhoTrava, travar, lerRegistro, RESERVA_IA, LOGIN_AVISADO, reservasDeIa } from './registro.mjs'
+import { chamarIa, loginVencendo } from './lib/ia.mjs'
 import { validarReceita, carregarReceita } from './receita.mjs'
 import { vigiarPai } from './vigia.mjs'
 
@@ -159,6 +159,7 @@ export async function rodarRobo({
   // abrir o claude -p. A chamada do --teste gasta cota de verdade: a reserva dele vai pro livro
   // tambem (so ela; o resto do teste segue sem gravar) e conta no teto do dia.
   const iaPorDia = receita.iaPorDia ?? 0
+  let venceLogin = null
   const pedirIa = async (pedido) => {
     if (!iaPorDia) throw new Error('este robô não tem IA ligada (iaPorDia na receita)')
     if (encerrado) throw new Error(`o robô ${nome} passou do prazo e não chama mais a IA nesta rodada`)
@@ -172,7 +173,19 @@ export async function rodarRobo({
     const reserva = { chave: chaveDoDia, robo: nome, resultado: RESERVA_IA, inicio: agora().toISOString() }
     if (teste) reserva.teste = true
     registrar(livro, reserva)
-    return ia(pedido, { prazoMs: resta })
+    return ia(pedido, { prazoMs: resta, aoLerLogin: (v) => { venceLogin = v } })
+  }
+  // Um aviso por dia por robo, em mensagem separada: nunca derruba a rodada nem muda o resultado dela
+  const avisarLogin = async () => {
+    const dias = loginVencendo(venceLogin, agora())
+    if (dias === null || encerrado) return
+    const chaveDoDia = chaveDa(nome, dataLocal(agora()))
+    try {
+      if (!teste && lerRegistro(livro).some((l) => l.chave === chaveDoDia && l.resultado === LOGIN_AVISADO)) return
+      const quando = dias === 0 ? 'vence hoje' : dias === 1 ? 'vence em 1 dia' : `vence em ${dias} dias`
+      await falarPrincipal(`O login do Claude neste computador ${quando}, e aí o robô ${nome} para. Abra o projeto e peça: renova o login do Claude pro robô.`)
+      if (!teste && !encerrado) registrar(livro, { chave: chaveDoDia, robo: nome, resultado: LOGIN_AVISADO, inicio: agora().toISOString() })
+    } catch {}
   }
 
   try {
@@ -223,6 +236,8 @@ export async function rodarRobo({
     return { resultado: 'falhou', codigo: 1 }
   } finally {
     cao.desarmar()
+    // so com o cao desarmado: o envio lento do aviso estourava o prazo de uma rodada ja fechada (Codex comum da 5.108)
+    await avisarLogin()
     trava.soltar()
   }
 }

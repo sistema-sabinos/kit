@@ -740,8 +740,54 @@ test('5.75 C: a chave do .env do projeto nunca vai pro ctx.ia nem aparece no liv
     await rodarRobo({ ...c.base, env, ia: f.ia, receita: r })
     assert.equal(f.chamadas.length, 1)
     assert.equal(JSON.stringify(f.chamadas[0].opcoes).includes(isca), false)
-    assert.deepEqual(Object.keys(f.chamadas[0].opcoes), ['prazoMs'])
+    assert.deepEqual(Object.keys(f.chamadas[0].opcoes), ['prazoMs', 'aoLerLogin'])
     assert.equal(readFileSync(c.caminhoLivro, 'utf8').includes(isca), false)
     assert.equal(c.falas.join('\n').includes(isca), false)
+  } finally { c.limpar() }
+})
+
+// 5.108 C: o login do Claude tem data pra acabar, e o robo com IA avisa antes, uma vez por dia
+const iaQueVence = (vence) => async (pedido, { aoLerLogin }) => { aoLerLogin(vence); return 'texto' }
+const daqui = (c, dias) => new Date(c.base.agora().getTime() + dias * 86_400_000 + 3_600_000).toISOString()
+
+test('5.108 C: login a 5 dias do fim avisa uma vez no dia, a rodada fecha feito e o aviso nao conta como rodada', async () => {
+  const c = cenario()
+  const { r } = receita({ ...comIa(), quando: { tipo: 'diario', horas: ['07:00', '08:00'] }, async rodar(ctx) { await ctx.ia('oi'); return {} } })
+  try {
+    const ia = iaQueVence(daqui(c, 5))
+    assert.deepEqual(await rodarRobo({ ...c.base, ia, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.deepEqual(c.falas, ['O login do Claude neste computador vence em 5 dias, e aí o robô robo-teste para. Abra o projeto e peça: renova o login do Claude pro robô.'])
+    assert.equal(c.livro().filter((l) => l.resultado === 'login-avisado').length, 1)
+    // o aviso so sai com o cao de guarda desarmado, senao o envio lento estoura o prazo da rodada ja fechada
+    let desarmadoNoAviso = null
+    const outro = cenario()
+    try {
+      const avisar = async () => { desarmadoNoAviso = outro.armados[0].desarmado; return { entregue: true } }
+      await rodarRobo({ ...outro.base, avisar, ia, receita: r })
+      assert.equal(desarmadoNoAviso, true)
+    } finally { outro.limpar() }
+    // outro horario do mesmo dia: roda e nao avisa de novo
+    const antes = () => new Date(2026, 8, 24, 7, 0)
+    assert.deepEqual(await rodarRobo({ ...c.base, agora: antes, ia, receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(c.falas.length, 1)
+  } finally { c.limpar() }
+})
+
+test('5.108 C: login longe do fim, sem data ou com data que nao se le fica calado; aviso que falha nao derruba a rodada', async () => {
+  for (const caso of ['longe', null, 'nao e data']) {
+    const c = cenario()
+    const { r } = receita({ ...comIa(), async rodar(ctx) { await ctx.ia('oi'); return {} } })
+    try {
+      const vence = caso === 'longe' ? daqui(c, 8) : caso
+      assert.equal((await rodarRobo({ ...c.base, ia: iaQueVence(vence), receita: r })).resultado, 'feito')
+      assert.deepEqual(c.falas, [], String(caso))
+    } finally { c.limpar() }
+  }
+  const c = cenario()
+  const { r } = receita({ ...comIa(), async rodar(ctx) { await ctx.ia('oi'); return {} } })
+  try {
+    const avisar = async () => { throw new Error('sem rede') }
+    assert.deepEqual(await rodarRobo({ ...c.base, avisar, ia: iaQueVence(daqui(c, 1)), receita: r }), { resultado: 'feito', codigo: 0 })
+    assert.equal(c.livro().some((l) => l.resultado === 'login-avisado'), false, 'aviso que nao saiu nao fica anotado')
   } finally { c.limpar() }
 })

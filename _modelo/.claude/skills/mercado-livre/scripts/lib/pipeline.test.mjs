@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
-import { slugDe, lerJson, gravarJson, caminhoDaCategoria, gravarEtapaDaCategoria, dataLocal, marcaDaFicha, marcaNoTitulo } from './pipeline.mjs'
+import { slugDe, lerJson, gravarJson, caminhoDaCategoria, gravarEtapaDaCategoria, dataLocal, marcaDaFicha, marcaNoTitulo, palavraProibidaNoTitulo } from './pipeline.mjs'
 
 const titulo = t => ({ titulo: t })
 
@@ -97,4 +97,19 @@ test('gravarEtapaDaCategoria preserva as outras etapas e soma as listas pedidas'
   } finally {
     rmSync(raiz, { recursive: true, force: true })
   }
+})
+
+test('5.108 D: palavra que o Mercado Livre nao aceita no titulo barra, com acento e caixa de qualquer jeito', () => {
+  for (const [t, p] of [['Moedor de Cafe em PROMOÇÃO', 'promocao'], ['Moedor Frete Grátis', 'gratis'], ['Oferta Moedor Inox', 'oferta'],
+    ['Moedor Inox 10% de desconto', 'desconto'], ['Moedor Inox 15 % OFF', '15 % off'], ['Moedor Pronto Estoque', 'estoque'], ['Kit Promocional Moedor', 'promocional']]) {
+    assert.match(palavraProibidaNoTitulo({ copy: titulo(t) }) ?? '', new RegExp('tem "' + p + '"'), t)
+  }
+})
+
+test('5.108 D: nome de produto parecido passa: brinde, original, melhor, 100% algodao e pedaco de palavra', () => {
+  assert.ok(palavraProibidaNoTitulo({ copy: titulo('Moedor gratis') }), 'canario: a funcao barra')
+  for (const t of ['Caneta Brinde Corporativo', 'Batata Sabor Original', 'Camiseta 100% Algodao', 'O Melhor Amigo do Cao Livro', 'Estoquinete Tecido', 'Organizador De Estoques', 'Tapete Offwhite 50 Cm', '']) {
+    assert.equal(palavraProibidaNoTitulo({ copy: titulo(t) }), null, t)
+  }
+  assert.equal(palavraProibidaNoTitulo({}), null)
 })

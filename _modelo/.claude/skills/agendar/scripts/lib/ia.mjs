@@ -32,7 +32,21 @@ export async function lerStatusPadrao({ claude, env, cwd, executar, prazoMs = PR
   const r = await rodarFilho({ executar, comando: claude.comando, args: [...claude.antes, 'auth', 'status', '--json'], env, cwd, prazoMs })
   let json = null
   try { json = JSON.parse(r.saida) } catch {}
-  return { status: r.status, authMethod: json?.authMethod }
+  return { status: r.status, authMethod: json?.authMethod, loginExpiresAt: json?.loginExpiresAt ?? null }
+}
+
+// O login da assinatura tem data pra acabar e usar o Claude nao estica (https://code.claude.com/docs/en/authentication,
+// conferido em 2026-12-24). O aviso do proprio claude -p sai so com saida em texto, e o robo pede JSON: sem isto, o robo
+// parava sem ninguem saber antes. O campo traz a data mais tarde esperada, por isso a folga de 7 dias.
+export const DIAS_DE_AVISO_DO_LOGIN = 7
+// Dias inteiros que faltam (0 = vence hoje ou ja passou), ou null sem data ou com data que nao se le
+export function diasDoLogin(vence, agora = new Date()) {
+  const fim = typeof vence === 'string' ? Date.parse(vence) : NaN
+  return Number.isFinite(fim) ? Math.max(0, Math.floor((fim - agora.getTime()) / 86_400_000)) : null
+}
+export const loginVencendo = (vence, agora) => {
+  const dias = diasDoLogin(vence, agora)
+  return dias !== null && dias <= DIAS_DE_AVISO_DO_LOGIN ? dias : null
 }
 
 export async function chamarIa(pedido, {
@@ -42,6 +56,7 @@ export async function chamarIa(pedido, {
   executar,
   achar = acharClaude,
   lerStatus = lerStatusPadrao,
+  aoLerLogin,
 } = {}) {
   if (typeof pedido !== 'string' || !pedido.trim()) throw new Error('o pedido pra IA do robô veio vazio')
   if (!Number.isFinite(prazoMs) || prazoMs <= 0) throw new Error('a rodada não tem mais prazo pra chamar a IA')
@@ -58,6 +73,7 @@ export async function chamarIa(pedido, {
     st = null
   }
   if (!st || st.status !== 0 || !LOGINS_DA_ASSINATURA.includes(st.authMethod)) throw Object.assign(new Error(FRASE_FORA_DA_ASSINATURA), { foraDaAssinatura: true })
+  aoLerLogin?.(st.loginExpiresAt ?? null)
 
   const resta = limite - Date.now()
   if (resta <= 0) throw erroDePrazo(prazoMs)

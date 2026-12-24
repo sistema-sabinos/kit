@@ -83,7 +83,7 @@ chave no chat: a chave vai no arquivo `.env`.
 - Plano gratis do Buffer: 10 posts esperando por rede. O script confere antes de subir e para se a
   fila estiver cheia.
 - Horario no minimo 5 minutos no futuro, no formato `AAAA-MM-DD HH:MM`, horario de Brasilia.
-- Musica vai gravada no proprio video: o Buffer nao poe audio da biblioteca do Instagram ou do TikTok.
+- Musica vai gravada no proprio video: este caminho nao escolhe audio da biblioteca do Instagram ou do TikTok.
 - Post agendado nao se edita. Pra trocar, repetir com `--confirmar --substituir`: depois de subir a
   midia nova, ele apaga os antigos das redes pedidas e cria os novos (nessa ordem, porque o Buffer
   recusa post repetido no mesmo horario). Com `--redes`, so as redes pedidas sao trocadas.

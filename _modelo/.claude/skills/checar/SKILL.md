@@ -107,6 +107,7 @@ Um hook que não roda (Node não instalado, script apagado) vira erro não bloqu
 
 - Se `.claude/skills/agendar/` existir no projeto: rodar `node .claude/skills/agendar/scripts/agendador.mjs atrasados`.
 - **Amarelo:** algum robô atrasado (parado). Mostrar quais e desde quando. `(testado agora)`.
+- Com robô que usa IA (`iaPorDia` acima de 0 em algum `robos/*.mjs`): rodar também `node .claude/skills/agendar/scripts/conferir-claude.mjs`. **Vermelho** com `FALTA` ou `SEM-LOGIN`, **amarelo** com `VENCE-EM <dias>`. Conserto dos três: a parte "conferir se o robô vai achar o Claude Code" da `/agendar`.
 - Sem a skill `agendar` no projeto, o item não entra no semáforo.
 
 ### 11. Conselheiros

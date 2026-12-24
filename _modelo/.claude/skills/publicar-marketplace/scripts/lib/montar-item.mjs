@@ -3,7 +3,7 @@
 // Formato conferido na conta real em 2026-09-30 com POST /items/validate: o titulo vai em
 // family_name (title junto e recusado), e medidas e peso da embalagem sao obrigatorios, em
 // numero inteiro, cm e g.
-import { marcaDaFicha, marcaNoTitulo } from '../../../mercado-livre/scripts/lib/pipeline.mjs'
+import { marcaDaFicha, marcaNoTitulo, palavraProibidaNoTitulo } from '../../../mercado-livre/scripts/lib/pipeline.mjs'
 
 const DIACRITICOS = new RegExp('[\\u0300-\\u036f]', 'g')
 
@@ -188,6 +188,8 @@ export function montarItem({ copy, decisao, auditoria, imagens, linha, categoria
   if (!titulo) pendencias.push('o copy.json nao tem titulo')
   else if (titulo.length > limite) pendencias.push(`o titulo tem ${titulo.length} caracteres e a categoria aceita ${limite}: encurte no copy.json, rode o ml-auditor de novo e monte outra vez`)
   for (const c of contatoNoTexto(titulo)) pendencias.push(barradaDeContato('o titulo', c))
+  const proibida = palavraProibidaNoTitulo({ copy })
+  if (proibida) pendencias.push(proibida)
 
   const modalidade = auditoria?.modalidade_escolhida
   const listingType = modalidadeDoML(modalidade)

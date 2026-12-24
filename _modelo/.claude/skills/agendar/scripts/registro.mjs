@@ -18,6 +18,8 @@ export const RESULTADOS_QUE_FECHAM_O_DIA = ['feito', 'pulou:acesso']
 // receita de varios horarios). Nao fecha o dia nem e rodada: so conta o teto do iaPorDia, e
 // conta mesmo quando o processo morreu depois de chamar, porque o gasto ja saiu.
 export const RESERVA_IA = 'ia-reservada'
+// O aviso de login perto de vencer ja saiu hoje. Tambem nao fecha o dia nem e rodada.
+export const LOGIN_AVISADO = 'login-avisado'
 
 export function reservasDeIa(caminho, chaveDoDia) {
   return lerRegistro(caminho).filter((l) => l.chave === chaveDoDia && l.resultado === RESERVA_IA).length

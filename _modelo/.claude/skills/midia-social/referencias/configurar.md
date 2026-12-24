@@ -28,14 +28,15 @@ API (o caminho que o SabinOS usa pra falar com ele) liberada, com 3.000 pedidos 
 
 ## Deposito do video
 
-conferido em 2026-10-04. Fontes: https://developers.buffer.com/guides/hosting-media.html,
+conferido em 2026-10-04, e a parte do Buffer em 2026-12-24. Fontes: https://developers.buffer.com/guides/hosting-media.html,
 https://cloudinary.com/documentation/developer_onboarding_faq_free_plan,
 https://community.cloudflare.com/t/why-using-r2-free-tier-involves-giving-card-info/945179 e
 https://developers.cloudflare.com/r2/buckets/public-buckets/
 
-O Buffer nao recebe o arquivo do video: ele precisa de um link pro video, e busca o arquivo nesse
-link na hora de postar. Por isso o video mora antes num "deposito" na internet. O proprio Buffer
-recomenda dois: o Cloudinary e o R2 da Cloudflare.
+O sistema manda pro Buffer um link do video, e o Buffer busca o arquivo nesse link na hora de postar.
+Por isso o video mora antes num "deposito" na internet: o Cloudinary ou o R2 da Cloudflare. O Buffer
+passou a aceitar o arquivo direto, ate 100 MB por envio, mas nao diz se isso vale no plano gratis, entao o
+sistema segue pelo deposito, que funciona nos dois.
 
 ### Cloudinary (comece por este)
 

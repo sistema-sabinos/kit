@@ -486,3 +486,18 @@ test('--categorias testa a ligacao sem exigir a configuracao da /mercado-livre',
     rmSync(raiz, { recursive: true, force: true })
   }
 })
+
+test('5.108 D: palavra proibida no titulo trava a montagem e o envio do payload antigo pelo Bling', () => {
+  assert.throws(() => montarPayload({ copy: { ...copy, titulo: copy.titulo + ' Promoção' }, decisao, linha, config, categoriaId: 1, modalidade: 'classico' }), /tem "promocao"/)
+  const p = projetoBling()
+  try {
+    mkdirSync(join(p.raiz, 'anuncios', 'suspiro'), { recursive: true })
+    const gravar = nome => writeFileSync(join(p.raiz, 'anuncios', 'suspiro', 'bling-payload.json'), JSON.stringify({ nome, marca: 'Genérica' }))
+    gravar(copy.titulo)
+    assert.equal(payloadParaEnviar('suspiro', p.raiz).nome, copy.titulo, 'canario: titulo limpo sai')
+    gravar(copy.titulo + ' com desconto')
+    assert.throws(() => payloadParaEnviar('suspiro', p.raiz), /tem "desconto"/)
+  } finally {
+    rmSync(p.raiz, { recursive: true, force: true })
+  }
+})

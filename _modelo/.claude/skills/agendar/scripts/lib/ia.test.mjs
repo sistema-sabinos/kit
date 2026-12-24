@@ -8,7 +8,7 @@ import { EventEmitter } from 'node:events'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, win32 } from 'node:path'
-import { chamarIa, acharClaude, ambienteDoFilho, lerStatusPadrao, pastaNeutra, FRASE_FORA_DA_ASSINATURA, VARIAVEIS_FORA, ARGS_IA } from './ia.mjs'
+import { chamarIa, diasDoLogin, loginVencendo, acharClaude, ambienteDoFilho, lerStatusPadrao, pastaNeutra, FRASE_FORA_DA_ASSINATURA, VARIAVEIS_FORA, ARGS_IA } from './ia.mjs'
 
 const FALSO = `
 import { writeFileSync, readFileSync } from 'node:fs'
@@ -80,7 +80,7 @@ test('5.75 C: status do login saindo 1 (ou quebrando) recusa, mesmo dizendo clau
   const g = falso({ FALSO_AUTH: 'api_key' })
   try {
     const st = await lerStatusPadrao({ claude: g.achar(), env: g.envBase, cwd: g.pasta, executar: g.executar })
-    assert.deepEqual(st, { status: 0, authMethod: 'api_key' })
+    assert.deepEqual(st, { status: 0, authMethod: 'api_key', loginExpiresAt: null })
   } finally { g.limpar() }
 })
 
@@ -312,4 +312,21 @@ test('5.75 C2: um prazo so pro status e pra chamada: o status lento come o prazo
       assert.equal(prazos[0], 30_000)
     } finally { h.limpar() }
   } finally { f.limpar() }
+})
+
+test('5.108 C: chamarIa entrega a data do login que o status trouxe, e os dias se contam inteiros', async () => {
+  const f = falso()
+  try {
+    const vistos = []
+    const lerStatus = async () => ({ status: 0, authMethod: 'claude.ai', loginExpiresAt: '2026-12-30T13:00:00Z' })
+    await chamarIa('oi', { executar: f.executar, achar: f.achar, envBase: f.envBase, lerStatus, aoLerLogin: (v) => vistos.push(v) })
+    assert.deepEqual(vistos, ['2026-12-30T13:00:00Z'])
+  } finally { f.limpar() }
+  const agora = new Date('2026-12-24T12:00:00Z')
+  assert.equal(diasDoLogin('2026-12-30T13:00:00Z', agora), 6)
+  assert.equal(diasDoLogin('2026-12-24T23:00:00Z', agora), 0)
+  assert.equal(diasDoLogin('2026-12-20T00:00:00Z', agora), 0, 'data que ja passou')
+  for (const v of [null, undefined, '', 'amanha', 123]) assert.equal(diasDoLogin(v, agora), null, String(v))
+  assert.equal(loginVencendo('2026-12-31T13:00:00Z', agora), 7)
+  assert.equal(loginVencendo('2027-01-01T13:00:00Z', agora), null)
 })

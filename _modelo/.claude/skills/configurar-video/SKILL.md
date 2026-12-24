@@ -185,8 +185,11 @@ O Remotion é a biblioteca que monta o vídeo. Existe um pacote de skills dele q
 Claude a usá-lo melhor. Explique que o `/find-skills` mostra o que são skills e como se
 instalam, e, com o sim do aluno, rode `npx skills add remotion-dev/skills -a claude-code -y`
 na pasta do projeto. O `-a claude-code` instala só pro Claude Code e o `-y` responde sim
-aos avisos. Ele põe umas 12 skills do Remotion em `.claude/skills/` deste projeto e um
+aos avisos. Ele põe as skills do Remotion em `.claude/skills/` deste projeto e um
 arquivo `skills-lock.json` na pasta do projeto, sem mexer nos outros projetos.
+
+Uma delas, a `/remotion-upgrade`, não se roda aqui: ela sobe a versão do Remotion, e o motor de vídeo do
+kit só foi testado na versão que veio com ele. Quem atualiza o motor é o `/atualizar-sabinos`.
 
 Esta é a exceção escrita à regra de nunca instalar skill de terceiro do jeito que veio: o
 pacote é o oficial dos próprios autores do Remotion e ensina a biblioteca deles, então entra

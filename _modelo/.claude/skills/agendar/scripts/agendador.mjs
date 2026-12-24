@@ -17,7 +17,7 @@ import { writeFileSync, mkdirSync, unlinkSync, existsSync, readdirSync, realpath
 import { fileURLToPath } from 'node:url'
 import { RAIZ } from './lib/raiz.mjs'
 import { carregarReceita } from './receita.mjs'
-import { lerRegistro, registrar, chaveDa, dataLocal, RESERVA_IA } from './registro.mjs'
+import { lerRegistro, registrar, chaveDa, dataLocal, RESERVA_IA, LOGIN_AVISADO } from './registro.mjs'
 import { MINUTOS_BOOT } from './motor.mjs'
 
 const MOTOR = join(dirname(fileURLToPath(import.meta.url)), 'motor.mjs')
@@ -229,8 +229,8 @@ export async function listarRobos(deps) {
   })
 }
 
-// a reserva de IA do robo tambem vai pro livro e tambem nao e rodada
-const MARCAS_DO_AGENDADOR = ['agendado', 'removido', RESERVA_IA]
+// a reserva de IA do robo e o aviso do login tambem vao pro livro e tambem nao sao rodada
+const MARCAS_DO_AGENDADOR = ['agendado', 'removido', RESERVA_IA, LOGIN_AVISADO]
 const RODADAS = ['feito', 'pulou:acesso', 'falhou']
 const linhasDo = (linhas, nome) => linhas.filter((l) => l.robo === nome)
 // a data sao os 10 caracteres logo depois do primeiro ':', com ou sem o @HHMM no fim

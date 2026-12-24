@@ -34,7 +34,8 @@ Esta skill roda em todo fim de sessão, então lê pouco. O `AGENTS.md` e os cin
 
 **Reler do disco o que o plano toca**, duas vezes: antes de montar o plano e de novo logo antes de aplicar, no Passo 5. Entram o `agora.md`, o `tarefas.md`, o `licoes.md`, a ficha de contato, as linhas do `decisoes.md` dos dias desta sessão (por busca) e o diário de cada dia que a sessão tocou, de todas as origens. Outra sessão ou outro computador pode ter gravado no meio: arquivo que mudou entre as duas leituras tem a parte dele refeita e mostrada de novo antes de gravar. Conversa que virou resumo ou passou por `/clear` (o começo da conversa avisa): o fechamento parte do disco, e uma linha diz à pessoa que pode faltar detalhe da parte resumida.
 
-**Worktree:** rodar `git rev-parse --path-format=absolute --git-dir --git-common-dir` (sai um caminho absoluto por linha; o texto cru de cada um sozinho difere numa subpasta mesmo sem worktree). As duas linhas diferentes querem dizer que a sessão roda numa cópia do projeto que o backup não sobe. Avisar em uma linha e fechar na pasta do projeto (a que guarda a `.git` do `--git-common-dir`), gravando lá. Antes de gravar, listar o que ficou só na cópia separada: `git -C <worktree> status --short` e os commits que a pasta do projeto ainda não tem, `git -C <pasta do projeto> log --oneline HEAD..<branch da cópia>`, com o branch saído de `git -C <worktree> branch --show-current` (o backup automático costuma já ter commitado na cópia, e aí só o segundo mostra o trabalho). No resumo do Passo 5, e também na sessão trivial, entram em palavras simples a linha "o trabalho desta conversa ficou numa cópia separada do projeto, fora do backup, até ser trazido pra pasta do projeto", com o que as duas listas mostraram (quando não vêm vazias), a rota pra trazer ("abrir uma conversa nova escolhendo a pasta do projeto, sem a opção de cópia separada, e pedir pra trazer o trabalho da cópia `<branch da cópia>`") e o pedido de rodar o `/syncar` na pasta do projeto, porque o backup automático desta conversa não sobe o que foi gravado lá.
+**Worktree:** rodar `git rev-parse --path-format=absolute --git-dir --git-common-dir` (sai um caminho absoluto por linha; o texto cru de cada um sozinho difere numa subpasta mesmo sem worktree). As duas linhas diferentes querem dizer que a sessão roda numa cópia do projeto que o backup não sobe. Só nesse caso:
+Leia agora `.claude/skills/atualizar/referencias/copia-separada.md` e siga.
 
 ## Passo 3: Passar a sessão pela tabela de destinos
 
@@ -69,8 +70,7 @@ Pra cada repetição encontrada:
 
 O caminho de volta: lição marcada com `[trava X/regra Y]` registra uma vez em que uma trava ou uma regra barrou o que a pessoa queria de fato fazer. Duas lições com a mesma marca (mesma trava e mesma regra), ainda sem a marca ` → proposta de soltar`, viram proposta de soltar:
 
-1. **Regra de texto** (o que o `AGENTS.md`, uma skill ou o `preferencias.md` mandam a IA fazer): mostrar "essas duas lições de [data] e [data] dizem que a regra Y barrou o que você queria fazer. Proponho afrouxar a regra assim: '[texto novo]'. Aplico?" Com o sim, gravar no arquivo dono e marcar as duas lições com ` → proposta de soltar, gravada em [arquivo] (AAAA-MM-DD)`.
-2. **Trava de código** (hook ou script do sistema, a que avisa "Barrada pela trava X, regra Y"): essa não se mexe aqui, porque a próxima atualização do sistema traria a trava de volta. Montar o recado pro canal do curso, pronto pra pessoa colar: a trava, a regra, as duas datas e o que ela queria fazer, sem chave, senha nem dado de cliente. Quem manda é a pessoa; a IA nunca envia. Com o sim, marcar as duas lições com ` → proposta de soltar, recado pro curso (AAAA-MM-DD)`.
+Leia agora `.claude/skills/atualizar/referencias/soltar.md` e siga.
 
 Só propõe; nunca edita skill nem regra sem aprovação. Sem repetição nem proposta de soltar, não dizer nada sobre este passo.
 
@@ -80,10 +80,7 @@ Memória que só cresce fica cara. Os quatro arquivos lidos em toda conversa que
 
 Só roda quando esta sessão vai escrever num desses quatro (ou no `licoes.md`). Aí rodar `node <pasta-mãe>/_ferramentas/medir-mesa.mjs .` e olhar só as linhas marcadas `[contexto]`; a linha do `AGENTS.md` não é deste passo (arquivo de regra do kit, quem mede é o `/checar`). Arquivo em amarelo ou vermelho se consolida ANTES de receber linha nova, nunca depois:
 
-1. Ler o arquivo inteiro e separar o que ainda muda uma decisão hoje do que já virou história
-2. Fundir linhas que dizem a mesma coisa com palavras diferentes
-3. O que virou história vai pro `_contexto/arquivo/<nome>.md` (memória fria, não entra em conversa nenhuma), nunca pro lixo
-4. No `licoes.md`, o primeiro corte é sempre a lição já marcada com ` → virou regra em /skill`: a regra mora dentro da skill, e a linha aqui virou duplicata
+Leia agora `.claude/skills/atualizar/referencias/memoria-cheia.md` e siga.
 
 Mostrar o antes e o depois e só gravar com aprovação. Todos verdes, não dizer nada sobre este passo.
 
@@ -121,10 +118,7 @@ A resposta termina sem pergunta pendente e diz "pode fechar": o backup automáti
 
 Só quando o aviso do começo da conversa apontou dias sem fechar ou a pessoa pede. Duas rotas, com o custo dito antes:
 
-1. Reabrir a conversa antiga pela lista de conversas (no VS Code, o botão de histórico no alto do painel; no app do Claude, a lateral) e rodar o `/atualizar` lá: a marca vai no diário de hoje e no de cada dia anterior desta sessão que ainda não termina na marca, e o aviso some daqueles dias. Gasta uma fatia do limite de uso, e a conversa que virou resumo volta só como resumo.
-2. Pedir em palavras, nesta conversa, que a IA leia a conversa antiga e traga o que ficou sem passar pela Tabela. Nada de script lendo o `.jsonl` das conversas, que é formato interno do Claude.
-
-A pessoa diz "dispensar": gravar `- HH:MM, sessão fechada pelo /atualizar (dispensada)` como última linha do diário de cada dia apontado, e o aviso some daqueles dias.
+Leia agora `.claude/skills/atualizar/referencias/sessao-sem-fechar.md` e siga.
 
 ## Regras
 

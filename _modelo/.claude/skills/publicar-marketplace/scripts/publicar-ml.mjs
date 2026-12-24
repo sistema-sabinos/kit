@@ -15,7 +15,7 @@ import { existsSync, readFileSync, statSync, rmSync, realpathSync } from 'node:f
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
-import { lerJson, gravarJson, dataLocal, conferirAuditoria, marcaDaFicha, marcaNoTitulo } from '../../mercado-livre/scripts/lib/pipeline.mjs'
+import { lerJson, gravarJson, dataLocal, conferirAuditoria, marcaDaFicha, marcaNoTitulo, palavraProibidaNoTitulo } from '../../mercado-livre/scripts/lib/pipeline.mjs'
 import { lerConfiguracao } from '../../mercado-livre/scripts/lib/config.mjs'
 import { mlGet, mlEscrever, mlSubirImagem } from '../../mercado-livre/scripts/lib/ml-api.mjs'
 import { tokenMl } from '../../mercado-livre/scripts/lib/tokens.mjs'
@@ -293,7 +293,7 @@ export async function enviar(slug, { api, raiz = RAIZ, agora = () => new Date() 
   if (!item) {
     // payload montado antes da regra da marca (5.12) chega aqui sem passar pelo montarItem. Fica
     // depois da busca da tentativa: anuncio que ja chegou se aproveita, a trava so barra criar outro
-    const marca = marcaDaFicha({ copy: d.copy, decisao: d.decisao }) || marcaNoTitulo({ copy: d.copy, decisao: d.decisao })
+    const marca = marcaDaFicha({ copy: d.copy, decisao: d.decisao }) || marcaNoTitulo({ copy: d.copy, decisao: d.decisao }) || palavraProibidaNoTitulo({ copy: d.copy })
     if (marca) throw new Error(`${marca}. O ml-payload.json foi montado antes dessa regra: nada foi enviado`)
     const agoraCarimbos ={ copy: carimbo(join(d.pasta, 'copy.json')), imagens: carimbo(join(d.pasta, 'imagens.json')) }
     if (agoraCarimbos.copy !== p.carimbos?.copy || agoraCarimbos.imagens !== p.carimbos?.imagens) {

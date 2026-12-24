@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url'
 import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
 import { carregarConfiguracao, exigir } from '../../mercado-livre/scripts/lib/config.mjs'
 import { clienteBling } from '../../mercado-livre/scripts/lib/bling-api.mjs'
-import { slugDe, lerJson, gravarJson, conferirAuditoria, marcaDaFicha, marcaNoTitulo, dataLocal } from '../../mercado-livre/scripts/lib/pipeline.mjs'
+import { slugDe, lerJson, gravarJson, conferirAuditoria, marcaDaFicha, marcaNoTitulo, palavraProibidaNoTitulo, dataLocal } from '../../mercado-livre/scripts/lib/pipeline.mjs'
 
 // CSV do contrato 0: virgula separa, aspas protegem, aspas dobradas viram uma.
 export function lerCsv(texto) {
@@ -99,7 +99,7 @@ export function montarPayload({ copy, decisao, linha, config, categoriaId, modal
   else pendencias.push(decisao?.tipo === 'kit' ? 'GTIN vazio (kit montado nao tem codigo de barras, e isso e o certo)' : 'GTIN vazio: sem codigo confiavel o anuncio perde visibilidade')
   if (copy.ficha?.Marca) p.marca = copy.ficha.Marca
   // marca fora da regra trava (igual a publicar-marketplace): o payload nao nasce, e o --enviar nao acha o que mandar
-  const marca = marcaDaFicha({ copy, decisao }) || marcaNoTitulo({ copy, decisao })
+  const marca = marcaDaFicha({ copy, decisao }) || marcaNoTitulo({ copy, decisao }) || palavraProibidaNoTitulo({ copy })
   if (marca) throw new Error(marca)
   const peso = Number(linha?.peso_g)
   if (decisao?.tipo !== 'kit' && peso > 0) { p.pesoLiquido = peso / 1000; p.pesoBruto = peso / 1000 } else pendencias.push('peso: pesar o produto embalado e preencher no Bling (peso errado custa frete em toda venda)')
@@ -314,7 +314,7 @@ export function payloadParaEnviar(slug, raiz = RAIZ) {
   const payload = lerJson(join(raiz, 'anuncios', slug, 'bling-payload.json'))
   if (!payload) throw new Error(`nao existe anuncios/${slug}/bling-payload.json: rode --montar antes`)
   const decisao = lerJson(join(raiz, 'dados', 'pipeline', slug, 'decisao.json'))
-  const marca = marcaDaFicha({ copy: { ficha: { Marca: payload.marca } }, decisao }) || marcaNoTitulo({ copy: { titulo: payload.nome }, decisao })
+  const marca = marcaDaFicha({ copy: { ficha: { Marca: payload.marca } }, decisao }) || marcaNoTitulo({ copy: { titulo: payload.nome }, decisao }) || palavraProibidaNoTitulo({ copy: { titulo: payload.nome } })
   if (marca) throw new Error(marca)
   return payload
 }

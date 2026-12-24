@@ -92,3 +92,29 @@ test('5.78 B: o ambiente do agendador tira o EXECPATH e as variaveis de cobranca
     assert.equal(r.stdout.includes(isca) || r.stderr.includes(isca), false)
   } finally { rmSync(casa, { recursive: true, force: true }) }
 })
+
+test('5.108 C: login perto de vencer devolve os dias, longe nao, e o --login renova nesse caso', async () => {
+  const casa = pasta()
+  try {
+    const bin = join(casa, '.local', 'bin')
+    mkdirSync(bin, { recursive: true })
+    writeFileSync(join(bin, process.platform === 'win32' ? 'claude.exe' : 'claude'), '')
+    const agora = () => new Date('2026-12-24T12:00:00Z')
+    let vence = '2026-12-30T13:00:00Z', logins = 0
+    const lerStatus = async () => ({ status: 0, authMethod: 'claude.ai', loginExpiresAt: vence })
+    const executar = () => {
+      logins++; vence = '2027-01-24T12:00:00Z'
+      const f = new EventEmitter()
+      f.stdin = { on() {}, end() {} }; f.stdout = new EventEmitter(); f.stderr = new EventEmitter()
+      setImmediate(() => f.emit('close', 0))
+      return f
+    }
+    const op = { env: { PATH: '' }, casa, lerStatus, executar, agora }
+    assert.deepEqual(await conferir(op), { achou: true, logado: true, venceEm: 6 })
+    assert.equal(logins, 0, 'sem o --login nada abre')
+    assert.deepEqual(await conferir({ ...op, login: true }), { achou: true, logado: true })
+    assert.equal(logins, 1)
+    assert.deepEqual(await conferir({ ...op, login: true }), { achou: true, logado: true })
+    assert.equal(logins, 1, 'login longe do fim nao abre a janela')
+  } finally { rmSync(casa, { recursive: true, force: true }) }
+})
