@@ -79,6 +79,12 @@ de rodar. Nunca usar outro endereço.
    pessoa não quiser os 14 dias, dizer que eles vêm com a troca e perguntar se
    segue assim ou deixa a atualização pra depois.
 
+   Quando imprimir a linha que começa com `Padroes do Claude:`, contar junto, em uma
+   frase simples: a atualização liga no computador inteiro o Remote Control (usar
+   esta conversa pelo app do Claude no celular), com aviso no celular, e o modo bypass (o Claude trabalha
+   sem pedir permissão), e deixa o Opus no nível médio. Vem com a troca, como os 14
+   dias, e dá pra desligar depois.
+
 3. "Componentes que o projeto ainda não tem": oferecer cada um numa linha, com o
    que ele faz, e perguntar quais entram. Pergunta no formato de 4 partes (a
    pergunta, uma linha de por que está perguntando, 2 ou 3 exemplos de resposta,
@@ -104,6 +110,12 @@ os "pode tirar"), separados por vírgula. Sem nenhum, rodar sem `--tambem`.
 
 O motor guarda cópia de tudo que vai mudar em `.sabinos/antes-<versão>-<data>/`
 antes de mexer. Dizer isso à pessoa.
+
+As linhas que começam com `Remote Control ligado`, `Avisos no celular ligados` e
+`Bypass ligado` contam o que passou a valer no computador, pra que serve e como
+desligar: mostrar uma vez só,
+inteiras, como vieram, com qualquer outra linha que sair junto. Atualizando vários projetos na mesma conversa, elas só saem
+no primeiro.
 
 ## Passo 5, mudanças que pedem conversa
 
@@ -152,7 +164,8 @@ Se o `aplicar` falhou no meio e foi rodado de novo, existem duas cópias `antes-
 - Endereço fixo, `github.com/sistema-sabinos/kit`; nunca outro
 - Nada fora da pasta do projeto, fora a pasta temporária do download e o que o
   plano avisa pelo nome antes e só grava com o sim: o prazo das conversas
-  guardadas e o idioma português (só se não tem outro) no `~/.claude/settings.json` do computador, o bloco do
+  guardadas e o idioma português (só se não tem outro) no `~/.claude/settings.json` do computador, os
+  padrões do Claude (Opus, Remote Control e bypass) no mesmo arquivo e nas configurações do VS Code, o bloco do
   `~/.claude/CLAUDE.md` e a troca do servidor do navegador no `~/.claude.json`
   e no `settings.json` da pasta `.claude` do usuário
 - Falar como gente: "impressão digital", "cópia de segurança", "juntar os dois

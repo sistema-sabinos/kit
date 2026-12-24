@@ -442,7 +442,8 @@ qual é o próximo passo ao terminar cada etapa)".
    no app e no VS Code ou terminal deste computador) e a que começa com `Idioma do Claude e do microfone:` (o português do
    microfone do chat, que sem ele ouve em inglês): mostrar essas linhas como vieram. Se a primeira disser
    que o arquivo tem JSON quebrado, o arquivo tem um erro de escrita e nada foi
-   gravado: dizer isso em uma frase e seguir, sem consertar sozinho.
+   gravado: dizer isso em uma frase e seguir, sem consertar sozinho. As linhas `Remote Control ligado`, `Avisos no celular ligados` e `Bypass ligado`
+   contam pra que serve e como desligar: mostrar uma vez só, inteiras, como vieram, com qualquer outra linha que sair junto.
 5. **Teste de aceite.** Reler do disco, nunca da memória da conversa, o
    `_contexto/empresa.md`, o `_contexto/estrategia.md` e o
    `_contexto/preferencias.md` do projeto, e provar com três fatos tirados deles,

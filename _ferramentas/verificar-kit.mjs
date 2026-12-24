@@ -260,6 +260,8 @@ const OBRIGATORIOS = [
   '_ferramentas/verificar-kit.mjs', '_ferramentas/backup-pasta-mae.mjs',
   // 5.54 (C4): o /setup e o /atualizar-kit chamam no fim pro historico do app (30 dias ate a 5.78, 14 nas duas chaves desde a 5.103)
   '_ferramentas/historico-app.mjs',
+  // 5.105: o historico-app.mjs chama os padroes do computador (modelo, janela, Remote Control e bypass)
+  '_ferramentas/padroes-claude.mjs',
   // 5.66: o /setup grava pelo importar a resposta que a pessoa trouxe de outra IA
   '_ferramentas/respostas.mjs',
   // 5.66: o settings da pasta-mae chama o hook da hora no UserPromptSubmit e no PostToolUse da AskUserQuestion
@@ -275,6 +277,8 @@ const OBRIGATORIOS = [
   '_modelo/.claude/hooks/auto-sync.mjs',
   // 5.54 (C1): o settings chama o aviso no SessionStart e no PreCompact
   '_modelo/.claude/hooks/aviso-fechamento.mjs',
+  // 5.105: o aviso-fechamento e o settings da pasta-mae chamam pra devolver os pedidos depois do resumo
+  '_modelo/.claude/hooks/pedidos-conversa.mjs',
   // 5.90 (C): o settings chama a trava da hora do diario no Edit, Write e MultiEdit
   '_modelo/.claude/hooks/hora-diario.mjs',
   // 5.92 (E): o settings chama a trava do heredoc com barra invertida no Bash
@@ -850,7 +854,7 @@ export function rodarGates(dirKit, opcoes = {}) {
         falhas.push({ gate: 9, arquivo: rel, detalhe: `permissions.allow solta ferramenta de fora (${regra}); mcp__ nunca entra no allow do kit` })
     }
     if (JSON.stringify(cfg).includes('"bypassPermissions"'))
-      falhas.push({ gate: 9, arquivo: rel, detalhe: 'settings.json liga o modo bypassPermissions; o kit nunca desliga as perguntas' })
+      falhas.push({ gate: 9, arquivo: rel, detalhe: 'settings.json liga o modo bypassPermissions; ele mora no settings do computador, e no do projeto a conversa abre em Manual' })
     if (rel.startsWith('_modelo/')) {
       // 5.76 (bloco D, decisao 14): regra ask pergunta ate no bypass e ganha do allow do fiscal; o _modelo fica sem nenhuma
       for (const regra of ask)

@@ -72,6 +72,9 @@ linha.
   que o `settings.json` chama no começo da conversa e antes do resumo: lembra os dias
   do diário que ficaram sem o `/atualizar`. Vai sempre: sem ele o projeto nasce com o
   `settings.json` apontando pra um script que não existe.
+- `.claude/hooks/pedidos-conversa.mjs`, só o script (nunca o `.test.mjs`). O aviso chama
+  ele quando a conversa enche e vira resumo: devolve pra IA os pedidos da pessoa, ao pé
+  da letra. Vai sempre: sem ele o pedido depende do que o resumo lembrou.
 - `.claude/hooks/hora-diario.mjs`, só o script (nunca o `.test.mjs`). É a trava da hora
   do diário, que o `settings.json` chama quando a IA grava: barra a linha nova do diário
   de hoje com a hora errada. Vai sempre, pelo mesmo motivo do aviso.

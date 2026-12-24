@@ -898,7 +898,7 @@ test('gate 9 aceita os dois settings sem deny e sem SessionStart, so com as trav
 })
 
 // 5.54 (C1): o SessionStart do _modelo volta, com um bloco so, o do aviso-fechamento (sem a trava do mcp)
-test('gate 9 nao cobra o deny do kit de verdade; SessionStart so o do aviso no _modelo', () => {
+test('gate 9 nao cobra o deny do kit de verdade; SessionStart so o do aviso no _modelo e o dos pedidos na pasta-mae', () => {
   for (const rel of ['../.claude/settings.json', '../_modelo/.claude/settings.json']) {
     const cfg = JSON.parse(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8'))
     assert.ok(cfg.hooks?.PreToolUse?.length > 0, `canario: ${rel} foi lido`)
@@ -911,7 +911,8 @@ test('gate 9 nao cobra o deny do kit de verdade; SessionStart so o do aviso no _
       const comandos = blocos[0].hooks.map(h => h.command)
       assert.ok(comandos.some(c => c.includes('aviso-fechamento.mjs')), `${rel}: chama o aviso-fechamento`)
       assert.equal(comandos.some(c => c.includes('barrar-mcp')), false, `${rel}: citaMcp falso`)
-    } else assert.equal(cfg.hooks.SessionStart, undefined, `${rel}: o SessionStart segue fora da pasta-mae`)
+      // 5.105: a pasta-mae ganhou um bloco so, o que devolve os pedidos depois do resumo
+    } else assert.deepEqual(cfg.hooks.SessionStart, [{ matcher: 'compact', hooks: [{ type: 'command', command: 'node "${CLAUDE_PROJECT_DIR}/_modelo/.claude/hooks/pedidos-conversa.mjs"' }] }], `${rel}: na pasta-mae so o dos pedidos`)
   }
 })
 
@@ -966,7 +967,7 @@ test('gate 9 (5.52): cobra o ask e o allow da lista fechada no _modelo e recusa 
       if (regra !== 'Bash(node *)') assert.equal(d.length, 2, regra + ': fora da lista e a recusa propria: ' + d.join(' | '))
     }
     gravar(M, { permissions: { ...PERMISSOES_DO_KIT, defaultMode: 'bypassPermissions' } })
-    assert.deepEqual(doNove(M), ['settings.json liga o modo bypassPermissions; o kit nunca desliga as perguntas'])
+    assert.deepEqual(doNove(M), ['settings.json liga o modo bypassPermissions; ele mora no settings do computador, e no do projeto a conversa abre em Manual'])
     gravar(M, { permissions: { ...PERMISSOES_DO_KIT, allow: 'Bash(npm ci)' } })
     assert.deepEqual(doNove(M), ['permissions.allow existe mas nao e uma lista'])
     // a pasta-mae sem allow; o Bash(*) e o bypass reprovam la tambem
@@ -976,7 +977,7 @@ test('gate 9 (5.52): cobra o ask e o allow da lista fechada no _modelo e recusa 
     assert.ok(mae.some(d => d.startsWith('permissions.allow solta todo comando (Bash(*))')), mae.join(' | '))
     assert.ok(mae.some(d => d.startsWith('permissions.allow na pasta-mae')), mae.join(' | '))
     gravar('.claude/settings.json', { permissions: { defaultMode: 'bypassPermissions' } })
-    assert.deepEqual(doNove('.claude/settings.json'), ['settings.json liga o modo bypassPermissions; o kit nunca desliga as perguntas'])
+    assert.deepEqual(doNove('.claude/settings.json'), ['settings.json liga o modo bypassPermissions; ele mora no settings do computador, e no do projeto a conversa abre em Manual'])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

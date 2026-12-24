@@ -11,6 +11,8 @@
 // 5.79: grava tambem language: "portuguese" quando a chave falta ou esta vazia. O microfone do chat usa a mesma
 // chave e, vazia, ouve em ingles (https://code.claude.com/docs/en/voice-dictation). Idioma que a pessoa ja
 // escolheu fica.
+// 5.105: chamado direto, liga tambem os padroes do Claude (padroes-claude.mjs) e imprime o aviso. Mora aqui porque
+// quem ja tem o SabinOS chama este script pela skill antiga; falha la nunca derruba o historico.
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -73,6 +75,14 @@ if (chamadoDireto()) {
     console.log(FRASE[r.estado](r.caminho))
     if (FRASE_IDIOMA[r.idioma]) console.log(FRASE_IDIOMA[r.idioma](r.caminho))
     process.exitCode = r.codigo
+    if (r.codigo === 0) {
+      try {
+        const { ligarPadroes, linhasDoAviso, versaoDoClaude } = await import('./padroes-claude.mjs')
+        for (const linha of linhasDoAviso(ligarPadroes(), { versao: versaoDoClaude() })) console.log(linha)
+      } catch (e) {
+        console.log(`Padroes do Claude: nao deu pra gravar (${e.code || e.message})`)
+      }
+    }
   } catch (e) {
     console.log(`Historico do app: nao deu pra gravar (${e.code || e.message})`)
     process.exitCode = 1

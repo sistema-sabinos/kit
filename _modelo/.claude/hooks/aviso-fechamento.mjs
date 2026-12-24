@@ -1,7 +1,8 @@
 // Aviso de sessao sem fechar (5.54, C1): no comeco da conversa, diz quais dias do diario
-// tiveram trabalho que o /atualizar nao fechou. Node puro: sem git, rede, .env ou transcript.
+// tiveram trabalho que o /atualizar nao fechou. Node puro: sem git, rede ou .env.
 // SessionStart startup, resume ou fork: ate 3 linhas com os dias e a oferta de fechar ou dispensar.
-// SessionStart compact ou clear: uma linha de que o /atualizar parte do disco.
+// SessionStart compact ou clear: uma linha de que o /atualizar parte do disco. No compact (5.105), junto vao os
+// pedidos da pessoa ao pe da letra, que o pedidos-conversa.mjs le da conversa guardada no computador.
 // PreCompact: instrucao pro resumo guardar os dias sem fechar. Sai 0 sempre (2 barra a
 // compactacao) e nao imprime nada no erro.
 import { readFileSync, readdirSync, realpathSync } from 'node:fs'
@@ -13,7 +14,7 @@ export const MARCA = 'sessão fechada pelo /atualizar'
 // vai na linha que a /atualizar-sabinos grava no diario; linha com ele nao conta como trabalho
 export const ROTULO_ATUALIZACAO = '[atualização do SabinOS]'
 export const MAX_DIARIOS = 31
-export const TETO_PRECOMPACT = 600
+export const TETO_PRECOMPACT = 900
 
 // linha do diario que comeca pelo /atualizar ("- HH:MM, /atualizar: ..."); mencao solta no meio
 // ("falta rodar /atualizar") nao fecha, e /atualizar-sabinos e /atualizar-kit nao contam
@@ -130,7 +131,7 @@ export function textoDoAviso(dias, diasDeGuarda) {
 export const TEXTO_RESUMO = 'Esta conversa virou resumo ou foi limpa: na hora de fechar, o /atualizar relê do disco o diário, o agora.md e o git antes de gravar.\n'
 
 export function textoPreCompact(dias) {
-  let t = `No resumo, guarde quais dias do diário ainda não têm a linha "${MARCA}" e lembre que o /atualizar relê do disco o diário, o agora.md e o git antes de gravar.`
+  let t = `No resumo, guarde quais dias do diário ainda não têm a linha "${MARCA}" e lembre que o /atualizar relê do disco o diário, o agora.md e o git antes de gravar. Guarde também, com as palavras da pessoa, os pedidos ainda abertos, as decisões que ela tomou, os prazos e o que ela proibiu, e o que o trabalho já descobriu e ainda não está em arquivo.`
   if (dias.length) t += ` Dias sem fechar: ${juntar(dias)}.`
   return t.length > TETO_PRECOMPACT ? t.slice(0, TETO_PRECOMPACT - 3) + '...' : t
 }
@@ -154,6 +155,11 @@ if (chamadoDireto()) {
     const entrada = JSON.parse(readFileSync(0, 'utf8'))
     const saida = entrada && typeof entrada === 'object' ? responder(entrada) : ''
     if (saida) process.stdout.write(saida)
+    if (entrada?.hook_event_name === 'SessionStart' && entrada.source === 'compact') {
+      // import so aqui dentro: arquivo ausente ou quebrado nao vira erro em toda conversa nova
+      const { textoDosPedidos } = await import('./pedidos-conversa.mjs')
+      process.stdout.write('\n' + textoDosPedidos(entrada.transcript_path))
+    }
   } catch { /* calado: o aviso nunca atrapalha o comeco da conversa nem a compactacao */ }
   process.exitCode = 0
 }

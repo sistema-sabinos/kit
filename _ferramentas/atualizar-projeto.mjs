@@ -822,6 +822,8 @@ function principal(argv) {
     writeFileSync(arqPlano, JSON.stringify({ ...plano, kit }, null, 2) + '\n')
     console.log(resumo(plano))
     if (existsSync(historicoDe(kit))) console.log('Historico do app: o aplicar grava 14 dias de conversas guardadas no app e no VS Code ou terminal, no settings do computador (~/.claude/settings.json), por cima de outro prazo, e o idioma portugues do Claude e do microfone do chat, so se nenhum idioma foi escolhido')
+    // 5.105: o aplicar liga os padroes do Claude pelo mesmo script; aqui so conta, sem gravar
+    if (existsSync(join(kit, '_ferramentas', 'padroes-claude.mjs'))) console.log('Padroes do Claude: o aplicar liga no computador inteiro, no ~/.claude/settings.json e nas configuracoes do VS Code, o Remote Control (a conversa daqui no app do Claude do celular), os avisos no celular e o modo bypass (o Claude trabalha sem pedir permissao), e poe o Opus no nivel medio, com conversa mais longa antes de resumir, sem trocar outro modelo, nivel ou janela que a pessoa escolheu')
   } else if (cmd === 'aplicar') {
     if (!existsSync(arqPlano)) throw new Error('rode "plano" antes de "aplicar"')
     const plano = lerJson(arqPlano)

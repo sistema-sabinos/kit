@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -180,6 +180,43 @@ test('compact e clear: uma linha de que o /atualizar parte do disco, sem lista d
   } finally { rmSync(p.dir, { recursive: true, force: true }) }
 })
 
+// 5.105: depois do resumo, os pedidos da pessoa voltam ao pe da letra pelo pedidos-conversa.mjs
+test('compact com a conversa no disco devolve os pedidos junto do aviso; clear nao', () => {
+  const p = montar()
+  try {
+    const transcript_path = join(p.dir, 'conversa.jsonl')
+    writeFileSync(transcript_path, JSON.stringify({ type: 'user', origin: { kind: 'human' }, message: { content: 'quero o anuncio azul' } }) + '\n')
+    const r = rodar(p, { hook_event_name: 'SessionStart', source: 'compact', transcript_path })
+    assert.deepEqual([r.status, r.stderr], [0, ''])
+    assert.match(r.stdout, /\/atualizar rel. do disco/)
+    assert.ok(r.stdout.includes('Pedidos desta conversa') && r.stdout.includes('1. quero o anuncio azul'), r.stdout)
+    const c = rodar(p, { hook_event_name: 'SessionStart', source: 'clear', transcript_path })
+    assert.ok(c.stdout && !c.stdout.includes('anuncio azul'), c.stdout)
+  } finally { rmSync(p.dir, { recursive: true, force: true }) }
+})
+
+test('compact com muitos pedidos fica abaixo dos 10.000 caracteres do gancho', () => {
+  const p = montar()
+  try {
+    const transcript_path = join(p.dir, 'conversa.jsonl')
+    const l = i => JSON.stringify({ type: 'user', origin: { kind: 'human' }, message: { content: `pedido ${i} ` + 'detalhe '.repeat(60) } })
+    writeFileSync(transcript_path, Array.from({ length: 80 }, (_, i) => l(i)).join('\n'))
+    const r = rodar(p, { hook_event_name: 'SessionStart', source: 'compact', transcript_path })
+    assert.ok(r.stdout.length > 7000 && r.stdout.length < 10000, String(r.stdout.length))
+  } finally { rmSync(p.dir, { recursive: true, force: true }) }
+})
+
+test('compact sem o pedidos-conversa.mjs ao lado segue com a linha de sempre', () => {
+  const p = montar()
+  try {
+    const so = join(p.dir, 'aviso-fechamento.mjs')
+    writeFileSync(so, readFileSync(HOOK))
+    const r = spawnSync(process.execPath, [so], { input: JSON.stringify({ cwd: p.proj, hook_event_name: 'SessionStart', source: 'compact', transcript_path: 'x' }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: p.proj } })
+    assert.deepEqual([r.status, r.stderr], [0, ''])
+    assert.equal(r.stdout.trim().split('\n').length, 1, r.stdout)
+  } finally { rmSync(p.dir, { recursive: true, force: true }) }
+})
+
 test('stdin quebrado: sai 0 calado, nos dois eventos', () => {
   const p = montar({ diarios: { [`${dia(1)}.md`]: [L('10:00', 'anuncio')] } })
   try {
@@ -335,7 +372,7 @@ test('settings.json e instalado.json com BOM (Bloco de Notas, PowerShell 5) segu
   } finally { rmSync(p.dir, { recursive: true, force: true }) }
 })
 
-test('PreCompact sai 0 com texto nao vazio de ate 600 caracteres, e calado no stdin quebrado', () => {
+test('PreCompact sai 0 com texto nao vazio de ate 900 caracteres, e calado no stdin quebrado', () => {
   const muitos = {}
   for (let n = 1; n <= 31; n++) muitos[`${dia(n)}.md`] = [L('10:00', 'anuncio')]
   for (const diarios of [{}, { [`${dia(1)}.md`]: [L('10:00', 'anuncio')] }, muitos]) {
@@ -347,6 +384,9 @@ test('PreCompact sai 0 com texto nao vazio de ate 600 caracteres, e calado no st
       assert.ok(r.stdout.trim().length <= TETO_PRECOMPACT, `tamanho ${r.stdout.trim().length}`)
       assert.match(r.stdout, /\/atualizar rel. do disco/)
       if (Object.keys(diarios).length === 1) assert.ok(r.stdout.includes(dia(1)), 'guarda o dia sem fechar')
+      // 5.105: o resumo guarda tambem o que a pessoa pediu e o que o trabalho descobriu
+      assert.equal(TETO_PRECOMPACT, 900)
+      for (const t of ['pedidos ainda abertos', 'decisões', 'prazos', 'descobriu']) assert.ok(r.stdout.includes(t), t)
       assert.deepEqual((x => [x.status, x.stdout, x.stderr])(rodar(p, '{quebrado')), [0, '', ''])
     } finally { rmSync(p.dir, { recursive: true, force: true }) }
   }

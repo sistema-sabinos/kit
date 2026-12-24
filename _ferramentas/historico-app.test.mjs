@@ -33,13 +33,22 @@ function rodar(settings) {
 // 5.103: o app so apaga a conversa mais velha que os dois prazos (desktopSessionCleanupPeriodDays e
 // cleanupPeriodDays, https://code.claude.com/docs/en/settings-reference.md), entao as duas chaves vao a 14
 const DOIS = { desktopSessionCleanupPeriodDays: 14, cleanupPeriodDays: 14 }
+// 5.105: chamado direto, o script liga tambem os padroes do Claude (o detalhe se prova no padroes-claude.test.mjs)
+const DO_CLAUDE = {
+  model: 'opus',
+  modelSettings: { 'claude-opus-5-6': { effortLevel: 'medium', autoCompactWindow: 600000 } },
+  remoteControlAtStartup: true,
+  agentPushNotifEnabled: true,
+  inputNeededNotifEnabled: true,
+  permissions: { defaultMode: 'bypassPermissions' },
+}
 
 test('cria o settings do usuario com 14 dias nas duas chaves quando ele nao existe', () => {
   const r = rodar(null)
   assert.ok(r.saida.trim(), 'canario: o script imprimiu')
   assert.ok(r.saida.includes(r.arq), 'canario: o caminho impresso comeca no mkdtemp')
   assert.equal(r.codigo, 0, r.saida)
-  assert.deepEqual(JSON.parse(r.depois), { ...DOIS, language: 'portuguese' })
+  assert.deepEqual(JSON.parse(r.depois), { ...DOIS, ...DO_CLAUDE, language: 'portuguese' })
 })
 
 test('preserva as outras chaves do settings do usuario', () => {
@@ -47,17 +56,17 @@ test('preserva as outras chaves do settings do usuario', () => {
   const r = rodar(JSON.stringify(antes, null, 2))
   assert.equal(r.codigo, 0, r.saida)
   assert.ok(r.saida.includes(r.arq), 'canario: o caminho impresso comeca no mkdtemp')
-  assert.deepEqual(JSON.parse(r.depois), { ...antes, ...DOIS, language: 'portuguese' })
+  assert.deepEqual(JSON.parse(r.depois), { ...antes, ...DOIS, ...DO_CLAUDE, permissions: { allow: ['Read'], defaultMode: 'bypassPermissions' }, language: 'portuguese' })
 })
 
 test('valor que ja existe com outro numero vira 14, nas duas chaves', () => {
   const r = rodar(JSON.stringify({ desktopSessionCleanupPeriodDays: 90, model: 'opus' }))
   assert.equal(r.codigo, 0, r.saida)
-  assert.deepEqual(JSON.parse(r.depois), { ...DOIS, model: 'opus', language: 'portuguese' })
+  assert.deepEqual(JSON.parse(r.depois), { ...DOIS, ...DO_CLAUDE, language: 'portuguese' })
   // quem ja tinha 30 nas duas (o kit ate a 5.78 e o padrao do Claude Code) passa a 14 ao puxar a atualizacao
   const r2 = rodar('{"desktopSessionCleanupPeriodDays":30,"cleanupPeriodDays":30,"language":"portuguese"}')
   assert.equal(r2.codigo, 0, r2.saida)
-  assert.deepEqual(JSON.parse(r2.depois), { ...DOIS, language: 'portuguese' })
+  assert.deepEqual(JSON.parse(r2.depois), { ...DOIS, ...DO_CLAUDE, language: 'portuguese' })
   assert.ok(r2.saida.includes('Historico do app: 14 dias'), r2.saida)
 })
 
@@ -70,13 +79,13 @@ test('so uma das duas chaves em 14 grava a outra', () => {
     const r = rodar(antes)
     assert.equal(r.codigo, 0, r.saida)
     assert.notEqual(r.depois, antes, `${falta} faltava em 14: o arquivo tinha que mudar`)
-    assert.deepEqual(JSON.parse(r.depois), { ...DOIS, language: 'portuguese' }, antes)
+    assert.deepEqual(JSON.parse(r.depois), { ...DOIS, ...DO_CLAUDE, language: 'portuguese' }, antes)
   }
 })
 
 test('com 14 nas duas chaves e o idioma ja gravados nao muda o arquivo', () => {
   // formato compacto de proposito: regravar com indentacao mudaria os bytes
-  const antes = '{"model":"opus","desktopSessionCleanupPeriodDays":14,"cleanupPeriodDays":14,"language":"portuguese"}'
+  const antes = JSON.stringify({ ...DO_CLAUDE, ...DOIS, language: 'portuguese' })
   const r = rodar(antes)
   assert.equal(r.codigo, 0, r.saida)
   assert.ok(r.saida.includes(r.arq), 'canario: o caminho impresso comeca no mkdtemp')
@@ -97,7 +106,7 @@ test('settings vazio ou so com espaco ganha os 14 dias', () => {
     const r = rodar(antes)
     assert.ok(r.saida.includes(r.arq), 'canario: o caminho impresso comeca no mkdtemp')
     assert.equal(r.codigo, 0, r.saida)
-    assert.deepEqual(JSON.parse(r.depois), { ...DOIS, language: 'portuguese' })
+    assert.deepEqual(JSON.parse(r.depois), { ...DOIS, ...DO_CLAUDE, language: 'portuguese' })
   }
 })
 
@@ -123,7 +132,7 @@ test('idioma: sem a chave ou vazia vira portuguese, nas duas linhas impressas', 
 })
 
 test('idioma que a pessoa ja escolheu fica, e com 14 ja gravado o arquivo nao muda', () => {
-  const antes = '{"language":"english","desktopSessionCleanupPeriodDays":14,"cleanupPeriodDays":14}'
+  const antes = JSON.stringify({ language: 'english', ...DOIS, ...DO_CLAUDE })
   const r = rodar(antes)
   assert.equal(r.codigo, 0, r.saida)
   assert.equal(r.depois, antes)
@@ -131,13 +140,43 @@ test('idioma que a pessoa ja escolheu fica, e com 14 ja gravado o arquivo nao mu
   // Codex comum da 5.79: a frase nao promete o idioma da pessoa dentro da pasta-mae, onde o settings dela ganha
   assert.ok(r.saida.includes('so na pasta SabinOS-Sistema'), r.saida)
   const r2 = rodar('{"language":"japanese","desktopSessionCleanupPeriodDays":7}')
-  assert.deepEqual(JSON.parse(r2.depois), { language: 'japanese', ...DOIS })
+  assert.deepEqual(JSON.parse(r2.depois), { language: 'japanese', ...DOIS, ...DO_CLAUDE })
 })
 
 test('JSON quebrado nao imprime linha de idioma', () => {
   const r = rodar('{"model": "opus",')
   assert.equal(r.codigo, 2, r.saida)
   assert.ok(r.saida.includes('Historico do app:') && !r.saida.includes('Idioma do Claude'), r.saida)
+})
+
+test('5.105: chamado direto liga os padroes do Claude e avisa uma vez so', () => {
+  const r = rodar('{"remoteControlAtStartup":false}')
+  assert.equal(r.codigo, 0, r.saida)
+  assert.equal(JSON.parse(r.depois).remoteControlAtStartup, true)
+  for (const t of ['Remote Control ligado', 'Bypass ligado']) assert.ok(r.saida.split('\n').some(l => l.startsWith(t)), r.saida)
+  const r2 = rodar(r.depois)
+  assert.ok(r2.saida.includes('Historico do app: ja estava'), r2.saida)
+  assert.ok(!r2.saida.includes('Remote Control') && !r2.saida.includes('Bypass'), r2.saida)
+})
+
+test('5.105: parte do settings com formato errado avisa que os padroes nao entraram', () => {
+  const r = rodar(JSON.stringify({ ...DOIS, language: 'portuguese', permissions: [] }))
+  assert.equal(r.codigo, 0, r.saida)
+  assert.match(r.saida, /^Padrões do Claude: .*nada foi ligado/m)
+})
+
+test('5.105: sem o padroes-claude.mjs ao lado, o historico grava, a saida e 0 e uma linha conta a falha', () => {
+  const pasta = realpathSync(mkdtempSync(join(tmpdir(), 'historico-so-')))
+  try {
+    const so = join(pasta, 'historico-app.mjs')
+    writeFileSync(so, readFileSync(SCRIPT))
+    const r = spawnSync(process.execPath, [so], { encoding: 'utf8', env: { ...process.env, HOME: pasta, USERPROFILE: pasta } })
+    assert.equal(r.status, 0, r.stdout + r.stderr)
+    assert.deepEqual(JSON.parse(readFileSync(join(pasta, '.claude', 'settings.json'), 'utf8')), { ...DOIS, language: 'portuguese' })
+    assert.match(r.stdout, /^Padroes do Claude: nao deu pra gravar/m)
+  } finally {
+    rmSync(pasta, { recursive: true, force: true })
+  }
 })
 
 // 5.55: o /setup chama pelo aplicar --registro, que roda o script (a chamada direta virava duplicata)

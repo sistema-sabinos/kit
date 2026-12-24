@@ -34,6 +34,17 @@
         ]
       }
     ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/_modelo/.claude/hooks/pedidos-conversa.mjs\""
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

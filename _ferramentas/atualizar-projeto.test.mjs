@@ -1075,6 +1075,8 @@ function comHomeEKits(fn) {
     writeFileSync(join(kitNovo, '_ferramentas', 'historico-app.mjs'), script)
     const { kit, projeto } = cenario(raiz)
     writeFileSync(join(kit, '_ferramentas', 'historico-app.mjs'), script)
+    // 5.105: o historico-app.mjs chama os padroes do Claude, que moram ao lado dele
+    writeFileSync(join(kit, '_ferramentas', 'padroes-claude.mjs'), readFileSync(new URL('./padroes-claude.mjs', import.meta.url)))
     return fn({ mae, kitNovo, kit, projeto, home, arq, env })
   })
 }
@@ -1102,6 +1104,19 @@ test('canario do historico: o resumo do plano avisa os 14 dias e o aplicar com a
   const depois = JSON.parse(readFileSync(arq, 'utf8'))
   assert.equal(depois.desktopSessionCleanupPeriodDays, 14)
   assert.equal(depois.cleanupPeriodDays, 14)
+}))
+
+test('5.105: o plano conta o que vai ligar no computador sem gravar, e o aplicar liga e avisa', () => comHomeEKits(({ kit, projeto, arq, env }) => {
+  const p = rodar(['plano', projeto, '--kit', kit], env)
+  const linha = p.saida.split('\n').find(l => l.startsWith('Padroes do Claude:')) || ''
+  for (const t of ['Opus', 'Remote Control', 'bypass', 'computador inteiro', '~/.claude/settings.json', 'configuracoes do VS Code']) assert.ok(linha.includes(t), `${t}: ${p.saida}`)
+  assert.equal(readFileSync(arq, 'utf8'), '{"desktopSessionCleanupPeriodDays": 90}\n', 'o plano nao grava')
+  const a = rodar(['aplicar', projeto], env)
+  assert.equal(a.codigo, 0, a.saida)
+  for (const t of ['Remote Control ligado', 'Bypass ligado']) assert.ok(a.saida.split('\n').some(l => l.startsWith(t)), a.saida)
+  const depois = JSON.parse(readFileSync(arq, 'utf8'))
+  assert.equal(depois.remoteControlAtStartup, true)
+  assert.equal(depois.permissions.defaultMode, 'bypassPermissions')
 }))
 
 test('aplicar: JSON quebrado no settings do usuario nao derruba o aplicar, e kit sem o script nao cita o historico', () => comHomeEKits(({ kit, projeto, arq, env }) => {
