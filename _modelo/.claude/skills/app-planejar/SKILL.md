@@ -60,7 +60,8 @@ cliente:
 | visual | Tailwind, com as cores da `/app-visual` | Tailwind escreve o visual direto na tela, sem arquivo de estilo à parte |
 | componentes acessíveis | uma base aberta de botões, campos e janelas que funcione no teclado e no leitor de tela, anotada com o nome e a licença | evita refazer cada peça do zero e já nasce usável por quem não enxerga bem |
 | banco de dados | Postgres no Supabase | banco de dados é onde o app guarda as fichas (cliente, pedido, horário); Postgres é o tipo de banco, e o Supabase entrega banco, login e arquivos numa conta só |
-| leitura do banco | Drizzle | ORM é o tradutor entre o código e o banco; o Drizzle é leve e o aluno nem precisa escolher |
+| leitura do banco | o cliente do próprio Supabase (`supabase-js`), com a sessão de quem entrou | é o caminho em que a trava por cliente (RLS, no Passo 2) vale em toda leitura; ligação direta no banco pula essa trava (`app-supabase-rls`) |
+| mudança nas tabelas | migrações pela linha de comando do Supabase | migração é o arquivo que cria ou muda uma tabela; fica guardado no projeto, com as regras de acesso junto |
 | login | Supabase Auth | login é a entrada com e-mail e senha ou com o Google; vem na mesma conta do banco |
 | e-mail automático | Resend | e-mail transacional é o que o app manda sozinho (confirmação, senha nova) |
 | arquivos | Supabase Storage | foto e documento que o cliente envia ficam na mesma conta |
@@ -93,7 +94,8 @@ outra) em tabelas. Pra cada tabela:
   mostrada no fuso de quem vê
 - dinheiro em centavos, número inteiro, com uma coluna de moeda (`BRL`)
 - regra de acesso: no Supabase, a regra por linha (RLS, a trava que impede um cliente de ver o
-  dado de outro); fora dele, uma checagem de permissão em cada leitura. Escrever qual.
+  dado de outro), e ela só vale pra quem lê com a sessão do cliente; fora dele, uma checagem de
+  permissão em cada leitura. Escrever qual.
 
 Exemplo, pra uma agenda de salão:
 

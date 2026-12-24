@@ -127,7 +127,7 @@ Regra: nunca apresentar um total que omita um custo que depende; o total
 sempre vem junto com a frase do que ficou de fora.
 
 **Nos dois modelos:** conta gov.br prata ou ouro (grátis); CNPJ: quem ainda não
-tem abre MEI com ocupação de comércio (abrir é grátis, `mei-das` por mês); quem
+tem abre MEI com ocupação de comércio (abrir é grátis, `mei-das` por mês, `mei-das-2027` em 2027); quem
 já tem no Simples ou em outro regime segue com ele, o imposto sai de cada venda
 e precisa de um contador, que vale procurar com urgência; inscrição estadual
 (grátis, obrigatória pra quem vende mercadoria, `ie-comercio`); inscrição municipal
@@ -317,8 +317,8 @@ Gravar na trilha, como gatilhos:
 - Full: só pra produto próprio, porque é o Mercado Livre guardando e
   despachando o seu estoque.
 - Contador: se ainda não tem, agora.
-- Sair do MEI (só quem é MEI): média acima de R$ 6.750 por mês, conversar com o contador
-  (`mei-teto`). Quem acompanha é a `/mei`, com o total vendido no Mercado Livre anotado
+- Sair do MEI (só quem é MEI): média por mês acima da do teto do ano (`mei-teto` em 2026,
+  `mei-teto-2027` em 2027), conversar com o contador. Quem acompanha é a `/mei`, com o total vendido no Mercado Livre anotado
   nela, quando o pacote dela está no projeto; sem a pasta `.claude/skills/mei/`, oferecer
   trazer a skill.
 

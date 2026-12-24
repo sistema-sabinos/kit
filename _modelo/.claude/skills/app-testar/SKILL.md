@@ -121,7 +121,8 @@ modelo:
   quebrou");
 - passa o axe em cada tela, uma checagem de acessibilidade (se pessoa com deficiência
   visual ou motora consegue usar), que acusa botão sem nome, contraste fraco e campo sem
-  rótulo. A régua de contraste está no id `app-wcag`.
+  rótulo. No modelo é a função `conferirAcesso`, chamada depois que cada tela do caminho
+  aparece. A régua de contraste está no id `app-wcag`.
 
 O `larguras.spec.ts` e o `isolamento.spec.ts` ficam sem elas: cada um mede uma coisa só, e
 as mesmas telas já passam pelas três travas nos testes de caminho.

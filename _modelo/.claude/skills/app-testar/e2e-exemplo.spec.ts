@@ -3,8 +3,17 @@
 // O teste acha cada botão pelo papel e pelo nome que a pessoa lê na tela,
 // assim ele continua valendo quando o visual e a marca mudam.
 // O endereço do servidor local vai no baseURL do playwright.config.ts.
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+
+// Passa o axe na tela que está aberta agora, só com as regras A e AA da WCAG. Chamar a cada
+// tela nova do caminho: o axe não enxerga a tela que já passou nem a que ainda não abriu.
+async function conferirAcesso(page: Page, tela: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(violations, `acessibilidade na tela: ${tela}`).toEqual([]);
+}
 
 test.describe('C01 cliente marca horário no salão', () => {
   // Erro jogado dentro do page.on não reprova o teste com certeza: os problemas
@@ -29,14 +38,16 @@ test.describe('C01 cliente marca horário no salão', () => {
   test('C01-F1 caminho feliz', async ({ page }) => {
     await page.goto('/agenda/corte');
     await page.getByRole('button', { name: /próximo dia livre/i }).click();
+    await expect(page.getByRole('button', { name: /10:00/ })).toBeVisible();
+    await conferirAcesso(page, 'agenda');
     await page.getByRole('button', { name: /10:00/ }).click();
+    await expect(page.getByLabel('Nome')).toBeVisible();
+    await conferirAcesso(page, 'dados do cliente');
     await page.getByLabel('Nome').fill('Cliente de Teste');
     await page.getByLabel('E-mail').fill('cliente@exemplo.test');
     await page.getByRole('button', { name: /confirmar/i }).click();
     await expect(page.getByRole('heading', { name: /horário marcado/i })).toBeVisible();
-
-    const acessibilidade = await new AxeBuilder({ page }).analyze();
-    expect(acessibilidade.violations).toEqual([]);
+    await conferirAcesso(page, 'horário marcado');
   });
 
   test('C01-B3 clique duplo marca um horário só', async ({ page }) => {

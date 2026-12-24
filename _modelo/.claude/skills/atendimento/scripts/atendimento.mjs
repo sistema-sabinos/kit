@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Trava do atendimento: preco e prazo de resposta pra cliente so saem do catalogo.
 // O rascunho (uma resposta por bloco, blocos separados por linha em branco) passa por aqui
-// antes de ir pra pessoa: valor em R$ que nao e o preco do produto citado (ou, sem produto
+// antes de ir pra pessoa: valor (R$ 150,00, 150 reais ou 150,00) que nao e o preco do produto citado (ou, sem produto
 // citado, que nao esta no catalogo), valor ilegivel e prazo menor que o do produto viram
 // aviso. A pessoa decide o aviso; o script nao corrige nada.
 // Uso: node atendimento.mjs validar [--catalogo dados/catalogo.csv]
@@ -46,11 +46,70 @@ export function validarCatalogo(texto) {
   return { itens, erros }
 }
 
-// "N dias", "amanha", "hoje" e dia da semana (contado a partir de hoje; o proprio dia conta 0,
-// que e o caso mais apertado e por isso o que avisa)
+// numero seguido de medida nao e dinheiro ("1,50 kg") nem data ("1/2 xicara")
+const MEDIDA = '\\s*(?:%|(?:kg|quilos?|g|gr|gramas?|mg|m|metros?|cm|mm|centimetros?|l|litros?|ml|x|xicaras?|copos?|colher(?:es)?|cm2|m2)(?![a-z0-9]))'
+const RE_REAIS = /(?<![\d.,])(\d[\d.]*(?:,\d{1,2})?)(\s?mil)?\s*(?:reais|real)\b(?:\s+e\s+(\d{1,2})\s+centavos)?/gi
+const RE_VIRGULA = new RegExp('(?<![\\d.,/])(\\d{1,3}(?:\\.\\d{3})+|\\d+),(\\d{2})(?!\\d|[.,/]\\d)(?!' + MEDIDA + ')(?:\\s?mil\\b)?', 'g')
+
+// O "R$ 150,00" e tambem o jeito que se escreve no WhatsApp: "150 reais" e "150,00" (5.106).
+// Cada trecho sai do texto depois de lido, pra nao contar duas vezes.
+function valoresDoBloco(bloco) {
+  const out = trechosEmReais(bloco)
+  const semSimbolo = bloco.replace(/R\$\s?\d[\d.]*(?:,\d{1,2})?(?:\s?mil\b)?/gi, ' ')
+  const semReais = semSimbolo.replace(RE_REAIS, (trecho, numero, mil, cent) => {
+    const inteiro = centavos(numero + (mil ? 'mil' : ''))
+    out.push({ trecho, centavos: inteiro === null ? null : inteiro + Number(cent || 0) })
+    return ' '
+  })
+  for (const m of normal(semReais).matchAll(RE_VIRGULA)) out.push({ trecho: m[0], centavos: centavos(m[0]) })
+  return out
+}
+
+const MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+const DIA_MS = 86400000
+
+// Quantos dias faltam pra data escrita; null quando ela nao existe ou ja passou. Sem ano, a que
+// passou ha menos de 180 dias e lembranca ("seu pedido de 20/12"); antes disso e do ano que vem.
+function diasAte(hoje, dia, mes, ano) {
+  const de = new Date(hoje + 'T00:00:00Z')
+  const conta = a => {
+    const d = new Date(Date.UTC(a, mes - 1, dia))
+    return d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia ? Math.round((d - de) / DIA_MS) : null
+  }
+  if (ano) { const n = conta(ano < 100 ? 2000 + ano : ano); return n !== null && n >= 0 ? n : null }
+  const n = conta(de.getUTCFullYear())
+  if (n === null || n >= 0) return n
+  return n < -180 ? conta(de.getUTCFullYear() + 1) : null
+}
+
+// "dia 26" sem mes: o proximo dia 26, contando o de hoje; mes que nao tem o dia e pulado
+function diasAteODia(hoje, dia) {
+  const [a, m, d] = hoje.split('-').map(Number)
+  for (let i = dia >= d ? 0 : 1; i < 4; i++) {
+    const alvo = new Date(Date.UTC(a, m - 1 + i, dia))
+    if (alvo.getUTCDate() === dia) return Math.round((alvo - new Date(hoje + 'T00:00:00Z')) / DIA_MS)
+  }
+  return null
+}
+
+function datasDoBloco(t, hoje) {
+  const out = []
+  const por = (dias, texto) => { if (dias !== null) out.push({ dias, texto: texto.trim() }); return ' ' }
+  const resto = t
+    .replace(new RegExp('(?<![\\d/])(?:dia )?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?(?![\\d/])(?!' + MEDIDA + ')', 'g'), (x, d, m, a) => por(diasAte(hoje, Number(d), Number(m), Number(a) || 0), x))
+    .replace(new RegExp('\\b(?:dia )?(\\d{1,2})[ºo°]? de (' + MESES.join('|') + ')(?: de (\\d{4}))?\\b', 'g'), (x, d, m, a) => por(diasAte(hoje, Number(d), MESES.indexOf(m) + 1, Number(a) || 0), x))
+  for (const m of resto.matchAll(/(?<!\d ?)\bdias? (\d{1,2})\b/g)) {
+    const d = Number(m[1])
+    if (d >= 1 && d <= 31) por(diasAteODia(hoje, d), m[0])
+  }
+  return out
+}
+
+// "N dias", "amanha", "hoje", dia da semana e data (contados a partir de hoje; o proprio dia conta
+// 0, que e o caso mais apertado e por isso o que avisa)
 function prazosDoBloco(bloco, hoje) {
   const t = normal(bloco)
-  const out = []
+  const out = datasDoBloco(t, hoje)
   for (const m of t.matchAll(/\b(\d{1,3})\s*dias?\b/g)) out.push({ dias: Number(m[1]), texto: m[0] })
   for (const m of t.matchAll(/\bamanha\b/g)) out.push({ dias: 1, texto: m[0] })
   for (const m of t.matchAll(/\b(?:pra|para|ate|ainda) hoje\b|\bhoje mesmo\b/g)) out.push({ dias: 0, texto: m[0] })
@@ -89,7 +148,7 @@ export function conferir(rascunho, itens, hoje = hojeLocal()) {
     const onde = `resposta ${i + 1} ("${b.split('\n')[0].slice(0, 60)}")`
     const produtos = produtosDoBloco(b, itens)
     const daqui = new Set(produtos.map(p => p.preco))
-    for (const v of trechosEmReais(b)) {
+    for (const v of valoresDoBloco(b)) {
       if (v.centavos === null) avisos.push(`${onde}: "${v.trecho}" nao da pra ler como valor; escreva como R$ 170,00`)
       else if (produtos.length && !daqui.has(v.centavos)) avisos.push(`${onde}: ${reais(v.centavos)} nao e o preco de ${produtos.map(p => `${nomeItem(p)} (${reais(p.preco)})`).join(', ')}; se for soma, sinal ou desconto, confirme a conta`)
       else if (!produtos.length && !todos.has(v.centavos)) avisos.push(`${onde}: ${reais(v.centavos)} nao esta no catalogo; se for soma, sinal ou desconto, confirme a conta`)

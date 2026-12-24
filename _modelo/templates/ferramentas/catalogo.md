@@ -256,8 +256,8 @@ Depois de ligar, o servidor sobe numa sessao nova: espera terminar o que roda na
 **Como instalar:**
 ```bash
 node .claude/skills/conectar/scripts/ligar-mcp.mjs ligar playwright
-npx playwright install chromium
 ```
+Ele abre o Google Chrome que ja esta no computador. So se faltar (`Chromium distribution 'chrome' is not found`): `npx playwright install chrome`
 **Chrome dedicado logado (Degrau 5 do /conectar):** o servidor `navegador` usa o Chrome do projeto, aberto por `node .claude/skills/conectar/scripts/abrir-chrome.mjs`, na porta que `node .claude/skills/conectar/scripts/porta.mjs` imprime (o script le a mesma porta sozinho):
 ```bash
 node .claude/skills/conectar/scripts/ligar-mcp.mjs ligar navegador

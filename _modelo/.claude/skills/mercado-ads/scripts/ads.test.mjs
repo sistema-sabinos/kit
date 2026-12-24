@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { janela, normalizar, mesclarJanelaCurta, historicoDeSnapshots, coletar, descobrirAnunciante } from './ads.mjs'
+import { janela, normalizar, somar, METRICAS, mesclarJanelaCurta, historicoDeSnapshots, coletar, descobrirAnunciante } from './ads.mjs'
 
 test('janela conta os dias pra tras e trava em 90', () => {
   const agora = new Date(2026, 8, 23, 12)
@@ -63,7 +63,7 @@ test('coletar pagina, cai pra Api-Version 1 no 406 e junta a janela de 7 dias', 
     const s = await coletar({ get, env: { ML_ADVERTISER_ID: '99' }, dias: 30, agora: new Date(2026, 8, 23, 12), pasta })
     assert.equal(s.api_version, 1)
     assert.equal(s.campanhas.length, 2)
-    assert.deepEqual(s.totais, { cost: 15, conversions: 1, total_amount: 100 })
+    assert.deepEqual(s.totais, { cost: 15, conversions: 1, total_amount: 100, organic_amount: null })
     assert.equal(s.campanhas[0].cost_7d, 10)
     assert.ok(pedidos.every(p => p.caminho.includes('/advertisers/99/product_ads/campaigns/search')))
     await assert.rejects(coletar({ get, env: {}, pasta }), /--anunciante/)
@@ -98,4 +98,14 @@ test('coletar com dias 3 e 7 preenche cost_7d', async () => {
 test('descobrirAnunciante prefere o do Brasil e explica quando nao ha nenhum', async () => {
   assert.deepEqual(await descobrirAnunciante(async () => ({ advertisers: [{ advertiser_id: 1, site_id: 'MLA' }, { advertiser_id: 2, site_id: 'MLB' }] })), { ML_ADVERTISER_ID: '2', ML_ADVERTISER_SITE_ID: 'MLB' })
   await assert.rejects(descobrirAnunciante(async () => ({ advertisers: [] })), /Mercado Ads esta ativo/)
+})
+
+test('5.106: a venda organica em reais e pedida e somada; faltou numa campanha, o total fica sem dado', async () => {
+  assert.ok(METRICAS.split(',').includes('organic_units_amount'))
+  const um = m => normalizar([{ id: 1, metrics: { cost: 10, total_amount: 50, ...m } }])
+  assert.equal(um({ organic_units_amount: 300 })[0].organic_amount, 300)
+  assert.equal(um({})[0].organic_amount, null)
+  assert.deepEqual(somar([...um({ organic_units_amount: 300 }), ...um({ organic_units_amount: 0 })]), { cost: 20, conversions: 0, total_amount: 100, organic_amount: 300 })
+  assert.equal(somar([...um({ organic_units_amount: 300 }), ...um({})]).organic_amount, null)
+  assert.equal(somar([]).organic_amount, null)
 })

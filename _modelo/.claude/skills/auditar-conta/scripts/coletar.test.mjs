@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { pedacos, idsDaConta, itensDaConta, atributosDoBulk, LOTE_BULK, CAMPOS, visitasDaJanela, vendasDaJanela, enriquecerQualidade, skuDoItem, custoDoBling, coletar } from './coletar.mjs'
+import { pedacos, idsDaConta, itensDaConta, atributosDoBulk, LOTE_BULK, CAMPOS, visitasDaJanela, vendasDaJanela, enriquecerQualidade, notasDeQualidade, skuDoItem, custoDoBling, coletar } from './coletar.mjs'
 import { argumentos, snapshotAnterior } from './rodar.mjs'
 
 const nada = async () => {}
@@ -163,4 +163,20 @@ test('rodar: argumentos e a foto anterior de outro dia', () => {
   } finally {
     rmSync(pasta, { recursive: true, force: true })
   }
+})
+
+test('5.106: nota de qualidade so dos ativos, com as pendencias que o ML aponta; a que falha fica sem nota', async () => {
+  const itens = [{ id: 'MLB1', status: 'active' }, { id: 'MLB2', status: 'paused' }, { id: 'MLB3', status: 'active' }]
+  const pedidos = []
+  const get = async c => {
+    pedidos.push(c)
+    if (c.includes('MLB3')) throw new Error('404')
+    return { score: 69, level: 'good', buckets: [{ variables: [{ rules: [
+      { status: 'PENDING', wordings: { title: 'Adicione um video.' } }, { status: 'COMPLETED', wordings: { title: 'Fotos ok.' } }, { status: 'PENDING', wordings: { title: 'Adicione um video.' } }] }] }] }
+  }
+  await notasDeQualidade(itens, get, async () => {})
+  assert.deepEqual(pedidos, ['/item/MLB1/performance', '/item/MLB3/performance'])
+  assert.deepEqual(itens[0]._qualidade, { nota: 0.69, pendencias: ['Adicione um video.'] })
+  assert.equal(itens[1]._qualidade, undefined)
+  assert.equal(itens[2]._qualidade, null)
 })

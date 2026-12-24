@@ -198,3 +198,52 @@ test('linha de comando: conferir sai 1 com aviso e 0 limpo; catalogo faltando sa
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+// 5.106: a pessoa escreve preco e data do jeito que fala, e a trava so via "R$", "N dias" e dia da semana
+const UM_BOLO = [{ produto: 'Bolo de cenoura', tamanho: '', preco: 17000, prazo: 5 }]
+const avisosDe = (texto, hoje = '2026-12-24') => conferir('Oi! O bolo de cenoura ' + texto, UM_BOLO, hoje)
+
+test('5.106: preco sem o "R$" tambem e conferido, uma vez so', () => {
+  for (const t of ['sai por 150 reais.', 'fica 150,00', 'sai por 150 reais e 50 centavos', 'custa 1.200 reais', 'custa R$ 150,00']) {
+    assert.equal(avisosDe(t).length, 1, t)
+  }
+  assert.match(avisosDe('sai por 150 reais e 50 centavos')[0], /R\$ 150,50 nao e o preco/)
+  for (const t of ['sai por 170 reais.', 'fica 170,00', 'custa R$ 170,00']) assert.deepEqual(avisosDe(t), [], t)
+})
+
+test('5.106: numero com virgula que e medida nao vira preco', () => {
+  for (const t of ['pesa 1,50 kg', 'tem 1,50 m', 'leva 2,25 litros', 'tem 12,50% de cacau', 'serve 10 pessoas']) assert.deepEqual(avisosDe(t), [], t)
+})
+
+test('5.106: data escrita por extenso ou com barra vira prazo', () => {
+  for (const t of ['fica pronto dia 26', 'fica pronto 26/12', 'fica pronto 26/12/2026', 'fica pronto em 26 de dezembro', 'entrego dia 26 de dezembro']) {
+    const a = avisosDe(t)
+    assert.equal(a.length, 1, t + ': ' + a.join(' | '))
+    assert.match(a[0], /\(2 dia\(s\) a partir de hoje\), mas Bolo de cenoura pede 5/)
+  }
+  for (const t of ['fica pronto dia 29', 'fica pronto 29/12', 'fica pronto em 5 de janeiro', 'fica pronto dia 5', 'fica pronto 05/01/2027']) assert.deepEqual(avisosDe(t), [], t)
+})
+
+test('5.106: data que ja passou e fracao nao viram promessa', () => {
+  for (const t of ['do seu pedido de 20/12', 'que voce pediu em 20/12/2026', 'leva 1/2 xicara de oleo', 'do dia 20 de dezembro']) assert.deepEqual(avisosDe(t), [], t)
+})
+
+test('5.106: "170,00 mil" vale 170 mil, e nao 170', () => {
+  const bolo = [{ produto: 'Bolo', tamanho: '', preco: 17000, prazo: 5 }]
+  assert.deepEqual(conferir('Bolo custa 170,00', bolo, '2026-12-24'), [], 'canario: o preco certo passa')
+  assert.equal(conferir('Bolo custa 170,00 mil', bolo, '2026-12-24').length, 1)
+})
+
+test('5.106: preco seguido de virgula da frase tambem e conferido', () => {
+  const bolo = [{ produto: 'Bolo', tamanho: '', preco: 17000, prazo: 5 }]
+  assert.deepEqual(conferir('Bolo fica 170,00, pode ser?', bolo, '2026-12-24'), [], 'canario: o preco certo passa')
+  assert.equal(conferir('Bolo fica 150,00, pode ser?', bolo, '2026-12-24').length, 1)
+  assert.equal(conferir('Bolo sai por 80,00/kg', bolo, '2026-12-24').length, 1)
+})
+
+test('5.106: "1° de janeiro", com o sinal de grau, e data', () => {
+  const bolo = [{ produto: 'Bolo', tamanho: '', preco: 17000, prazo: 5 }]
+  const grau = String.fromCharCode(0xb0)
+  assert.deepEqual(conferir('Bolo pronto dia 1' + grau + ' de fevereiro', bolo, '2026-12-01'), [])
+  assert.equal(conferir('Bolo pronto em 1' + grau + ' de janeiro', bolo, '2026-12-30').length, 1)
+})

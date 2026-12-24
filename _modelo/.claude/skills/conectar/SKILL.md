@@ -76,7 +76,7 @@ Pra cada um, responder sempre as mesmas 4 coisas: **o que te deixa fazer**, **é
 
 - **O que te deixa fazer:** eu passo a enxergar e operar um navegador de verdade: abrir sites, ler páginas, preencher formulários, tirar prints, conferir preços de concorrentes. É a base de meia dúzia de automações futuras.
 - **Grátis ou pago:** grátis.
-- **Precisa de quê:** nada de conta. Um script do kit (`node .claude/skills/conectar/scripts/ligar-mcp.mjs ligar playwright`, que liga o navegador limpo na versão testada) e o download dos navegadores (`npx playwright install chromium`, uns 700 MB). Eu rodo os dois, você só aprova.
+- **Precisa de quê:** nada de conta. Um script do kit (`node .claude/skills/conectar/scripts/ligar-mcp.mjs ligar playwright`, que liga o navegador limpo na versão testada) e o Google Chrome, que quase todo computador já tem. Só quando ele falta (o navegador responde `Chromium distribution 'chrome' is not found`), eu instalo com `npx playwright install chrome`, e no Windows você clica em **Sim** na janela que abrir. Não precisa baixar outro navegador.
 - **Hoje ou depois:** hoje, em 2 minutos. Confirmar com `/mcp` (deve aparecer "playwright" conectado) e fazer uma demonstração na hora: abrir um site que o usuário conhece e ler algo dele.
 - **Site com a sua conta logada:** este navegador abre limpo a cada vez, sem login. Pra usar o Chrome dedicado logado, é o servidor `navegador` do Degrau 5 da escada.
 

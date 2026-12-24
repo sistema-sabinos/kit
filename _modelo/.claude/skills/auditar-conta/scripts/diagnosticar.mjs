@@ -23,6 +23,9 @@ const NIVEL = { '1_red': 'vermelha', '2_orange': 'laranja', '3_yellow': 'amarela
 const PESO = { critico: 0, alto: 1, oportunidade: 2, medio: 3, baixo: 4 }
 const brl = n => `R$ ${Number(n || 0).toFixed(2).replace('.', ',')}`
 
+// a nota da rota nova; sem ela, o health da listagem; sem os dois, null (sem nota, nunca nota boa)
+export const notaDeQualidade = it => it._qualidade?.nota ?? it.health ?? null
+
 export function analisarItem(it, snap, L = LIMITES) {
   const visitas = snap.visitas?.mapa?.[it.id] ?? null
   const vendas = snap.vendas?.porItem?.[it.id] || 0
@@ -50,7 +53,9 @@ export function analisarItem(it, snap, L = LIMITES) {
   }
   if ((it.title?.length || 0) < L.titulo_min) add('medio', 'titulo', `titulo curto (${it.title?.length || 0} de 60)`, 'usar os 60 caracteres com palavra de busca (so antes da primeira venda: depois o titulo trava)')
   if (!it.warranty) add('baixo', 'garantia', 'sem garantia informada', 'informar a garantia')
-  if (it.health != null && it.health < L.health_meta) add('alto', 'health', `qualidade ${Math.round(it.health * 100)} de 100 (meta ${L.health_meta * 100})`, 'subir titulo, fotos e atributos')
+  const qualidade = notaDeQualidade(it)
+  const pendencias = (it._qualidade?.pendencias || []).slice(0, 3).map(p => p.replace(/[.\s]+$/, ''))
+  if (qualidade != null && qualidade < L.health_meta) add('alto', 'health', `qualidade ${Math.round(qualidade * 100)} de 100 (meta ${L.health_meta * 100})`, pendencias.length ? `o Mercado Livre pede: ${pendencias.join('; ')}` : 'subir titulo, fotos e atributos')
   if (it.status === 'active' && it.shipping?.logistic_type !== 'fulfillment' && vendas >= L.full_min_vendas) add('oportunidade', 'full', `${vendas} vendas na janela fora do Full`, 'estudar mandar pro Full: giro alto paga a armazenagem')
   if (it._bling_id && !custo) add('baixo', 'custo', 'sem custo cadastrado no Bling', 'lancar o custo no Bling pra auditoria calcular margem')
   const impacto = margemUn ? Math.max(0, vendas * margemUn) : 0
@@ -106,7 +111,10 @@ export function diagnosticar({ atual, anterior = null, decisoes = [], L = LIMITE
   md.push(`Janela de ${atual.janela_dias} dias. Reputacao ${rep.nivel || 'sem dado'}. Anuncios: ${atual.totais.itens} (${atual.totais.ativos} ativos, ${atual.totais.pausados} pausados, ${atual.totais.encerrados} encerrados).`, '')
   md.push('> Regra de plataforma envelhece: antes de agir sobre um limite deste relatorio (reputacao, fotos, titulo, Full), conferir ao vivo na Central de Vendedores.', '')
   md.push('## Termometro', ...rep.linhas, '', '## Evolucao desde a ultima rodada', ...evolucao(atual, anterior).map(e => `- ${e}`), '')
+  const ativos = atual.itens.filter(i => i.status === 'active')
+  const semNota = ativos.filter(i => notaDeQualidade(i) == null).length
   md.push('## Resumo dos achados')
+  if (ativos.length) md.push(`- Nota de qualidade do Mercado Livre: lida em ${ativos.length - semNota} de ${ativos.length} anuncios ativos${semNota ? `; ${semNota} ficou sem nota: conferir a qualidade deles no painel` : ''}`)
   for (const t of ['morto', 'sem-estoque', 'atributos', 'conversao', 'health', 'fotos', 'full', 'descricao', 'titulo', 'garantia']) if (contagem[t]) md.push(`- ${t}: ${contagem[t]} anuncio(s)`)
   if (abertas.length) md.push(`- campanhas de desconto abertas pra conta: ${abertas.length} (entrar so com a margem refeita no simulador)`)
   md.push('', '## Acao por anuncio (do mais grave pro mais leve)')

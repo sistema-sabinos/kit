@@ -124,7 +124,12 @@ agendamentos, pedidos, pagamentos.
   pessoa precisa saber antes de seguir.
 - Regra de acesso em toda tabela: um cliente só enxerga as próprias fichas. No
   Supabase isso se chama regra por linha (RLS); em outro banco, a função de
-  permissão do passo 3 chamada em toda leitura e gravação. Pra testar, o seed (o
+  permissão do passo 3 chamada em toda leitura e gravação. A RLS só vale na leitura
+  feita com a sessão de quem entrou (chave publicável mais o login). A chave secreta
+  e a ligação direta no banco (`DATABASE_URL`, ORM como Drizzle ou Prisma) pulam a
+  regra e mostram a ficha de todo mundo (`app-supabase-rls`): usar as duas só em
+  webhook, tarefa agendada e migração, nunca numa tela, e com o dono escrito no filtro
+  de cada consulta. Pra testar, o seed (o
   arquivo que enche o banco de teste com dado inventado) cria dois clientes de
   mentira fixos, `cliente-a@exemplo.test` e `cliente-b@exemplo.test`, os dois com a
   senha `senha-de-teste`, cada um com uma ficha própria (a do B se chama `Ficha do

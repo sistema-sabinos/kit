@@ -56,7 +56,8 @@ em que foram conferidos.
 
 - [ ] contas de desenvolvedor no nome do aluno (`app-apple-conta`, `app-google-conta`)
 - [ ] montagens dentro do limite do mês (`app-expo-free`)
-- [ ] TestFlight e teste interno do Google Play rodando
+- [ ] TestFlight e teste fechado do Google Play rodando
+- [ ] conta pessoal nova no Google: 12 pessoas inscritas há 14 dias seguidos (`app-google-teste`)
 - [ ] enviado pra revisão com a ficha aprovada
 
 ## Gastos aprovados

@@ -73,7 +73,7 @@ CNPJ (vende como pessoa física), olhar o `pix recebidos no mes` do fechamento: 
 de 25, avisar uma vez, com o fato `pix-pf-31` do `referencias/fatos.md` (do 31º Pix no mês
 em diante o banco pode cobrar tarifa de quem recebe na conta pessoal). Se a pessoa quiser
 saber de formalizar, explicar com os fatos `mei-abrir`, `mei-das` e `mei-teto` (abrir é
-grátis e só pelo gov.br, o valor do DAS, o teto) e oferecer o `/mei` pelo `/mapear`.
+grátis e só pelo gov.br, o valor do DAS, o teto; em 2027, os de final `-2027`) e oferecer o `/mei` pelo `/mapear`.
 Recusou: uma linha no `_memoria/decisoes.md` e o assunto não volta.
 
 Antes de repassar qualquer número do `fatos.md`, rodar `caixa.mjs fatos`: fato com mais

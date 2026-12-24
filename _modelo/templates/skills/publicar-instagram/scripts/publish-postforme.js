@@ -2,8 +2,7 @@ const fs = require("fs");
 const path = require("path");
 
 // --- Parse args ---
-function parseArgs() {
-  const args = process.argv.slice(2);
+function parseArgs(args) {
   const opts = { platform: "", images: [], caption: "", accountId: "", draft: false, dryRun: false, testar: false };
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--platform") opts.platform = args[++i];
@@ -17,11 +16,12 @@ function parseArgs() {
   return opts;
 }
 
-const API_KEY = process.env.POSTFORME_API_KEY;
-const BASE = "https://app.postforme.dev/api";
+const BASE = "https://api.postforme.dev";
+let API_KEY = "";
+let fetchFn = fetch;
 
 async function apiFetch(endpoint, options = {}) {
-  const res = await fetch(`${BASE}${endpoint}`, {
+  const res = await fetchFn(`${BASE}${endpoint}`, {
     ...options,
     headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json", ...options.headers },
     // prazo: conexao presa vira erro em 60 s, em vez de deixar a tela parada
@@ -31,9 +31,16 @@ async function apiFetch(endpoint, options = {}) {
   return res.json();
 }
 
+// A lista vem em paginas: sem ir ate o fim, a conta certa pode ficar de fora.
 async function listAccounts(platform) {
-  const data = await apiFetch(`/v1/social-accounts?platform=${platform}`);
-  return (data.data || data).filter(a => a.status === "connected");
+  const contas = [];
+  for (;;) {
+    const r = await apiFetch(`/v1/social-accounts?platform=${platform}&offset=${contas.length}`);
+    const pagina = r.data || [];
+    contas.push(...pagina);
+    if (!r.meta?.next || !pagina.length) break;
+  }
+  return contas.filter(a => a.status === "connected");
 }
 
 async function uploadImage(filePath) {
@@ -41,7 +48,7 @@ async function uploadImage(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = [".jpg", ".jpeg"].includes(ext) ? "image/jpeg" : "image/png";
   const body = fs.readFileSync(filePath);
-  const res = await fetch(upload_url, { method: "PUT", headers: { "Content-Type": contentType }, body, signal: AbortSignal.timeout(5 * 60_000) });
+  const res = await fetchFn(upload_url, { method: "PUT", headers: { "Content-Type": contentType }, body, signal: AbortSignal.timeout(5 * 60_000) });
   if (!res.ok) throw new Error(`Upload ${res.status}: ${await res.text()}`);
   return media_url;
 }
@@ -62,50 +69,66 @@ async function createPost(opts, accountId, mediaUrls) {
   return apiFetch("/v1/social-posts", { method: "POST", body: JSON.stringify(payload) });
 }
 
-async function main() {
-  const opts = parseArgs();
-  if (!API_KEY) { console.error("POSTFORME_API_KEY nao encontrada no .env"); process.exit(1); }
-  if (!opts.platform) { console.error("--platform obrigatorio (instagram, tiktok, linkedin)"); process.exit(1); }
+// Devolve o codigo de saida. O teste passa a chave e o fetch dele.
+async function rodar(args, { chave, fetchFn: f = fetch, log = console.log, erro = console.error }) {
+  API_KEY = chave;
+  fetchFn = f;
+  const opts = parseArgs(args);
+  if (!API_KEY) { erro("POSTFORME_API_KEY nao encontrada no .env"); return 1; }
+  if (!opts.platform) { erro("--platform obrigatorio (instagram, tiktok, linkedin)"); return 1; }
 
   // --testar: so confere a chave e a conta conectada, sem subir nada. A chave chega pelo
   // `node --env-file=.env`, sem ninguem ler o .env pelo terminal.
   if (opts.testar) {
     const contas = await listAccounts(opts.platform);
-    if (!contas.length) { console.error(`Chave ok, mas nenhuma conta ${opts.platform} conectada no Post for Me`); process.exitCode = 1; return; }
-    console.log(`Chave ok: ${contas.length} conta(s) ${opts.platform} conectada(s): ${contas.map(a => a.username || a.id).join(", ")}`);
-    return;
+    if (!contas.length) { erro(`Chave ok, mas nenhuma conta ${opts.platform} conectada no Post for Me`); return 1; }
+    log(`Chave ok: ${contas.length} conta(s) ${opts.platform} conectada(s): ${contas.map(a => a.username || a.id).join(", ")}`);
+    return 0;
   }
 
-  if (!opts.images.length && opts.platform !== "linkedin") { console.error("--images obrigatorio"); process.exitCode = 1; return; }
+  if (!opts.images.length && opts.platform !== "linkedin") { erro("--images obrigatorio"); return 1; }
 
   // Buscar conta
   const accounts = await listAccounts(opts.platform);
-  if (!accounts.length) { console.error(`Nenhuma conta ${opts.platform} conectada no Post for Me`); process.exitCode = 1; return; }
-  const accountId = opts.accountId || accounts[0].id;
-  console.log(`Conta: ${accounts[0].username || accountId} (${opts.platform})`);
+  if (!accounts.length) { erro(`Nenhuma conta ${opts.platform} conectada no Post for Me`); return 1; }
+  const lista = accounts.map(a => `  ${a.username || "sem nome"} (${a.id})`).join("\n");
+  const conta = opts.accountId ? accounts.find(a => a.id === opts.accountId) : accounts.length === 1 ? accounts[0] : null;
+  if (!conta) {
+    erro(`${opts.accountId ? `A conta ${opts.accountId} nao esta conectada` : `Tem ${accounts.length} contas ${opts.platform} conectadas`}. Escolha uma com --account-id <id>:\n${lista}`);
+    return 1;
+  }
+  const accountId = conta.id;
+  log(`Conta: ${conta.username || accountId} (${opts.platform})`);
 
   if (opts.dryRun) {
-    console.log(`\nDRY RUN: nao vai publicar`);
-    console.log(`Plataforma: ${opts.platform}`);
-    console.log(`Imagens: ${opts.images.join(", ")}`);
-    console.log(`Legenda: ${opts.caption.slice(0, 100)}...`);
-    console.log(`Draft: ${opts.draft}`);
-    return;
+    log(`\nDRY RUN: nao vai publicar`);
+    log(`Plataforma: ${opts.platform}`);
+    log(`Imagens: ${opts.images.join(", ")}`);
+    log(`Legenda: ${opts.caption.slice(0, 100)}...`);
+    log(`Draft: ${opts.draft}`);
+    return 0;
   }
 
   // Upload
-  console.log(`\nFazendo upload de ${opts.images.length} imagens...`);
+  log(`\nFazendo upload de ${opts.images.length} imagens...`);
   const mediaUrls = [];
   for (const img of opts.images) {
     const url = await uploadImage(img);
-    console.log(`  OK: ${path.basename(img)}`);
+    log(`  OK: ${path.basename(img)}`);
     mediaUrls.push(url);
   }
 
   // Publicar
-  console.log(`\nPublicando...`);
+  log(`\nPublicando...`);
   const result = await createPost(opts, accountId, mediaUrls);
-  console.log(`Publicado! ID: ${result.id || JSON.stringify(result)}`);
+  log(`Publicado! ID: ${result.id || JSON.stringify(result)}`);
+  return 0;
 }
 
-main().catch(e => { console.error(e.message); process.exitCode = 1; });
+if (require.main === module) {
+  rodar(process.argv.slice(2), { chave: process.env.POSTFORME_API_KEY })
+    .then(c => { process.exitCode = c; })
+    .catch(e => { console.error(e.message); process.exitCode = 1; });
+}
+
+module.exports = { rodar };

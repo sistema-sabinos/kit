@@ -73,3 +73,13 @@ test('palavra-chave: termo forte fora do titulo aparece em faltando', () => {
   const md = relatorio([{ it, ...r }], '2026-09-23')
   assert.match(md, /Faltando no titulo: bala sem gluten/)
 })
+
+test('5.106: a nota nova vale mais que o health, e o relatorio diz quantos ativos ficaram sem nota', () => {
+  const tag = extra => analisarItem(bom(extra), snap([])).problemas.find(p => p.tag === 'health')
+  assert.match(tag({ health: null, _qualidade: { nota: 0.69, pendencias: ['Adicione um video.'] } }).msg, /qualidade 69 de 100/)
+  assert.match(tag({ health: null, _qualidade: { nota: 0.69, pendencias: ['Adicione um video.'] } }).acao, /Adicione um video/)
+  assert.equal(tag({ health: 0.5, _qualidade: { nota: 0.9, pendencias: [] } }), undefined)
+  assert.match(tag({ health: 0.5, _qualidade: null }).msg, /qualidade 50 de 100/)
+  const itens = [bom({ id: 'A', health: null, _qualidade: { nota: 0.9, pendencias: [] } }), bom({ id: 'B', health: null, _qualidade: null }), bom({ id: 'C', status: 'paused', health: null })]
+  assert.match(diagnosticar({ atual: snap(itens) }).md, /Nota de qualidade do Mercado Livre: lida em 1 de 2 anuncios ativos; 1 ficou sem nota/)
+})

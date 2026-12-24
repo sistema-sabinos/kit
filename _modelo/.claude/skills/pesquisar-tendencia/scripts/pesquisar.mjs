@@ -49,10 +49,14 @@ export function metricas(custo, busca) {
 export const lojaOficialNoTopo = p => (p.buybox?.itens || []).slice(0, 5).some(i => i.loja_oficial_id)
 export const anunciosNaBusca = p => p.busca?.total ?? p.busca?.itens?.length ?? 0
 
+// O maior "vendidos" entre os anuncios da busca; 0 quando nenhum card mostra venda.
+export const maisVendido = p => Math.max(0, ...(p.busca?.itens || []).map(i => Number(i.vendidos) || 0))
+const FORTE = 70
+
 // Nota de 0 a 100 a partir de 50. Heuristica: serve pra ordenar a conversa, nunca pra decidir sozinha.
 export function nota(p) {
   const m = metricas(p.custo, p.busca)
-  if (!m) return { nota: null, classificacao: 'sem dado', metricas: null }
+  if (!m) return { nota: null, classificacao: 'sem dado', metricas: null, semProvaDeVenda: false }
   let n = 50
   if (m.med >= p.custo * 2) n += 10
   if (m.med >= p.custo * 3) n += 10
@@ -62,8 +66,12 @@ export function nota(p) {
   if (m.top1AbaixoPct > 25) n -= 5
   if (anunciosNaBusca(p) > 50 && m.faixa < 0.2) n -= 15
   n = Math.max(0, Math.min(100, n))
-  const classificacao = n >= 70 ? 'oportunidade forte' : n >= 50 ? 'vale considerar' : n >= 30 ? 'desafiador' : 'fora'
-  return { nota: n, classificacao, metricas: m }
+  // margem boa e pouca concorrencia tambem descrevem o produto que ninguem compra: sem nenhum
+  // anuncio com venda, a nota para antes de "oportunidade forte" (5.106)
+  const semProvaDeVenda = n >= FORTE && maisVendido(p) === 0
+  if (semProvaDeVenda) n = FORTE - 1
+  const classificacao = n >= FORTE ? 'oportunidade forte' : n >= 50 ? 'vale considerar' : n >= 30 ? 'desafiador' : 'fora'
+  return { nota: n, classificacao, metricas: m, semProvaDeVenda }
 }
 
 const dinheiro = v => (v === null || v === undefined ? '' : Number(v).toFixed(2))
@@ -99,7 +107,7 @@ export function gerarMd(lista, { fornecedor, categoria, hoje }) {
   L.push('## Resumo', '', '| Classificação | Produtos |', '|---|---|')
   for (const c of CLASSES) if (c !== 'sem dado' || conta(c)) L.push(`| ${c} | ${conta(c)} |`)
   L.push('', '> Nota é heurística automática: ordena a conversa, e quem decide é você na /decidir-anuncio.', '', '---', '')
-  for (const { p, nota: n, classificacao, metricas: m } of avaliados) {
+  for (const { p, nota: n, classificacao, metricas: m, semProvaDeVenda } of avaliados) {
     L.push(`## ${p.nome}`, '')
     if (p.cuidado) L.push(`> CUIDADO: ${p.cuidado}`, '')
     L.push(`- Custo: R$ ${dinheiro(p.custo)}. Termo de busca: \`${p.termo}\``)
@@ -120,6 +128,8 @@ export function gerarMd(lista, { fornecedor, categoria, hoje }) {
           : `sim, ${p.buybox?.itens?.length ?? 0} vendedores disputando${lojaOficialNoTopo(p) ? ', com loja oficial' : ''}`
         : 'não'
     L.push(`- Anúncios na busca: ${anunciosNaBusca(p)}. Catálogo unificado: ${catalogoTexto}`)
+    if (maisVendido(p)) L.push(`- Mais vendido da busca: +${maisVendido(p)}`)
+    if (semProvaDeVenda) L.push('- Nenhum anúncio da busca mostra venda: falta prova de que alguém compra, e por isso a nota para em 69. Conferir a procura antes de apostar.')
     if (p.catalogo?.erro) {
       // Sem catalogo, produtos.length fica 0 e o bonus de +5 (nota()) nunca entra: a nota mostrada
       // pode estar ate 5 pontos ABAIXO do que seria com o catalogo consultado.

@@ -145,7 +145,8 @@ A `/app-planejar` já comparou; aqui se confirma, com os valores conferidos:
 | preço | grátis até o limite (`app-cloudflare-free`); plano pago só se o aluno contratar (`app-cloudflare-paid`) | mensal (`app-vercel-pro`) |
 | uso comercial | liberado no grátis | o Hobby, grátis, é só pra uso pessoal; app que cobra precisa do Pro (`app-vercel-hobby`) |
 | cartão | o plano grátis proíbe o site de receber ou guardar número de cartão (seção 2.2.1(h), `app-cloudflare-free`) | sem essa regra |
-| limite | requisições por dia (`app-cloudflare-free`): uma visita faz várias, e passou do limite o site dá erro até o dia seguinte, sem trocar de plano sozinho | o do plano Pro |
+| limite | requisições por dia (`app-cloudflare-free`): uma visita faz várias, e passou do limite o site dá erro até o dia seguinte, sem trocar de plano sozinho | o do plano Pro, e o que passar do crédito vem cobrado à parte (`app-vercel-pro`) |
+| app com login | o grátis dá pouco processamento por acesso, e o login pode estourar e mostrar erro pro cliente (`app-cloudflare-cpu`) | aguenta |
 
 Regra do cartão na Cloudflare grátis: a cobrança acontece na página de
 pagamento do Stripe ou do Mercado Pago, e o cliente sai do seu site pra digitar
@@ -157,7 +158,19 @@ os projetos quando os créditos acabam (`app-netlify-free`) e o Render grátis
 dorme sem acesso e a própria documentação pede pra não usar em produção
 (`app-render-free`).
 
-Vercel Pro é **(gasta)**: gate com o valor mensal. Criar a conta na hospedagem
+App com login na Cloudflare: propor o plano pago (`app-cloudflare-paid`, **(gasta)**). O
+aluno quer ficar no grátis: antes de abrir pra cliente, entrar e sair 20 vezes no
+site publicado e olhar os erros 1102 no painel da Cloudflare. Apareceu um, vai pro pago.
+
+Vercel Pro é **(gasta)**: o gate mostra os dois números, a mensalidade e o que pode vir a
+mais quando o uso passa do crédito (`app-vercel-pro`). Combinar com o aluno o máximo por
+mês, com tudo dentro. O limite de gasto da Vercel, no orçamento da equipe, conta só o uso que
+passa do crédito (`app-vercel-teto`): antes de publicar, pôr nele o máximo combinado menos a
+mensalidade e os adicionais pagos, com a opção de
+pausar os projetos marcada (`app-vercel-teto`), porque sem a pausa ele só avisa. Pôr um pouco menos que a conta: a pausa leva alguns minutos, e
+o uso desse meio-tempo ainda é cobrado. Se a conta der
+zero ou menos, o máximo não cobre o plano: combinar outro valor. Explicar o outro
+lado: chegou no valor, o site sai do ar até o aluno liberar. Criar a conta na hospedagem
 é **(conta)**: o aluno cria, o Claude guia clique a clique.
 
 ### 3. Serviços de produção
@@ -268,7 +281,13 @@ iPhone).
   roda os dois; o login do Expo (`eas login`, que abre o navegador) segue o
   mesmo aviso do login da hospedagem, e o aluno só entra na conta. O plano
   grátis tem limite de montagens por mês (`app-expo-free`). Primeiro pro teste
-  fechado: TestFlight na Apple e teste interno no Google Play.
+  fechado: TestFlight na Apple e a faixa "teste fechado" no Google Play. O teste
+  interno do Google serve pra uma olhada rápida e não conta pra publicar.
+- **Prazo do Google Play**: conta pessoal nova precisa de 12 pessoas inscritas no
+  teste fechado por 14 dias seguidos antes de pedir a publicação
+  (`app-google-teste`). Avisar o aluno antes de marcar data de lançamento, e chamar
+  as pessoas no mesmo dia em que a primeira versão subir. Conta de empresa fica fora
+  dessa regra: conferir na fonte.
 - **Revisão da loja** **(publica)**: com a ficha da `/app-lancar` aprovada pelo
   `ficha-loja.mjs`. A Apple recusa cópia de outro app ou uso do nome e do ícone
   dele e exige excluir a conta dentro do app (`app-apple-regras`); o Google

@@ -14,6 +14,14 @@ export function acos7d(c) {
   return c.total_amount_7d > 0 ? c.cost_7d / c.total_amount_7d : Infinity
 }
 
+// ACOS da conta e o gasto sobre a venda que o anuncio trouxe; TACOS soma a venda organica dos
+// produtos em campanha. Foto antiga nao tem a organica, e ai o TACOS fica sem dado (5.106).
+function pesoDoAnuncio(t) {
+  const acos = `ACOS da conta ${t.total_amount > 0 ? pct(t.cost / t.total_amount) : 'sem venda'}`
+  if (t.organic_amount == null) return `${acos}, TACOS sem dado (a API nao trouxe a venda organica)`
+  return `${acos}, TACOS ${pct(tacos({ cost: t.cost, totalAmount: t.total_amount + t.organic_amount }))} (com ${brl(t.organic_amount)} de venda organica dos produtos em campanha)`
+}
+
 export function diagnosticar(snap, freio, { decisoes = [] } = {}) {
   const hoje = snap.data
   const porAlvo = decisoesVigentes(decisoes, { escopo: 'ads' })
@@ -52,7 +60,7 @@ export function diagnosticar(snap, freio, { decisoes = [] } = {}) {
 
   const t = snap.totais
   const md = [`# Mercado Ads, raio-X de ${snap.data} (janela de ${snap.dias} dias)`, '']
-  md.push(`Gasto ${brl(t.cost)}, vendas atribuidas ${brl(t.total_amount)}, TACOS ${pct(tacos({ cost: t.cost, totalAmount: t.total_amount }))}, ${ativas.length} campanha(s) ativa(s)${pausadas ? ` e ${pausadas} pausada(s) fora da conta` : ''}.`)
+  md.push(`Gasto ${brl(t.cost)}, vendas atribuidas ${brl(t.total_amount)}, ${pesoDoAnuncio(t)}, ${ativas.length} campanha(s) ativa(s)${pausadas ? ` e ${pausadas} pausada(s) fora da conta` : ''}.`)
   if (freio._padrao) md.push('', '> O freio ainda esta no padrao do kit. Ajuste acos_alvo e acos_teto pela margem dos seus produtos com a /mercado-ads antes de agir sobre este relatorio.')
   md.push('', '## Campanhas')
   for (const l of linhas) {

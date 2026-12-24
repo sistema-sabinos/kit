@@ -42,8 +42,10 @@ Apresentar em três linhas, em linguagem de gente.
 
 Antes de repassar número, rodar `vencidos`: fato com mais de 60 dias se confere na web,
 em fonte oficial (gov.br, Receita), e a linha do `fatos.md` se atualiza com a data nova.
-O teto do MEI está em discussão no Congresso (fato `mei-teto-projeto`): quando a lei
-mudar, o `mei-teto` muda junto.
+Teto e DAS mudam por ano, e o script escolhe sozinho: o fato sem ano no nome é o de 2026,
+e de 2027 em diante o nome leva o ano (`mei-teto-2027`, `mei-das-2027`). Sem o fato do ano,
+ele diz que o valor sai na guia do PGMEI. Todo janeiro, conferir na web o salário mínimo e o
+teto (em janeiro de 2027, também se o orçamento foi sancionado) e acrescentar a linha do ano, com o tipo certo de DAS, sem apagar as antigas.
 
 ## O teto
 
@@ -59,8 +61,8 @@ contador decidir.
 
 - A partir de 70%: sugerir conversar com um contador sobre o próximo passo
 - A partir de 90%: falar com o contador antes de fechar pedido grande
-- Passou: o script diz o que vale pela faixa (fato `mei-excesso`), e o caminho é o
-  contador, porque desenquadramento tem prazo
+- Passou: o script diz o que vale pela faixa (fato `mei-excesso`; em 2026, a transição do
+  `mei-excesso-2026`), e o caminho é o contador, porque desenquadramento tem prazo
 
 Esta skill avisa e explica, e não dá parecer fiscal. Dúvida de imposto vai pro contador,
 com os números do `/caixa` prontos.

@@ -161,6 +161,9 @@ node --env-file=.env .claude/skills/publicar-instagram/scripts/publish-graph-api
   --dry-run
 ```
 
+Com mais de uma conta da mesma rede no Post for Me, o script para e mostra a lista: perguntar em
+qual publicar e repetir com `--account-id <id>`, no dry-run e na publicação.
+
 Mostrar resultado do dry-run. Se OK, perguntar:
 > "Dry-run passou. Quer publicar de verdade?"
 

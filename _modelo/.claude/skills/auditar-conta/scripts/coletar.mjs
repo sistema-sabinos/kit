@@ -120,6 +120,22 @@ export async function enriquecerQualidade(itens, get, dormir = esperar) {
   }
 }
 
+// Nota de qualidade da publicacao. O campo health vem nulo em boa parte dos anuncios (39 de 42 ativos
+// numa conta real, 2026-11-23); /item/<id>/performance (singular) da a nota deles tambem, conferido ao
+// vivo em 2026-12-24. So dos ativos: uma chamada por anuncio. Falhou, fica null e vale o health.
+export async function notasDeQualidade(itens, get, dormir = esperar) {
+  for (const it of itens) {
+    if (it.status !== 'active') continue
+    try {
+      const r = await get(`/item/${it.id}/performance`)
+      const regras = (r.buckets || []).flatMap(b => b.variables || []).flatMap(v => v.rules || [])
+      const pendencias = [...new Set(regras.filter(x => x.status === 'PENDING').map(x => x.wordings?.title).filter(Boolean))]
+      it._qualidade = Number.isFinite(r.score) ? { nota: r.score / 100, pendencias } : null
+    } catch { it._qualidade = null }
+    await dormir(150)
+  }
+}
+
 export const skuDoItem = it => it.seller_custom_field || (it.attributes || []).find(a => a.id === 'SELLER_SKU')?.value_name || null
 
 // Custo pelo SKU no Bling. Falha do Bling nao derruba a auditoria: ela so sai sem margem, e a
@@ -151,6 +167,7 @@ export async function coletar({ get, uid, dias = 30, blingReq = null, agora = ne
   const itens = await itensDaConta(ids, get, dormir)
   log(`${itens.length} anuncios`)
   await enriquecerQualidade(itens, get, dormir)
+  await notasDeQualidade(itens, get, dormir)
   let bling = null
   if (blingReq) { bling = await custoDoBling(itens, blingReq, dormir); log(`Bling: ${bling.casados} com custo, ${bling.semCusto} sem custo, ${bling.semSku} sem SKU casado${bling.erros ? `, ${bling.erros} com erro do Bling (sem custo)` : ''}`) }
   const visitas = await visitasDaJanela(ids, get, dias, agora, dormir)

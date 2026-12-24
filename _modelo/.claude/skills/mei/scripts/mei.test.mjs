@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync, cpSync, existsSync } 
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { proximoDas, valorDas, proximaDeclaracao, limiteDoAno, situacaoTeto, executar } from './mei.mjs'
+import { proximoDas, valorDas, dasDaGuia, proximaDeclaracao, limiteDoAno, situacaoTeto, executar } from './mei.mjs'
 import { executar as caixa, carregar } from '../../caixa/scripts/caixa.mjs'
 import { lerArquivoFatos } from '../../caixa/scripts/lib/fatos.mjs'
 import { valoresEmReais } from '../../caixa/scripts/lib/dinheiro.mjs'
@@ -41,6 +41,66 @@ test('o fatos.md do MEI tem o que o script le, e os numeros batem entre si', () 
   assert.equal(valorDas(fatos, 'comercio'), 8205)
   assert.equal(valorDas(fatos, 'servico'), 8605)
   assert.equal(valorDas(fatos, 'misto'), 8705)
+})
+
+test('os fatos de 2027 batem com a lei: teto com 20%, e DAS com 5% do salario minimo mais a parcela fixa (5.106)', () => {
+  const [anual, mensal, excesso] = valoresEmReais(fatos.find(f => f.id === 'mei-teto-2027').fato)
+  assert.deepEqual([anual, mensal, excesso], [11000000, 916667, 13200000])
+  // INSS 5% de R$ 1.743 = 87,15; ICMS 1, ISS 5, CBS e IBS juntos 1 (LC 214, Anexo XXIII)
+  const inss = Math.round(174300 * 0.05)
+  assert.equal(valorDas(fatos, 'comercio', 2027), inss + 100 + 100)
+  assert.equal(valorDas(fatos, 'servico', 2027), inss + 500 + 100)
+  assert.equal(valorDas(fatos, 'misto', 2027), inss + 100 + 500 + 100)
+})
+
+test('teto pelo ano: 81 mil ate 2026, 110 mil em 2027, e o de 2028 so vale depois de confirmado (5.106)', () => {
+  assert.equal(limiteDoAno(fatos, '2020-01-01', 2025).limite, 8100000)
+  assert.equal(limiteDoAno(fatos, '2020-01-01', 2026).limite, 8100000)
+  assert.deepEqual(limiteDoAno(fatos, '2020-01-01', 2027), { limite: 11000000, meses: 12 })
+  // abriu em julho de 2027: 6 meses de R$ 9.166,67
+  assert.deepEqual(limiteDoAno(fatos, '2027-07-10', 2027), { limite: 5500002, meses: 6 })
+  assert.deepEqual(limiteDoAno(fatos, '2027-01-04', 2027), { limite: 11000000, meses: 12 })
+  // a lei de 2028 depende do orcamento: enquanto o fato diz "a confirmar", a conta segue no teto menor
+  assert.deepEqual(limiteDoAno(fatos, '2020-01-01', 2028), { limite: 11000000, meses: 12, aConfirmar: 14000000 })
+  const confirmado = fatos.map(f => f.id === 'mei-teto-2028' ? { ...f, fato: f.fato.replace(' (a confirmar)', '') } : f)
+  assert.notDeepEqual(confirmado, fatos, 'canario: o fato de 2028 tem a marca')
+  assert.deepEqual(limiteDoAno(confirmado, '2020-01-01', 2028), { limite: 14000000, meses: 12 })
+  assert.deepEqual(limiteDoAno(confirmado, '2020-01-01', 2029), { limite: 14000000, meses: 12 })
+})
+
+test('a guia que vence em janeiro ainda e a do ano velho; a de fevereiro ja e a do novo (5.106)', () => comRaiz(raiz => {
+  assert.deepEqual(dasDaGuia(fatos, 'comercio', '2027-01-20'), { valor: 8205, ano: 2026, certo: true })
+  assert.deepEqual(dasDaGuia(fatos, 'comercio', '2027-02-22'), { valor: 8915, ano: 2027, certo: true })
+  assert.deepEqual(dasDaGuia(fatos, 'comercio', '2028-01-20'), { valor: 8915, ano: 2027, certo: true })
+  assert.deepEqual(dasDaGuia(fatos, 'comercio', '2028-02-21'), { valor: 8915, ano: 2027, certo: false })
+  rodar(raiz, 'configurar', '--abertura', '2020-01-01', '--tipo', 'comercio')
+  assert.match(rodar(raiz, 'proximos', '--hoje', '2026-12-24'), /DAS de R\$ 82,05 vence em 27 dia\(s\), 2027-01-20/)
+  assert.match(rodar(raiz, 'proximos', '--hoje', '2027-02-01'), /DAS de R\$ 89,15 vence em 21 dia\(s\), 2027-02-22/)
+  const novo = rodar(raiz, 'proximos', '--hoje', '2028-02-01')
+  assert.match(novo, /^DAS vence em 20 dia\(s\), 2028-02-21/)
+  assert.match(novo, /o valor de 2028 sai na guia do PGMEI \(em 2027 era R\$ 89,15\)/)
+}))
+
+test('proximos em 2027 e 2028 mostra o teto do ano, e em 2028 diz que o maior falta confirmar (5.106)', () => comRaiz(raiz => {
+  rodar(raiz, 'configurar', '--abertura', '2020-01-01', '--tipo', 'comercio')
+  venda(raiz, '90000', '2027-03-10')
+  assert.match(rodar(raiz, 'proximos', '--hoje', '2027-06-01'), /teto 2027: R\$ 90\.000,00 de R\$ 110\.000,00, 81%/)
+  assert.match(rodar(raiz, 'proximos', '--hoje', '2028-06-01'), /teto 2028: R\$ 0,00 de R\$ 110\.000,00, 0% \(a lei prevê R\$ 140\.000,00 em 2028, a confirmar\)/)
+}))
+
+test('quem passou do teto em 2026 tem a regra de transicao; em 2027 volta a regra de sempre (5.106)', () => {
+  const frase = (valor, ano) => comRaiz(raiz => {
+    rodar(raiz, 'configurar', '--abertura', '2020-01-01', '--tipo', 'comercio')
+    venda(raiz, valor, `${ano}-03-10`)
+    return rodar(raiz, 'alertas', '--hoje', `${ano}-10-06`)
+  })
+  const ate20 = frase('90000', 2026)
+  assert.match(ate20, /Passou do teto em até 20%.*continua MEI em 2027 automaticamente/)
+  assert.doesNotMatch(ate20, /virar microempresa/)
+  assert.match(frase('105000', 2026), /MAIS DE 20%.*até R\$ 110\.000,00 no ano, dá pra pedir a volta ao MEI em janeiro de 2027/)
+  const alto = frase('120000', 2026)
+  assert.match(alto, /MAIS DE 20%.*não dá pra pedir a volta ao MEI em janeiro de 2027/)
+  assert.match(frase('120000', 2027), /Passou do teto em até 20%.*virar microempresa em janeiro/)
 })
 
 test('DAS: dia 20; sabado e domingo vao pro dia util seguinte; passou do dia, e o do mes que vem', () => {
@@ -101,6 +161,9 @@ test('no ano da abertura, venda de antes do CNPJ nao conta pro teto (achado da r
 test('fato mei-teto reescrito com o mensal antes do anual para a conta em vez de errar calado', () => {
   const trocado = fatos.map(f => f.id === 'mei-teto' ? { ...f, fato: 'média de R$ 6.750 por mês, R$ 81 mil por ano' } : f)
   assert.throws(() => limiteDoAno(trocado, '2020-01-01', 2026), /anual = mensal x 12/)
+  // R$ 9.166,67 x 12 passa 4 centavos do anual por arredondamento; diferenca de verdade segue parando
+  const torto = fatos.map(f => f.id === 'mei-teto-2027' ? { ...f, fato: 'Teto de R$ 110 mil no ano, média de R$ 9.167 por mês' } : f)
+  assert.throws(() => limiteDoAno(torto, '2020-01-01', 2027), /fato mei-teto-2027/)
 })
 
 test('como o aluno roda: de dentro do projeto, sem --raiz, le dados/mei.json e o caixa', () => {

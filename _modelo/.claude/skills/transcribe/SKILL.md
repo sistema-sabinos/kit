@@ -139,14 +139,18 @@ Se não veio link nem arquivo, pedir pro usuário.
 1. **Se for link do YouTube**, tentar antes a legenda pronta, que sai na hora e de graça:
 
 ```bash
-yt-dlp --no-playlist --skip-download --js-runtimes node --write-auto-subs --write-subs --sub-langs "pt.*" --sub-format vtt "<url>"
+yt-dlp --no-playlist --skip-download --js-runtimes node --write-auto-subs --sub-langs "pt-orig" --sub-format vtt -o "dados/legendas/%(id)s.%(ext)s" "<url>"
 ```
+
+O `pt-orig` é a trilha da língua falada no vídeo. Não veio nenhum arquivo: repetir com `--write-subs --sub-langs "pt"` no lugar de `--sub-langs "pt-orig"`. Vídeo falado em inglês: o mesmo com `en-orig` e depois `en`. Na dúvida da língua (canal de fora, vídeo dublado), `yt-dlp --no-playlist --js-runtimes node --print "%(language)s" "<url>"` responde: usar o começo dela (`pt-BR` vira `pt`). Pedir uma trilha por vez, nunca `pt.*`: ele pede também as traduções feitas por máquina, e o YouTube bloqueia no meio com erro `429`.
+
+A legenda automática repete cada frase. Existe `.claude/skills/aprender-curso/scripts/limpar-legenda.mjs`: rodar `node .claude/skills/aprender-curso/scripts/limpar-legenda.mjs "dados/legendas/<id>.<língua>.vtt"` e entregar o `.txt` que ele grava ao lado. Sem o script, entregar o texto do `.vtt` sem os tempos e sem as frases repetidas. Depois de entregar, apagar os arquivos desse vídeo em `dados/legendas/`.
 
 O `--js-runtimes node` liga o Node, que já está no computador, como o motor de JavaScript que o YouTube passou a pedir. yt-dlp antigo não conhece essa opção e recusa o comando inteiro (o erro fala em `no such option`): nesse caso, rodar o mesmo comando sem o `--js-runtimes node`.
 
 Link copiado de dentro de uma playlist (com `&list=`): o `--no-playlist` pega só o vídeo do link, e o script faz o mesmo.
 
-Se o vídeo tiver legenda, entregar o texto dela e parar aqui. Se não tiver legenda, ou se o YouTube responder com erro `429` (bloqueio por excesso de pedidos), seguir pros passos abaixo.
+Veio um `.vtt` com fala dentro: entregar o texto e parar aqui, mesmo que o comando tenha terminado com erro `429` (bloqueio por excesso de pedidos). Não veio nenhum: seguir pros passos abaixo.
 
 2. Perguntar ao usuário: "Quer com a marcação de tempo de cada trecho?" (Sim / Não)
 3. Rodar o script de transcrição.

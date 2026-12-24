@@ -138,6 +138,9 @@ Começa em 50 e vai de 0 a 100:
 | o mais barato mais de 25% abaixo da mediana (guerra de preço) | -5 |
 | mais de 50 anúncios com preço colado (faixa menor que 20% da mediana) | -15 |
 
+Sem nenhum anúncio da busca mostrando venda ("+50 vendidos" no card), a nota para em 69: margem boa e
+pouca concorrência também descrevem o produto que ninguém compra.
+
 70 ou mais é `oportunidade forte`; 50 a 69, `vale considerar`; 30 a 49,
 `desafiador`; abaixo de 30, `fora`. Sem preço lido, `sem dado`. Preço fora de
 30% a 500% da mediana é descartado antes da conta (erro de leitura ou anúncio

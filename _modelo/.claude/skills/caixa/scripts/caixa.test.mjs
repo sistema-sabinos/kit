@@ -181,7 +181,7 @@ test('planilha editada a mao com valor "R$ 1.200,00" e lida; coluna faltando par
 
 test('fatos: os do kit valem hoje e vencem depois de 60 dias (canario: com a data de hoje fica calado)', () => comRaiz(raiz => {
   assert.equal(rodar(raiz, 'fatos', '--hoje', '2026-10-06'), 'nenhum fato vencido')
-  const velho = rodar(raiz, 'fatos', '--hoje', '2026-12-31')
+  const velho = rodar(raiz, 'fatos', '--hoje', '2027-03-31')
   assert.match(velho, /^pix-pf-31: /)
   assert.match(velho, /mei-teto: /)
 }))

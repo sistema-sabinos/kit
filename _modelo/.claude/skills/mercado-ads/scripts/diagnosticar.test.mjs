@@ -93,3 +93,14 @@ test('prazo da promocao sai no dia de Sao Paulo, nao no do UTC', () => {
   assert.equal(s.puro, '2026-09-30')
   assert.equal(s.semPrazo, 'P1 | SMART | candidate | Semana | adesao ate ?')
 })
+
+// numeros reais de 2026-12-24: o proprio Mercado Livre devolveu tacos 2,02 pra esta conta
+test('5.106: TACOS conta a venda organica; sem ela o relatorio so da o ACOS da conta', () => {
+  const com = totais => diagnosticar({ ...snap([]), totais }, { ...PADROES }).relatorioMd
+  const cheio = com({ cost: 176.76, total_amount: 1310.28, conversions: 11, organic_amount: 7445 })
+  assert.match(cheio, /ACOS da conta 13\.5%, TACOS 2\.0%/)
+  for (const totais of [{ cost: 176.76, total_amount: 1310.28, conversions: 11, organic_amount: null }, { cost: 176.76, total_amount: 1310.28, conversions: 11 }]) {
+    const sem = com(totais)
+    assert.match(sem, /ACOS da conta 13\.5%, TACOS sem dado/)
+  }
+})

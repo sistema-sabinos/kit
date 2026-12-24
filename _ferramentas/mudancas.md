@@ -1621,3 +1621,43 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem `.claude/skills/editar-video/`.
 **Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Contar à pessoa, numa frase, que dá pra dizer "corta, corta" depois de errar.
 **Como testar:** a `.claude/skills/editar-video/referencias/decupagem.md` tem "Palavra combinada".
+
+## publicar-instagram-endereco-novo
+
+**Desde:** 5.81
+**Pra você:** Se você posta no Instagram pelo Post for Me, o endereço que o sistema usava parou de responder. O conserto faz a publicação voltar a funcionar, e quem tem duas contas ligadas passa a escolher em qual postar.
+**O que é:** o `scripts/publish-postforme.js` da skill `publicar-instagram` passa a chamar `https://api.postforme.dev`, lê a lista de contas até a última página e, com mais de uma conta da mesma rede, para e mostra a lista em vez de publicar na primeira.
+**Por quê:** o endereço antigo só devolve um desvio pra página do site, e o post nunca saía. E com duas contas ligadas dava pra publicar na errada.
+**Te afeta se:** o projeto tem `.claude/skills/publicar-instagram/scripts/publish-postforme.js` com o texto `app.postforme.dev/api`.
+**Como aplicar:** a skill é modelo adaptado, então não se troca inteira. Trocar só o `scripts/publish-postforme.js` pelo de `_modelo/templates/skills/publicar-instagram/scripts/` da pasta-mãe e, no `SKILL.md` dela, acrescentar antes de "Mostrar resultado do dry-run" o parágrafo novo que começa com "Com mais de uma conta da mesma rede". Mostrar o antes e o depois e gravar com o sim.
+**Como testar:** `node --env-file=.env .claude/skills/publicar-instagram/scripts/publish-postforme.js --platform instagram --testar` responde `Chave ok`; sem chave no `.env`, basta o arquivo não ter mais `app.postforme.dev/api`.
+
+## post-ate-5-hashtags
+
+**Desde:** 5.81
+**Pra você:** O Instagram agora aceita no máximo 5 hashtags por post. O sistema sugeria até 10; passa a sugerir de 3 a 5.
+**O que é:** a linha de hashtags do modelo de roteiro de post passa de 5 a 10 pra 3 a 5. A `/carrossel` já chega certa pelo motor do `/atualizar-sabinos`.
+**Por quê:** o limite de 5 por post é regra do próprio Instagram (https://help.instagram.com/351460621611097).
+**Te afeta se:** o projeto tem `.claude/skills/roteiro-post/SKILL.md` com o texto `hashtags (5-10)`.
+**Como aplicar:** a skill é modelo adaptado, então não se troca inteira: trocar só essa linha por "- Sugestão de hashtags (3 a 5; o Instagram limita a 5 por post)". Mostrar o antes e o depois e gravar com o sim.
+**Como testar:** o `.claude/skills/roteiro-post/SKILL.md` não tem mais `hashtags (5-10)`.
+
+## mei-teto-e-das-por-ano
+
+**Desde:** 5.81
+**Pra você:** O teto do MEI sobe em 2027: vai de R$ 81 mil pra R$ 110 mil no ano. A `/mei` já conta com o teto e o boleto de cada ano. E quem passou do teto em 2026 em até 20% continua MEI em 2027, sem precisar pedir.
+**O que é:** o script da `/mei` escolhe o teto e o valor do DAS pelo ano (a guia que vence em janeiro ainda é a do ano velho) e segue a regra de transição de quem passou do teto em 2026. O teto de 2028 está anotado como "a confirmar", porque a lei depende do orçamento daquele ano; até confirmar, a conta usa o de 2027.
+**Por quê:** a lei e a regra da Receita já saíram, e com um número só o aviso de teto e o valor do boleto ficariam errados a partir de janeiro.
+**Te afeta se:** o projeto tem `.claude/skills/mei/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Contar à pessoa a frase do **Pra você** e, com o MEI já configurado, rodar `node .claude/skills/mei/scripts/mei.mjs proximos` e mostrar a linha do teto.
+**Como testar:** `node .claude/skills/mei/scripts/mei.mjs vencidos` roda sem erro, e o `.claude/skills/mei/referencias/fatos.md` tem `mei-teto-2027`.
+
+## app-dado-de-um-cliente-so
+
+**Desde:** 5.81
+**Pra você:** Se você está criando um app, vale uma conferida: dependendo de como ele lê o banco, um cliente pode acabar vendo a ficha do outro. O sistema passa a explicar o jeito seguro e a testar isso.
+**O que é:** a `/app-planejar` recomendava o Drizzle, que liga direto no banco e pula a trava do Supabase que separa os clientes (a RLS). Agora ela recomenda o cliente do próprio Supabase, com a sessão de quem entrou, e a `/app-servidor` diz onde a chave secreta e a ligação direta podem ser usadas.
+**Por quê:** a trava por cliente não vale pra ligação direta nem pra chave secreta (https://supabase.com/docs/guides/database/postgres/row-level-security).
+**Te afeta se:** o projeto tem `.claude/skills/app-servidor/` e o código do app usa `drizzle`, `prisma` ou `DATABASE_URL` (procurar no `package.json` e no código, fora de `node_modules`).
+**Como aplicar:** as skills chegam pelo motor do `/atualizar-sabinos`; o código do app é da pessoa. Achar toda leitura de tela que passa pela ligação direta ou pela chave secreta e, em cada uma, conferir se o filtro pelo dono está escrito na consulta. Faltou em alguma: mostrar qual tela, o antes e o depois, e corrigir com o sim, com um teste em que o cliente A pede o dado do cliente B e recebe vazio. App que ainda não tem cliente de verdade pode deixar pra próxima etapa da obra, com uma linha no `tarefas.md`.
+**Como testar:** o teste do cliente A pedindo o dado do cliente B passa, e nenhuma tela lê o banco pela ligação direta sem o dono no filtro.

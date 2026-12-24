@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { mediana, semOutliers, metricas, nota, gerarCsv, gerarMd, processar, argumentos, COLUNAS } from './pesquisar.mjs'
 import { AVISO } from '../../conectar/scripts/lib/navegador.mjs'
 
-const itens = precos => precos.map((preco, i) => ({ titulo: `Anuncio ${i + 1}`, url: `https://exemplo.com/${i}`, preco }))
+const itens = precos => precos.map((preco, i) => ({ titulo: `Anuncio ${i + 1}`, url: `https://exemplo.com/${i}`, preco, vendidos: 10 }))
 // A: barato de comprar, pouca concorrencia, catalogo sem loja oficial
 const A = { nome: 'Produto A', custo: 10, termo: 'produto a', busca: { total: 5, itens: itens([30, 32, 35, 36, 40]) }, catalogo: { produtos: [{ id: 'X1' }] }, buybox: { itens: [{ loja_oficial_id: null }, { loja_oficial_id: null }] } }
 // B: margem apertada, sem catalogo
@@ -167,4 +167,19 @@ test('processar grava o dia de Sao Paulo, nao o de UTC, as 22h', () => {
 test('argumentos exige fornecedor e categoria', () => {
   assert.deepEqual(argumentos(['--fornecedor', 'f', '--categoria', 'c']), { fornecedor: 'f', categoria: 'c' })
   assert.throws(() => argumentos(['--fornecedor', 'f']), /--categoria/)
+})
+
+test('5.106: oportunidade forte so com prova de venda na busca', () => {
+  const p = vendidos => ({ nome: 'Coisa', termo: 'coisa', custo: 10, busca: { total: 3, itens: [40, 42, 44].map((preco, i) => ({ titulo: 't' + i, preco, vendidos: vendidos[i] })) } })
+  const semVenda = nota(p([null, null, null]))
+  assert.deepEqual([semVenda.nota, semVenda.classificacao, semVenda.semProvaDeVenda], [69, 'vale considerar', true])
+  assert.equal(nota(p([0, undefined, null])).nota, 69)
+  const comVenda = nota(p([null, 500, 5]))
+  assert.deepEqual([comVenda.nota, comVenda.classificacao, comVenda.semProvaDeVenda], [80, 'oportunidade forte', false])
+  const md = v => gerarMd([p(v)], { fornecedor: 'f', categoria: 'c', hoje: '2026-12-24' })
+  assert.match(md([null, null, null]), /Nenhum anúncio da busca mostra venda/)
+  assert.match(md([null, 500, 5]), /Mais vendido da busca: \+500/)
+  // nota que ja era baixa nao muda nem ganha o recado de teto
+  const caro = { ...p([null, null, null]), custo: 39 }
+  assert.equal(nota(caro).semProvaDeVenda, false)
 })

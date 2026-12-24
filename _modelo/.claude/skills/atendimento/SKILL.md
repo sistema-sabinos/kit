@@ -76,8 +76,9 @@ elas, e rodar:
 - Saiu `tudo bate com o catalogo`: mostrar.
 - Saiu lista de pontos: cada ponto é um valor que não é o preço do produto citado (ou,
   sem produto citado, que não está na tabela), um valor que não dá pra ler, ou um prazo
-  menor que o do produto. O prazo conta a partir de hoje, inclusive "pra hoje",
-  "amanhã" e dia da semana. Arrumar o que for erro meu. O que for de propósito (soma de dois
+  menor que o do produto. O valor é lido com ou sem o "R$" ("150 reais", "150,00"). O prazo
+  conta a partir de hoje, inclusive "pra hoje", "amanhã", dia da semana e data escrita ("dia 26",
+  "26/12", "26 de dezembro"). Arrumar o que for erro meu. O que for de propósito (soma de dois
   itens, sinal, desconto que a pessoa deu) vai pra ela decidir, dito em uma linha do lado
   da resposta: "R$ 260 é bolo de 2 kg mais o cento de brigadeiro, confere?".
 

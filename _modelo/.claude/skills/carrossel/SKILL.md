@@ -228,7 +228,7 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
    - Gancho nos primeiros 125 caracteres (é o que aparece antes do "...mais")
    - 2-3 parágrafos curtos de desenvolvimento
    - CTA no final
-   - 5-10 hashtags relevantes
+   - 3 a 5 hashtags relevantes (o Instagram limita a 5 por post)
 
 10. Mostrar o texto completo de todos os slides + legenda no chat (não só salvar no arquivo)
 

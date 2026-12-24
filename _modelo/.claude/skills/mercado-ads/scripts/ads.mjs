@@ -9,12 +9,14 @@
 // com Api-Version 1; GET /marketplace/advertising/<site>/advertisers/<id>/product_ads/campaigns/search
 // com Api-Version 2, parametros limit, offset, date_from, date_to e metrics; ACOS segue em
 // porcentagem; o painel usa ROAS objetivo (substituiu o ACOS como meta central em 15/10/2025).
+// organic_units_amount conferido ao vivo em 2026-12-24 (conta do Brasil, Api-Version 2): a venda
+// organica, em reais, dos produtos em campanha. gasto / (atribuida + organica) bateu com o tacos da API.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
 
 export const PASTA_SNAPSHOTS = join(RAIZ, 'dados', 'ads', 'snapshots')
-export const METRICAS = ['clicks', 'prints', 'ctr', 'cost', 'cpc', 'acos', 'roas', 'cvr', 'units_quantity', 'total_amount', 'organic_units_quantity'].join(',')
+export const METRICAS = ['clicks', 'prints', 'ctr', 'cost', 'cpc', 'acos', 'roas', 'cvr', 'units_quantity', 'total_amount', 'organic_units_quantity', 'organic_units_amount'].join(',')
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
@@ -45,10 +47,19 @@ export function normalizar(resultados = [], historico = {}, agora = new Date()) 
       clicks: num(m.clicks), prints: num(m.prints), ctr: num(m.ctr), cost: num(m.cost), cpc: num(m.cpc),
       acos: num(m.acos) / 100, roas: num(m.roas), cvr: num(m.cvr),
       conversions: num(m.units_quantity), total_amount: num(m.total_amount), organic_units: num(m.organic_units_quantity),
+      // sem o campo fica null (sem dado), nunca zero: zero faria o TACOS sair igual ao ACOS
+      organic_amount: typeof m.organic_units_amount === 'number' && Number.isFinite(m.organic_units_amount) ? m.organic_units_amount : null,
       orcamento: num(c.budget),
       dias_dados: Math.max(porData, porSnapshot),
     }
   })
+}
+
+// Totais da conta. A venda organica so soma quando toda campanha trouxe o dado.
+export function somar(campanhas) {
+  const t = campanhas.reduce((a, c) => ({ cost: a.cost + c.cost, conversions: a.conversions + c.conversions, total_amount: a.total_amount + c.total_amount }), { cost: 0, conversions: 0, total_amount: 0 })
+  const temOrganica = campanhas.length > 0 && campanhas.every(c => c.organic_amount != null)
+  return { ...t, organic_amount: temOrganica ? campanhas.reduce((s, c) => s + c.organic_amount, 0) : null }
 }
 
 export function mesclarJanelaCurta(campanhas, bruto7) {
@@ -104,8 +115,7 @@ export async function coletar({ get, env, dias = 30, agora = new Date(), pasta =
     const bruto7 = dias === 7 ? bruto : await buscarCampanhas({ get, site, anunciante, jan: janela(7, agora), apiVersion })
     campanhas = mesclarJanelaCurta(campanhas, bruto7)
   } catch (e) { log(`janela de 7 dias falhou (${e.message.slice(0, 80)}): o relatorio sai sem a tendencia`) }
-  const totais = campanhas.reduce((a, c) => ({ cost: a.cost + c.cost, conversions: a.conversions + c.conversions, total_amount: a.total_amount + c.total_amount }), { cost: 0, conversions: 0, total_amount: 0 })
-  return { data: dia(agora), dias, anunciante, site, janela: jan, campanhas, totais, api_version: apiVersion }
+  return { data: dia(agora), dias, anunciante, site, janela: jan, campanhas, totais: somar(campanhas), api_version: apiVersion }
 }
 
 // Setup de uma vez: o id de anunciante de Product Ads da conta.

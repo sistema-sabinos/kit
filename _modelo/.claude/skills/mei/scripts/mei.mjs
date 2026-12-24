@@ -79,10 +79,28 @@ export function proximoDas(hoje) {
   return m === 12 ? vencimentoDoMes(a + 1, 1) : vencimentoDoMes(a, m + 1)
 }
 
-export function valorDas(fatos, tipo) {
-  const v = valoresEmReais(fato(fatos, TIPOS[tipo]).fato)
-  if (!v.length) throw new Error(`fato ${TIPOS[tipo]} sem valor em reais`)
+// O fato sem ano no id e o de 2026; de 2027 em diante o id leva o ano (mei-teto-2027).
+// Devolve o do ano pedido ou, sem ele, o mais novo que nao passa dele.
+function fatoDoAno(fatos, base, ano) {
+  const anos = fatos.filter(f => f.id.startsWith(base + '-')).map(f => Number(f.id.slice(base.length + 1))).filter(n => n > 2026 && n <= ano)
+  const achado = anos.length ? Math.max(...anos) : 2026
+  return { ...fato(fatos, achado === 2026 ? base : `${base}-${achado}`), ano: achado }
+}
+
+export function valorDas(fatos, tipo, ano = 2026) {
+  const f = fatoDoAno(fatos, TIPOS[tipo], ano)
+  const v = valoresEmReais(f.fato)
+  if (!v.length) throw new Error(`fato ${f.id} sem valor em reais`)
   return v[0]
+}
+
+// A guia cobra o mes anterior ao do vencimento: a de janeiro ainda e a do ano velho.
+// certo = false quando o fatos.md ainda nao tem o valor daquele ano (o DAS muda com o salario minimo).
+export function dasDaGuia(fatos, tipo, vencimento) {
+  const [a, m] = vencimento.split('-').map(Number)
+  const competencia = m === 1 ? a - 1 : a
+  const { ano } = fatoDoAno(fatos, TIPOS[tipo], competencia)
+  return { valor: valorDas(fatos, tipo, competencia), ano, certo: ano >= competencia }
 }
 
 // Prazo da declaracao do ano anterior; null quando o MEI abriu depois do ano que ela cobre.
@@ -98,17 +116,23 @@ export function proximaDeclaracao(hoje, abertura, declaradas = {}) {
 }
 
 export function limiteDoAno(fatos, abertura, ano) {
-  const [anual, mensal] = valoresEmReais(fato(fatos, 'mei-teto').fato)
-  // a frase traz o anual e depois o mensal; reescrita em outra ordem, a conta pararia aqui
-  if (!anual || !mensal || mensal * 12 !== anual) throw new Error('fato mei-teto tem que trazer o teto anual e depois o mensal (anual = mensal x 12)')
   const [aa, ma] = abertura.split('-').map(Number)
   if (aa > ano) throw new Error(`o MEI abriu em ${aa}, depois de ${ano}`)
-  return aa === ano ? { limite: mensal * (12 - ma + 1), meses: 12 - ma + 1 } : { limite: anual, meses: 12 }
+  const f = fatoDoAno(fatos, 'mei-teto', ano)
+  const [anual, mensal] = valoresEmReais(f.fato)
+  // a frase traz o anual e depois o mensal; reescrita em outra ordem, a conta pararia aqui.
+  // A folga de 12 centavos e o arredondamento do mensal (R$ 9.166,67 x 12 = R$ 110.000,04)
+  if (!anual || !mensal || Math.abs(mensal * 12 - anual) > 12) throw new Error(`fato ${f.id} tem que trazer o teto anual e depois o mensal (anual = mensal x 12)`)
+  const meses = aa === ano ? 12 - ma + 1 : 12
+  const limite = meses === 12 ? anual : mensal * meses
+  // teto maior que a lei ainda condiciona: conta pelo anterior, pra nunca deixar de avisar
+  if (f.fato.includes('(a confirmar)')) return { ...limiteDoAno(fatos.filter(x => x.id !== f.id), abertura, ano), aConfirmar: limite }
+  return { limite, meses }
 }
 
 // externoDoAno: { "Mercado Livre": { valor: <centavos>, em: "AAAA-MM-DD" } }, venda fora do /caixa
 export function situacaoTeto(fatos, abertura, dados, ano, externoDoAno = {}) {
-  const { limite, meses } = limiteDoAno(fatos, abertura, ano)
+  const { limite, meses, aConfirmar } = limiteDoAno(fatos, abertura, ano)
   // no ano da abertura, venda de antes do CNPJ (como pessoa fisica) nao entra no teto do MEI
   const conta = abertura.startsWith(String(ano))
     ? { ...dados, pedidos: dados.pedidos.filter(p => p.data >= abertura), pagamentos: dados.pagamentos.filter(x => x.data >= abertura) }
@@ -123,11 +147,15 @@ export function situacaoTeto(fatos, abertura, dados, ano, externoDoAno = {}) {
   else if (faturamento > limite) faixa = 'passou'
   else if (pct >= 90) faixa = '90'
   else if (pct >= 70) faixa = '70'
-  return { limite, meses, vendido: r.vendido, recebido: r.recebido, externo, origens, faturamento, pct, faixa }
+  // regra de transicao (fato mei-excesso-2026): quem passou em 2026 se mede tambem pelo teto de 2027
+  const cabeEm2027 = ano === 2026 ? limiteDoAno(fatos, abertura.replace(/^2026/, '2027'), 2027).limite : undefined
+  return { limite, meses, aConfirmar, cabeEm2027, vendido: r.vendido, recebido: r.recebido, externo, origens, faturamento, pct, faixa }
 }
 
 function fraseTeto(t, ano) {
-  const base = `teto ${ano}: ${reais(t.faturamento)} de ${reais(t.limite)}${t.meses < 12 ? ` (proporcional a ${t.meses} meses)` : ''}, ${t.pct}%`
+  const base = `teto ${ano}: ${reais(t.faturamento)} de ${reais(t.limite)}${t.meses < 12 ? ` (proporcional a ${t.meses} meses)` : ''}, ${t.pct}%${t.aConfirmar ? ` (a lei prevê ${reais(t.aConfirmar)} em ${ano}, a confirmar)` : ''}`
+  if (t.faixa === 'passou-20' && t.cabeEm2027) return `${base}. PASSOU DO TETO EM MAIS DE 20%: o desenquadramento vale desde 1º de janeiro (ou desde a abertura) e tem prazo pra comunicar; ${t.faturamento <= t.cabeEm2027 ? `com até ${reais(t.cabeEm2027)} no ano, dá pra pedir a volta ao MEI em janeiro de 2027` : `acima de ${reais(t.cabeEm2027)} no ano, não dá pra pedir a volta ao MEI em janeiro de 2027`}; procurar o contador agora`
+  if (t.faixa === 'passou' && t.cabeEm2027) return `${base}. Passou do teto em até 20%: pela regra de transição, continua MEI em 2027 automaticamente; falar com o contador sobre o imposto do que passou`
   if (t.faixa === 'passou-20') return `${base}. PASSOU DO TETO EM MAIS DE 20%: o desenquadramento vale desde 1º de janeiro (ou desde a abertura) e tem prazo pra comunicar; procurar o contador agora`
   if (t.faixa === 'passou') return `${base}. Passou do teto em até 20%: comunicar o desenquadramento até o último dia útil do mês seguinte, pagar o DAS sobre o que passou e virar microempresa em janeiro; falar com o contador`
   if (t.faixa === '90') return `${base}. Perto do limite: falar com o contador antes de fechar pedido grande`
@@ -140,7 +168,9 @@ function fraseDas(fatos, tipo, hoje) {
   const dias = diasEntre(hoje, d.data)
   const dia = DIAS_SEMANA[utc(d.data).getUTCDay()]
   const quando = dias === 0 ? 'vence hoje' : `vence em ${dias} dia(s)`
-  return { dias, texto: `DAS de ${reais(valorDas(fatos, tipo))} ${quando}, ${d.data} (${dia})${d.movido ? ', o dia 20 cai no fim de semana' : ''}; feriado bancário empurra pro dia útil seguinte` }
+  const guia = dasDaGuia(fatos, tipo, d.data)
+  const aviso = guia.certo ? '' : `; o valor de ${guia.ano + 1} sai na guia do PGMEI (em ${guia.ano} era ${reais(guia.valor)})`
+  return { dias, texto: `DAS ${guia.certo ? `de ${reais(guia.valor)} ` : ''}${quando}, ${d.data} (${dia})${d.movido ? ', o dia 20 cai no fim de semana' : ''}; feriado bancário empurra pro dia útil seguinte${aviso}` }
 }
 
 export function executar(argv, log = console.log) {

@@ -64,7 +64,7 @@ isso", nunca com "e aí".
 - Hook nas primeiras 2 linhas (antes do "ver mais")
 - Desenvolvimento em parágrafos curtos ou lista com contexto
 - CTA no final (pergunta, link, salvar)
-- Sugestão de hashtags (5-10)
+- Sugestão de hashtags (3 a 5; o Instagram limita a 5 por post)
 
 **Thread (X ou LinkedIn):**
 - Tweet/post 1: hook que para o scroll
