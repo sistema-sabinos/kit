@@ -1701,3 +1701,23 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem `.claude/skills/mercado-livre/`.
 **Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Anúncio já no ar não muda.
 **Como testar:** `node --input-type=module -e "import { palavraProibidaNoTitulo as p } from './.claude/skills/mercado-livre/scripts/lib/pipeline.mjs'; console.log(p({ copy: { titulo: 'Moedor gratis' } }))"` imprime a barrada.
+
+## volume-sem-musica
+
+**Desde:** 5.84
+**Pra você:** Vídeo sem música agora sai no volume certo das redes. Antes a sua voz podia sair bem mais baixa que a dos outros vídeos.
+**O que é:** no fim da `/editar-video`, o vídeo sem música passa a ser medido e ajustado pra -14 LUFS (o volume médio das redes) com pico de -1 dBTP, como já acontecia com música. Vídeo sem som nenhum fica como está.
+**Por quê:** sem música, o arquivo final era uma cópia do render, com o volume cru, e reprovava na conferência.
+**Te afeta se:** o projeto tem `.claude/skills/editar-video/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`, sem precisar rodar o `/configurar-video` por causa disso. Vídeo já pronto não muda; pra acertar um, é só pedir o render de novo.
+**Como testar:** o `.claude/skills/editar-video/scripts/render.mjs` tem `acertarVolume`.
+
+## preco-flash-lite
+
+**Desde:** 5.84
+**Pra você:** Se você pedir pra assistir um vídeo com o modelo mais barato do Google, o Flash-Lite, o custo agora aparece certo.
+**O que é:** a tabela de preço da `/assistir-video` ganhou o `gemini-3.5-flash-lite` (US$ 0,30 de entrada e US$ 2,50 de saída por milhão de tokens, conferido em 2026-12-24). Ele só entra quando a pessoa pede, com `--model`: a escolha automática segue igual. E o texto do `--lowres` passou a dizer que ele não economiza em vídeo.
+**Por quê:** modelo fora da tabela gravava a chamada sem o valor em dólar.
+**Te afeta se:** o projeto tem `.claude/skills/assistir-video/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`.
+**Como testar:** o `.claude/skills/assistir-video/custo.mjs` tem `gemini-3.5-flash-lite`.

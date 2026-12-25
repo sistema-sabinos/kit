@@ -113,5 +113,6 @@ Não baixe esses valores por conta própria. Com `--musica-db -15` e `--duck-rat
 a música fica 17 a 23 dB abaixo da voz e o aluno não escuta. Só mude se o aluno
 pedir ("tá alta", "quase não ouço"), e diga o que mudou.
 
-O mix final mira -14 LUFS (volume médio que as redes usam) e pico de -1 dBTP. O
+O mix final mira -14 LUFS (volume médio que as redes usam) e pico de -1 dBTP. Vídeo sem
+música passa pelo mesmo ajuste no `render.mjs`, sozinho. O
 `conferir-final.mjs` mede os dois depois do render e imprime o conserto se falhar.

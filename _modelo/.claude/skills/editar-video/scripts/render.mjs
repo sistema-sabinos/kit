@@ -1,6 +1,6 @@
 // Renderiza a peca de ponta a ponta: confere que o motor esta pronto, monta o public por copia, roda o CLI do
-// Remotion pelo node, confere que o mp4 e NOVO (nao sobra de outra rodada), mixa a musica e grava em
-// producao/<slug>/final/<slug>.mp4. Se o render falhar, nada e mixado.
+// Remotion pelo node, confere que o mp4 e NOVO (nao sobra de outra rodada), mixa a musica (ou, sem ela, acerta o volume) e
+// grava em producao/<slug>/final/<slug>.mp4. Se o render falhar, nada e mixado.
 //
 // uso: node render.mjs --slug <slug> --tipo videov2|camadas [--musica biblioteca/musica/...] [--musica-db -3] [--duck-ratio 2] [--sem-densidade]
 // No videov2 confere antes a densidade (densidade.mjs) e para se a edicao estiver parada demais.
@@ -51,6 +51,29 @@ function copiarCamadas({ pastaPeca, slug, motor }) {
 
 function fresco(caminho, inicio) {
   return existsSync(caminho) && statSync(caminho).mtimeMs >= inicio - FOLGA_MS
+}
+
+// Volume do video sem musica (5.110): mede e ajusta pra -14 LUFS com pico de -1 dBTP, o mesmo alvo do mix-final.py.
+// Antes o final era copia do render, e a fala saia uns 7 dB mais baixa que o alvo das redes. LRA=50 na segunda passada,
+// como o buraco.py e o cortar.mjs: com LRA=11, fala com pausa saiu a -15,3 LUFS. O limitador e o do mix-final.
+// Devolve false quando nao ha som pra medir (sem faixa, mudo ou curto demais, que o loudnorm mede como -inf): copia.
+export function acertarVolume({ entrada, saida, executar = spawnSync }) {
+  const rodar = (cmd, args) => {
+    const r = executar(cmd, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+    if (!r || r.status !== 0) throw new ErroRender(`o ajuste do volume falhou no ${cmd}. ${String((r && (r.stderr || r.error)) || '').slice(-600)}`)
+    return r
+  }
+  const ffmpeg = (filtro, resto) => rodar('ffmpeg', ['-nostdin', '-y', '-hide_banner', '-nostats', '-i', entrada, '-af', filtro, ...resto])
+  const copiar = () => { copyFileSync(entrada, saida); return false }
+  const sonda = rodar('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', entrada])
+  if (!String(sonda.stdout || '').includes('audio')) return copiar()
+  const achado = String(ffmpeg('loudnorm=I=-14:TP=-1:LRA=11:print_format=json', ['-map', '0:a:0', '-f', 'null', '-']).stderr || '').match(/\{[^{}]*"input_i"[^{}]*\}/)
+  if (!achado) throw new ErroRender('o ajuste do volume falhou: o ffmpeg nao devolveu a medida.')
+  const m = JSON.parse(achado[0])
+  if (!Number.isFinite(Number(m.input_i))) return copiar()
+  ffmpeg(`loudnorm=I=-14:TP=-1:LRA=50:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,aresample=192000,alimiter=limit=0.84:attack=1:release=60:level=disabled,aresample=48000`,
+    ['-map', '0:v:0', '-map', '0:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', saida])
+  return true
 }
 
 export function render({
@@ -108,6 +131,7 @@ export function render({
     throw new ErroRender(`o render falhou (status ${r ? r.status : 'sem resposta'}, mp4 novo em ${saidaMotor}: ${fresco(saidaMotor, inicio) ? 'sim' : 'nao'}), e nada foi mixado.${dica}`)
   }
 
+  let semSom = false
   if (musica) {
     const m = rodarPython(join(motorKit, 'scripts', 'mix-final.py'), [saidaMotor, musicaAbs, final, '--musica-db', String(musicaDb), '--duck-ratio', String(duckRatio)], { base: bas, executar })
     if (m.status !== 0 || !fresco(final, inicio)) {
@@ -116,9 +140,12 @@ export function render({
       throw new ErroRender(`o mix da musica falhou. ${String(m.stderr || m.error || '').slice(-600)}`)
     }
   } else {
-    copyFileSync(saidaMotor, final)
+    try { semSom = !acertarVolume({ entrada: saidaMotor, saida: final, executar }) } catch (e) {
+      rmSync(final, { force: true })   // final pela metade pareceria pronto
+      throw e
+    }
   }
-  return { saida: final, segundos: Math.round((agora() - inicio) / 1000) }
+  return { saida: final, semSom, segundos: Math.round((agora() - inicio) / 1000) }
 }
 
 // parseArgs recusa valor negativo separado por espaco (--musica-db -6); aqui ele vira --musica-db=-6
@@ -147,7 +174,7 @@ const ehCli = chamadoDireto()
 if (ehCli) {
   try {
     const r = render(lerArgumentos(process.argv.slice(2)))
-    console.log(`Pronto: ${r.saida} (${r.segundos} s de render e mix). Agora rode o conferir-final.mjs.`)
+    console.log(`Pronto: ${r.saida} (${r.segundos} s de render e mix).${r.semSom ? ' O video nao tem som, entao nao havia volume pra acertar.' : ''} Agora rode o conferir-final.mjs.`)
   } catch (e) {
     console.error(e.message)
     process.exit(e.codigo ?? 1)

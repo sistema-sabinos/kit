@@ -132,13 +132,13 @@ test('P3: render segue com a densidade boa, e com --sem-densidade mesmo parado',
   const c = cenario(propsBom())
   try {
     render(c.op())
-    assert.equal(c.chamadas.length, 1)
+    assert.equal(c.chamadas.filter((a) => a.includes('render')).length, 1)
   } finally { c.limpar() }
   const p = propsBom(); p.cortesSeg = []; p.chaves = []; p.sfx = []
   const c2 = cenario(p)
   try {
     render(c2.op({ semDensidade: true }))
-    assert.equal(c2.chamadas.length, 1)
+    assert.equal(c2.chamadas.filter((a) => a.includes('render')).length, 1)
   } finally { c2.limpar() }
 })
 

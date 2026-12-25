@@ -17,12 +17,14 @@ export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..',
 // 5.92: padrao no carbon e barato no hydrogen, pela sonda D-2 da 5.91 (gabarito de 6 fatos: carbon 6 e 6 sem
 // inventar, o 3.1 Pro inventou nas duas). Nenhum dos dois tem faixa por tamanho de prompt. O 3.1 Pro e o 3.8 Flash
 // ficam sem marca, pro --model explicito sair com o custo certo.
+// 5.110: o 3.5 Flash-Lite entra do mesmo jeito, so com preco (o "lite" tambem segue no LIXO, fora da escolha).
 export const PRECOS = {
   'gemini-4-carbon': { marca: 'padrao', entrada: 4, saida: 20, conferido_em: '2026-12-06' },
   'gemini-4-hydrogen': { marca: 'barato', entrada: 1.5, saida: 7.5, conferido_em: '2026-12-06' },
   'gemini-3.1-pro-preview': { entrada: 2, saida: 12, acima_de_200k: { entrada: 4, saida: 18 }, conferido_em: '2026-12-06' },
   'gemini-3.8-flash': { entrada: 0.75, saida: 3.75, promocional_ate: '2026-12-31', depois: { entrada: 1.5, saida: 7.5 }, conferido_em: '2026-12-06' },
   'gemini-4-neon': { entrada: 3, saida: 15, conferido_em: '2026-12-04' },
+  'gemini-3.5-flash-lite': { entrada: 0.3, saida: 2.5, conferido_em: '2026-12-24' },
 }
 
 // Tokens de entrada por segundo de video (resolucao padrao). 5.92: recalibrado pela sonda D-2 da 5.91 (video de

@@ -3,8 +3,95 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, utimesSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { gerarIndiceVideos, idDaComposicao, render } from './render.mjs'
+import { spawnSync } from 'node:child_process'
+import { acertarVolume, gerarIndiceVideos, idDaComposicao, render } from './render.mjs'
 import { hashPasta } from '../../configurar-video/scripts/lib/pasta-video.mjs'
+
+// Volume sem musica: o ffprobe diz se ha som, a primeira passada do ffmpeg mede e a segunda grava.
+const MEDIDA = { input_i: '-20.86', input_tp: '-3.32', input_lra: '4.00', input_thresh: '-31.10', target_offset: '0.37' }
+function falsoVolume({ som = 'audio', medida = MEDIDA, sonda = 0, medir = 0, aplicar = 0 } = {}) {
+  const chamadas = []
+  const executar = (cmd, args, op) => {
+    chamadas.push({ cmd, args, op })
+    if (cmd === 'ffprobe') return { status: sonda, stdout: som, stderr: sonda ? 'sonda caiu' : '' }
+    if (cmd === 'ffmpeg' && args.at(-1) === '-') return { status: medir, stdout: '', stderr: medida ? `lixo antes\n${JSON.stringify(medida, null, 1)}\n` : 'sem json' }
+    writeFileSync(cmd === 'ffmpeg' ? args.at(-1) : args.find((a) => String(a).endsWith('.mp4')), cmd === 'ffmpeg' ? 'com volume' : 'video')
+    return { status: cmd === 'ffmpeg' ? aplicar : 0, stdout: '', stderr: cmd === 'ffmpeg' && aplicar ? 'ffmpeg caiu' : '' }
+  }
+  return { executar, chamadas }
+}
+
+test('5.110 sem musica: o final sai medido e ajustado pra -14 LUFS e -1 dBTP, com a imagem copiada', () => {
+  const c = cenario()
+  try {
+    writeFileSync(join(c.peca, 'props.json'), '{}')
+    const f = falsoVolume()
+    const r = render(base(c, { executar: f.executar }))
+    assert.equal(readFileSync(r.saida, 'utf8'), 'com volume')
+    assert.equal(r.semSom, false)
+    const [medir, aplicar] = f.chamadas.filter((x) => x.cmd === 'ffmpeg').map((x) => x.args.join(' '))
+    assert.match(medir, /loudnorm=I=-14:TP=-1:.*print_format=json/)
+    assert.match(aplicar, /loudnorm=I=-14:TP=-1:.*measured_I=-20\.86:measured_TP=-3\.32:measured_LRA=4\.00:measured_thresh=-31\.10:offset=0\.37/)
+    assert.match(aplicar, /alimiter=/)
+    assert.match(aplicar, /-c:v copy/)
+    assert.equal(f.chamadas.some((x) => ehMix(x.args)), false, 'sem musica nao chama o mix')
+  } finally { c.limpar() }
+})
+
+test('5.110 sem musica e sem som pra medir (sem faixa, mudo ou curto demais): segue a copia e avisa', () => {
+  for (const caso of [{ som: '' }, { medida: { ...MEDIDA, input_i: '-inf', input_tp: '-inf' } }]) {
+    const c = cenario()
+    try {
+      writeFileSync(join(c.peca, 'props.json'), '{}')
+      const f = falsoVolume(caso)
+      const r = render(base(c, { executar: f.executar }))
+      assert.ok(f.chamadas.some((x) => x.cmd === 'ffprobe'), 'canario: a sonda rodou')
+      assert.equal(readFileSync(r.saida, 'utf8'), 'video')
+      assert.equal(r.semSom, true)
+    } finally { c.limpar() }
+  }
+})
+
+test('5.110 sem musica: falha da sonda, da medida ou do ajuste para com erro e nao deixa final', () => {
+  for (const caso of [{ sonda: 1 }, { medir: 1 }, { medida: null }, { aplicar: 1 }]) {
+    const c = cenario()
+    try {
+      writeFileSync(join(c.peca, 'props.json'), '{}')
+      const f = falsoVolume(caso)
+      assert.throws(() => render(base(c, { executar: f.executar })), (e) => e.codigo === 1 && /ajuste do volume falhou/.test(e.message), JSON.stringify(caso))
+      assert.equal(existsSync(join(c.peca, 'final', 'peca-teste.mp4')), false, JSON.stringify(caso))
+    } finally { c.limpar() }
+  }
+})
+
+// ffmpeg de verdade, com som de fala: baixo, com pausa longa e um estalo a cada 2 s. Tom continuo passaria ate
+// com o LRA=11, que neste som sai a -15,3 LUFS e reprova (medido em 2026-12-24).
+test('5.110 volume de verdade: fala baixa com pausa e pico sai a -14 LUFS, com pico ate -1 dBTP', () => {
+  const d = mkdtempSync(join(tmpdir(), 'volume-'))
+  const ff = (...args) => { const r = spawnSync('ffmpeg', ['-nostdin', '-y', '-hide_banner', ...args], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stderr }
+  const medir = (arq) => {
+    const m = ff('-i', arq, '-af', 'loudnorm=print_format=json', '-f', 'null', '-').match(/\{[^{}]*"input_i"[^{}]*\}/)
+    assert.ok(m, 'canario: o loudnorm mediu')
+    const j = JSON.parse(m[0])
+    return { lufs: Number(j.input_i), pico: Number(j.input_tp) }
+  }
+  try {
+    const entrada = join(d, 'cru.mp4'), saida = join(d, 'final.mp4')
+    const som = "0.09*sin(2*PI*300*t)*if(lt(mod(t,12),3),1,if(lt(mod(t,12),8),0.13,0.03))+if(lt(mod(t,2),0.01),0.6*sin(2*PI*900*t),0)"
+    ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x284:r=10:d=24', '-f', 'lavfi', '-i', `aevalsrc='${som}':s=48000:d=24`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', entrada)
+    const antes = medir(entrada)
+    assert.ok(antes.lufs < -20, `canario: o cru sai baixo (${antes.lufs})`)
+    assert.equal(acertarVolume({ entrada, saida }), true)
+    const depois = medir(saida)
+    assert.ok(Math.abs(depois.lufs + 14) <= 1, `integrado ${depois.lufs}`)
+    assert.ok(depois.pico <= -0.9, `pico ${depois.pico}`)
+    // video mudo: nada pra ajustar
+    const mudo = join(d, 'mudo.mp4')
+    ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x284:r=10:d=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mudo)
+    assert.equal(acertarVolume({ entrada: mudo, saida: join(d, 'mudo-final.mp4') }), false)
+    assert.ok(existsSync(join(d, 'mudo-final.mp4')))
+  } finally { rmSync(d, { recursive: true, force: true }) }
+})
 
 test('id da composicao so com letras, numeros e hifen', () => {
   assert.equal(idDaComposicao('2026-10-04-como_escolher fornecedor'), 'Camadas-2026-10-04-comoescolherfornecedor')

@@ -160,3 +160,24 @@ test('5.90 a familia 4 com --model explicito sai com custo, sem usd null', () =>
   const l = linhaDeCusto({ modelo: 'gemini-4-carbon', uso: { promptTokenCount: 1e6, candidatesTokenCount: 1e6 }, contexto: 'c', hoje: '2026-12-04', agora: 'a' })
   assert.equal(l.usd, 24)
 })
+
+// 5.110: o Flash-Lite entra so com preco, pro --model; nunca na escolha, nem com o --barato, nem sozinho na lista
+test('5.110 flash-lite: com --model sai com custo certo, e a escolha automatica nunca pega ele', () => {
+  const id = 'gemini-3.5-flash-lite'
+  const l = linhaDeCusto({ modelo: id, uso: { promptTokenCount: 1e6, candidatesTokenCount: 1e6 }, contexto: 'c', hoje: '2026-12-24', agora: 'a' })
+  assert.equal(l.usd, 2.8)
+  assert.deepEqual([PRECOS[id].entrada, PRECOS[id].saida, PRECOS[id].marca], [0.3, 2.5, undefined])
+  assert.ok(HOJE.includes(id), 'canario: a lista da chave traz o flash-lite')
+  assert.equal(escolherModelo(HOJE).modelo, 'gemini-4-carbon')
+  assert.equal(escolherModelo(HOJE, { barato: true }).modelo, 'gemini-4-hydrogen')
+  assert.equal(escolherModelo([id]).modelo, null)
+  assert.equal(escolherModelo([id], { barato: true }).modelo, null)
+})
+
+test('5.110 SKILL.md: o --lowres nao promete economia em video, nem na familia 4', () => {
+  const linha = readFileSync(new URL('./SKILL.md', import.meta.url), 'utf8').split('\n').find((x) => x.startsWith('- `--lowres`'))
+  assert.ok(linha, 'canario: a linha do --lowres existe')
+  assert.match(linha, /70 tokens por quadro/)
+  assert.match(linha, /famílias 3 e 4/)
+  assert.doesNotMatch(linha, /não foi medido/)
+})
