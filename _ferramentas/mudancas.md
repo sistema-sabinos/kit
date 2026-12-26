@@ -1721,3 +1721,13 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem `.claude/skills/assistir-video/`.
 **Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`.
 **Como testar:** o `.claude/skills/assistir-video/custo.mjs` tem `gemini-3.5-flash-lite`.
+
+## volume-fala-com-pausa
+
+**Desde:** 5.85
+**Pra você:** Vídeo sem música, ou com a música bem baixinha, agora acerta melhor o volume quando a fala tem pausas ou um barulho alto no meio, tipo uma batida no microfone. Com a música no volume normal, nada muda.
+**O que é:** um ajuste fino na última etapa do som da `/editar-video`, com e sem música. O comando que a conferência de volume sugere quando o vídeo reprova também mudou.
+**Por quê:** nesses casos o vídeo podia sair de 1 a 2 pontos mais alto ou mais baixo que o alvo de -14 LUFS (o volume médio das redes). A conferência do fim já avisava.
+**Te afeta se:** o projeto tem `.claude/skills/editar-video/`.
+**Como aplicar:** o `/atualizar-sabinos` traz a skill nova; depois rode `/configurar-video` uma vez, porque o motor de vídeo mudou. Vídeo já pronto não muda, e não precisa refazer nenhum que passou na conferência.
+**Como testar:** o `.claude/skills/editar-video/motor/scripts/mix-final.py` tem `LRA=50` duas vezes e nenhum `LRA=11`.

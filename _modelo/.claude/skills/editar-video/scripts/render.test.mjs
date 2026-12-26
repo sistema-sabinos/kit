@@ -85,6 +85,14 @@ test('5.110 volume de verdade: fala baixa com pausa e pico sai a -14 LUFS, com p
     const depois = medir(saida)
     assert.ok(Math.abs(depois.lufs + 14) <= 1, `integrado ${depois.lufs}`)
     assert.ok(depois.pico <= -0.9, `pico ${depois.pico}`)
+    // 5.112: um estalo so tira o loudnorm do modo linear, e o offset da medida tem de sair do mesmo LRA: medindo com
+    // 11 e aplicando com 50, este som saia a -12,3 LUFS
+    const estalo = "0.09*sin(2*PI*300*t)*if(lt(mod(t,12),3),1,if(lt(mod(t,12),8),0.13,0.03))+0.7*sin(2*PI*1000*t)*between(t,3,3.02)"
+    const cru2 = join(d, 'estalo.mp4'), final2 = join(d, 'estalo-final.mp4')
+    ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x284:r=10:d=24', '-f', 'lavfi', '-i', `aevalsrc='${estalo}':s=48000:d=24`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', cru2)
+    assert.equal(acertarVolume({ entrada: cru2, saida: final2 }), true)
+    const estalado = medir(final2)
+    assert.ok(Math.abs(estalado.lufs + 14) <= 0.5, `com estalo, integrado ${estalado.lufs}`)
     // video mudo: nada pra ajustar
     const mudo = join(d, 'mudo.mp4')
     ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x284:r=10:d=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mudo)

@@ -115,7 +115,8 @@ def main() -> int:
         print("  aviso: " + a)
 
     print("\n  conserto em 1 passe, sem mexer no vídeo:")
-    print(f"    ffmpeg -i \"{args.video.name}\" -af \"loudnorm=I={args.alvo:g}:TP={args.pico:g}:LRA=11:"
+    # LRA=50 pelo mesmo motivo do mix-final.py: com 11, fala com pausa saia deste comando ainda fora do alvo
+    print(f"    ffmpeg -i \"{args.video.name}\" -af \"loudnorm=I={args.alvo:g}:TP={args.pico:g}:LRA=50:"
           f"measured_I={i}:measured_TP={tp}:measured_LRA={lra}:measured_thresh={limiar}:linear=true\" \\")
     print(f"      -c:v copy -c:a aac -b:a 192k -ar 48000 \"{args.video.stem}-loud.mp4\"")
     print("\n  se o pico for o problema, olhe antes se um SFX entrou alto demais:")

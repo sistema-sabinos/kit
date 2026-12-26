@@ -1,5 +1,5 @@
 {
- "versao": "5.84",
+ "versao": "5.85",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -2159,11 +2159,14 @@
    "52d364a5f1999477": "anterior-5.17"
   },
   ".claude/skills/editar-video/motor/scripts/loudness.py": {
-   "9263123ab49c8b2c": "4.1"
+   "9263123ab49c8b2c": "4.1",
+   "c050ad9b7e672140": "5.85"
   },
   ".claude/skills/editar-video/motor/scripts/mix-final.py": {
+   "04981b995e56094b": "5.85",
    "2d28374dd0e0c2cf": "anterior-4.1",
-   "e03d1f56390279d1": "4.1"
+   "e03d1f56390279d1": "4.1",
+   "ea719460074693f4": "5.85"
   },
   ".claude/skills/editar-video/motor/scripts/modelos/LICENSE-yunet.txt": {
    "24e9d503beb7a89b": "4.1"
@@ -2423,6 +2426,7 @@
    "176beddf0c96c1d4": "5.20",
    "664cbbade2c34ddc": "5.14",
    "6d0b9dcd7bc45b5b": "5.33",
+   "78459f523ba75483": "5.85",
    "8144d8acb51bb132": "5.17",
    "841d5a2d3d5c035e": "5.84",
    "b09bfda8ed395fca": "anterior-5.17",
@@ -4918,6 +4922,7 @@
    "cc956272a68eed1d": "5.63",
    "cf2ca09564fc5c16": "4.9",
    "d19161ebeb913d6e": "4.8",
+   "d526e8e209efe7f7": "5.85",
    "da3233e812a46cb6": "3.2",
    "da72149217199386": "5.41",
    "dd2cf0982dfb0412": "5.47",
@@ -4968,6 +4973,7 @@
    "391e74c981d43c7e": "5.29",
    "3ec15f7f82d24dbc": "3.9",
    "41094b6c78e8e5e2": "5.22",
+   "42800a56376c2cf5": "5.85",
    "4287cea87d5fa989": "5.56",
    "43358284da827b38": "5.15",
    "46ddf28762d070de": "5.53",
@@ -5200,6 +5206,7 @@
    "2129cd546b974357": "3.5",
    "292d9d4296046ee1": "5.54",
    "2e17d23af6d41ab1": "5.41",
+   "31b0dbdd93f4e605": "5.85",
    "36843ffe566fd63c": "5.55",
    "42d093ebd80b180e": "5.7",
    "43aba6c19e903b60": "5.21",
@@ -5806,6 +5813,7 @@
   },
   "_modelo/.claude/skills/editar-video/motor/scripts/cadeia.test.mjs": {
    "0e84e8261795fb13": "5.17",
+   "1630a2356015a116": "5.85",
    "163eaacf6965de99": "5.42",
    "3392610d96ead989": "5.41",
    "590aa90922e8ad04": "5.40",
@@ -5860,6 +5868,7 @@
    "eb7a48bdbaff7f89": "4.1"
   },
   "_modelo/.claude/skills/editar-video/scripts/render.test.mjs": {
+   "0abaa00c2167b180": "5.85",
    "1805ba04edcaed9d": "5.14",
    "768ad95ebf89930d": "4.1",
    "bd7542c5584aea6a": "5.84",

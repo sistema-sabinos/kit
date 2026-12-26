@@ -21,12 +21,13 @@ fc = (f"[1:a]atrim=start={a.musica_de:.3f},asetpts=PTS-STARTPTS,aloop=loop=-1:si
       f"[0:a][duck]amix=inputs=2:duration=first:normalize=0[mix]")
 def run(extra, out):
     return subprocess.run(["ffmpeg","-y","-v","info","-i",a.render,"-i",a.musica,"-filter_complex",fc+extra,"-map","0:v","-map","[out]"]+out, capture_output=True, text=True)
-# passe 1: medir
-r = run(";[mix]loudnorm=I=-14:TP=-1:LRA=11:print_format=json[out]", ["-f","null","-"])
+# passe 1: medir. LRA=50 nos dois passes: o offset da medida so vale com o mesmo LRA (com 11 aqui, fala com um estalo saiu a -11,9 LUFS)
+r = run(";[mix]loudnorm=I=-14:TP=-1:LRA=50:print_format=json[out]", ["-f","null","-"])
 m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r.stderr, re.S)
 if not m: sys.exit("loudnorm sem medida:\n"+r.stderr[-1500:])
 j = json.loads(m.group(0))
-ln = (f"loudnorm=I=-14:TP=-1:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
+# LRA=50 aqui, como o render.mjs e o cortar.mjs: com 11, fala com pausa e musica baixa tira o loudnorm do modo linear
+ln = (f"loudnorm=I=-14:TP=-1:LRA=50:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
       f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true:print_format=summary")
 # limitador no fim (efeito sonoro mais alto passou o pico de -1 dBTP; o loudnorm linear não limita)
 r = run(f";[mix]{ln},aresample=192000,alimiter=limit=0.84:attack=1:release=60:level=disabled,aresample=48000[out]", ["-c:v","copy","-c:a","aac","-b:a","256k","-ar","48000","-movflags","+faststart",a.saida])

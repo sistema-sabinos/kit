@@ -452,6 +452,60 @@ test('mix-final e loudness: o master sai e o gate passa', () => comTemp((d) => {
   assert.match(l.stdout, /PASSOU/)
 }))
 
+// fala em dois volumes, 6 s alta e 6 s baixa: o LRA passa de 11. Tom continuo passaria com qualquer LRA
+const DOIS_VOLUMES = '0.12*sin(2*PI*300*t)*if(lt(mod(t,12),6),1,0.12)'
+// fala com pausa e um estalo so: o pico tira o loudnorm do modo linear, e ai vale o offset da medida
+const PAUSA_E_ESTALO = '0.09*sin(2*PI*300*t)*if(lt(mod(t,12),3),1,if(lt(mod(t,12),8),0.13,0.03))+0.7*sin(2*PI*1000*t)*between(t,3,3.02)'
+function falaDe24s(arq, som) {
+  ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x284:r=10:d=24', '-f', 'lavfi', '-i', `aevalsrc='${som}':s=48000:d=24`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', arq)
+}
+function volume(arq) {
+  const r = spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-i', arq, '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8' })
+  const m = String(r.stderr).match(/\{[^{}]*"input_i"[^{}]*\}/)
+  assert.ok(m, 'canario: o loudnorm mediu')
+  const j = JSON.parse(m[0])
+  return { lufs: Number(j.input_i), lra: Number(j.input_lra) }
+}
+
+// medido em 2026-12-26: com LRA=11 na segunda passada este som sai a -15,2 LUFS; com 50, a -14,0
+test('5.112: mix-final com musica baixa e fala em dois volumes sai a -14 LUFS', () => comTemp((d) => {
+  const render = join(d, 'render.mp4'), musica = join(d, 'musica.wav'), sai = join(d, 'final.mp4')
+  falaDe24s(render, DOIS_VOLUMES)
+  assert.ok(volume(render).lra > 11, 'canario: o LRA do som passa de 11')
+  ff('-f', 'lavfi', '-i', 'sine=f=220:d=24:r=48000', musica)
+  const m = py('mix-final.py', [render, musica, sai, '--musica-db', '-25'])
+  assert.equal(m.status, 0, semTraco(m.stderr) + semTraco(m.stdout))
+  const { lufs } = volume(sai)
+  assert.ok(Math.abs(lufs + 14) <= 0.5, `integrado ${lufs}`)
+  assert.equal(py('loudness.py', [sai]).status, 0, 'o gate passa')
+}))
+
+// medido em 2026-12-26: medindo com LRA=11 e aplicando com 50, sai a -11,9 LUFS; com 50 nas duas passadas, a -14,1
+test('5.112: mix-final com musica baixa, fala com pausa e um estalo sai a -14 LUFS (a medida usa o mesmo LRA)', () => comTemp((d) => {
+  const render = join(d, 'render.mp4'), musica = join(d, 'musica.wav'), sai = join(d, 'final.mp4')
+  falaDe24s(render, PAUSA_E_ESTALO)
+  ff('-f', 'lavfi', '-i', 'sine=f=220:d=24:r=48000', musica)
+  const m = py('mix-final.py', [render, musica, sai, '--musica-db', '-25'])
+  assert.equal(m.status, 0, semTraco(m.stderr) + semTraco(m.stdout))
+  const { lufs } = volume(sai)
+  assert.ok(Math.abs(lufs + 14) <= 0.5, `integrado ${lufs}`)
+  assert.equal(py('loudness.py', [sai]).status, 0, 'o gate passa')
+}))
+
+test('5.112: o comando de conserto que o loudness imprime, rodado, passa no proprio gate', () => comTemp((d) => {
+  const cru = join(d, 'cru.mp4')
+  falaDe24s(cru, DOIS_VOLUMES)
+  const l = py('loudness.py', [cru])
+  assert.equal(l.status, 1, 'canario: o cru reprova. ' + semTraco(l.stdout))
+  const m = /-af "(loudnorm=[^"]+)"/.exec(l.stdout)
+  assert.ok(m, 'canario: o comando saiu. ' + l.stdout)
+  const sai = join(d, 'cru-loud.mp4')
+  ff('-i', cru, '-af', m[1], '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', sai)
+  const { lufs } = volume(sai)
+  assert.ok(Math.abs(lufs + 14) <= 0.5, `integrado ${lufs}`)
+  assert.equal(py('loudness.py', [sai]).status, 0, 'o gate passa')
+}))
+
 test('zona-segura passa num video preto', () => comTemp((d) => {
   const v = join(d, 'preto.mp4')
   ff('-f', 'lavfi', '-i', 'color=c=black:s=270x480:r=30:d=2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', v)

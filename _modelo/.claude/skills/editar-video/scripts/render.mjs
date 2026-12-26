@@ -54,8 +54,9 @@ function fresco(caminho, inicio) {
 }
 
 // Volume do video sem musica (5.110): mede e ajusta pra -14 LUFS com pico de -1 dBTP, o mesmo alvo do mix-final.py.
-// Antes o final era copia do render, e a fala saia uns 7 dB mais baixa que o alvo das redes. LRA=50 na segunda passada,
-// como o buraco.py e o cortar.mjs: com LRA=11, fala com pausa saiu a -15,3 LUFS. O limitador e o do mix-final.
+// Antes o final era copia do render, e a fala saia uns 7 dB mais baixa que o alvo das redes. LRA=50 nas duas passadas,
+// como o mix-final.py: aplicando com 11, fala com pausa saiu a -15,3 LUFS; medindo com 11 e aplicando com 50, o offset
+// nao serve, e fala com um estalo saiu a -12,3 (5.112). O limitador e o do mix-final.
 // Devolve false quando nao ha som pra medir (sem faixa, mudo ou curto demais, que o loudnorm mede como -inf): copia.
 export function acertarVolume({ entrada, saida, executar = spawnSync }) {
   const rodar = (cmd, args) => {
@@ -67,7 +68,7 @@ export function acertarVolume({ entrada, saida, executar = spawnSync }) {
   const copiar = () => { copyFileSync(entrada, saida); return false }
   const sonda = rodar('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', entrada])
   if (!String(sonda.stdout || '').includes('audio')) return copiar()
-  const achado = String(ffmpeg('loudnorm=I=-14:TP=-1:LRA=11:print_format=json', ['-map', '0:a:0', '-f', 'null', '-']).stderr || '').match(/\{[^{}]*"input_i"[^{}]*\}/)
+  const achado = String(ffmpeg('loudnorm=I=-14:TP=-1:LRA=50:print_format=json', ['-map', '0:a:0', '-f', 'null', '-']).stderr || '').match(/\{[^{}]*"input_i"[^{}]*\}/)
   if (!achado) throw new ErroRender('o ajuste do volume falhou: o ffmpeg nao devolveu a medida.')
   const m = JSON.parse(achado[0])
   if (!Number.isFinite(Number(m.input_i))) return copiar()
