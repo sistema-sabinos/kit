@@ -1,5 +1,5 @@
 {
- "versao": "5.85",
+ "versao": "5.86",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -1891,7 +1891,8 @@
   ".claude/skills/cortar-video/scripts/cortar.mjs": {
    "77552386dabb55df": "anterior-5.78",
    "7dd1b98092959e48": "anterior-5.78",
-   "8c09fd439544947e": "5.78"
+   "8c09fd439544947e": "5.78",
+   "dcd3adbc7fb55b7c": "5.86"
   },
   ".claude/skills/cortar-video/scripts/enquadrar.mjs": {
    "942573976f32a3b5": "5.78",
@@ -2163,7 +2164,7 @@
    "c050ad9b7e672140": "5.85"
   },
   ".claude/skills/editar-video/motor/scripts/mix-final.py": {
-   "04981b995e56094b": "5.85",
+   "04981b995e56094b": "anterior-5.85",
    "2d28374dd0e0c2cf": "anterior-4.1",
    "e03d1f56390279d1": "4.1",
    "ea719460074693f4": "5.85"
@@ -4912,6 +4913,7 @@
    "b2d614a9498d9e3a": "5.81",
    "b3b430d1dda04f2f": "5.19",
    "b5f5c9e202b5c68a": "5.46",
+   "b67578e262ad691e": "5.86",
    "b82e47d9be7db27e": "5.17",
    "b89d7f1b4e662cc1": "5.24",
    "b8a38ac5ba2be94d": "5.34",
@@ -5033,6 +5035,7 @@
    "c84057e14bca4c90": "4.2",
    "cc42f8c1a76aa0fc": "5.30",
    "ccc8c8540a4da7ae": "4.1",
+   "ce1765a53b4cbea7": "5.86",
    "d41bef6516eda3cd": "5.72",
    "d5e7a12a48d20466": "5.77",
    "da341cdc7a260e20": "5.40",
@@ -5240,6 +5243,7 @@
    "9ab482810b0c0bc2": "4.9",
    "9c29b0d3e1b5d8bb": "5.48",
    "9c3d9ea4b9a3a194": "5.77",
+   "a5d8976490668039": "5.86",
    "ad2de54e4d56cc1e": "5.15",
    "add687b17c584993": "5.71",
    "afe86919196e92ae": "5.82",
@@ -5787,7 +5791,8 @@
    "a1045566c598dc36": "5.78"
   },
   "_modelo/.claude/skills/cortar-video/scripts/cortar.test.mjs": {
-   "485a4cba7dd70405": "5.78"
+   "485a4cba7dd70405": "5.78",
+   "8e0f4f8114c3a83e": "5.86"
   },
   "_modelo/.claude/skills/cortar-video/scripts/enquadrar.test.mjs": {
    "18ff2504fef27400": "5.78"

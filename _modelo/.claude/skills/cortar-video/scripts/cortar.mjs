@@ -41,7 +41,10 @@ const HDR = { 'arib-std-b67': 'HLG', smpte2084: 'PQ' }
 const TONEMAP = 'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p'
 const REMARCAR = 'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709'
 const RAMPA = 0.01
-export const ALVO = { lufs: -14, pico: -1.5, lra: 11 }
+// lra 50 nas duas passadas, como o mix-final.py e o render.mjs: aplicando com 11, o alvo de LRA fica abaixo do
+// medido (fala com pausa passa de 20), o loudnorm larga o modo linear pelo dinamico e erra o integrado (prova a mao
+// da 5.102: -12,4 LUFS); medindo com 11 e aplicando com 50, o offset nao serve, e fala com um estalo sai a -12,3 (5.113)
+export const ALVO = { lufs: -14, pico: -1.5, lra: 50 }
 
 const MIN = 60 * 1000
 const PRAZO = { sonda: MIN, medir: 20 * MIN, montar: 60 * MIN, rosto: 60 * MIN, gate: 10 * MIN }
@@ -94,12 +97,10 @@ export function filtroVideo({ crop, trc = '', zscale = true }) {
   return partes.join(',')
 }
 
-// LRA=50 na aplicacao, como o buraco.py do motor: com o alvo de LRA abaixo do LRA medido (fala com pausa passa
-// de 20), o loudnorm larga o modo linear pelo dinamico e erra o integrado (prova a mao da 5.102: -12,4 LUFS)
 export function filtroAudio(m, duracao) {
   const a = ALVO
   return [
-    `loudnorm=I=${a.lufs}:TP=${a.pico}:LRA=50:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`,
+    `loudnorm=I=${a.lufs}:TP=${a.pico}:LRA=${a.lra}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`,
     'aresample=48000',
     `afade=t=in:d=${RAMPA}:curve=tri`,
     `afade=t=out:st=${Math.max(0, duracao - RAMPA).toFixed(3)}:d=${RAMPA}:curve=tri`,

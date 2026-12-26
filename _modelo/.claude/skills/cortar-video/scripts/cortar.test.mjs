@@ -194,9 +194,26 @@ test('cortar: fala com pausa (LRA acima do alvo) fica no modo linear do loudnorm
     '-c:a', 'aac', arq], d)
   const medir = (af) => lerLoudnorm(spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-i', arq, '-af', af, '-f', 'null', '-'], { encoding: 'utf8' }).stderr)
   const m = medir(`loudnorm=I=${ALVO.lufs}:TP=${ALVO.pico}:LRA=${ALVO.lra}:print_format=json`)
-  assert.ok(Number(m.input_lra) > ALVO.lra, `canario: o LRA medido (${m.input_lra}) passa do alvo de LRA da conferencia`)
+  assert.ok(Number(m.input_lra) > 11, `canario: o LRA medido (${m.input_lra}) passa dos 11 do alvo de antes`)
   const aplicado = medir(filtroAudio(m, 12).replace('linear=true', 'linear=true:print_format=json'))
   assert.equal(aplicado.normalization_type, 'linear')
+})
+
+test('5.113 cortar: fala com pausa e um estalo sai a -14 LUFS (a medida usa o mesmo LRA da aplicacao)', () => {
+  // o som do render.test.mjs da editar-video, 5.112: o estalo tira o loudnorm do modo linear, e o offset da medida
+  // so serve com o mesmo LRA. Medido em 2026-12-26: medindo com 11 e aplicando com 50, sai a -12,3 LUFS
+  const pasta = 'producao/cortes/estalo'
+  const alvo = join(d, ...pasta.split('/'))
+  mkdirSync(alvo, { recursive: true })
+  const estalo = '0.09*sin(2*PI*300*t)*if(lt(mod(t,12),3),1,if(lt(mod(t,12),8),0.13,0.03))+0.7*sin(2*PI*1000*t)*between(t,3,3.02)'
+  ff(['-f', 'lavfi', '-i', 'color=c=0x303030:s=640x360:r=30:d=24', '-f', 'lavfi', '-i', `aevalsrc='${estalo}':s=48000:d=24`,
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', join(alvo, 'live.mp4')], d)
+  writeFileSync(join(alvo, 'palavras.json'), JSON.stringify(PALAVRAS))
+  writeFileSync(join(alvo, 'cortes.json'), JSON.stringify({ video: `${pasta}/live.mp4`, origem: 'meu', cortes: [corte(0, 24, 'estalo')] }))
+  const { resultados } = cortar({ pasta, raiz: d, base: d, log: () => {} })
+  const m = lerLoudnorm(spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-i', join(alvo, 'corte-01', 'final', 'corte-01.mp4'), '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr)
+  assert.ok(Math.abs(Number(m.input_i) + 14) <= 0.5, `integrado ${m.input_i}`)
+  assert.deepEqual(resultados.map((x) => [x.n, x.estado, x.motivo]), [[1, 'passou', '']], JSON.stringify(resultados))
 })
 
 test('cortar: filtros do ffmpeg, medida do loudnorm e lista sem rodar nada', () => {
