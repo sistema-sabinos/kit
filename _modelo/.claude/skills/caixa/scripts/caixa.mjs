@@ -9,6 +9,7 @@
 //   pago <id> --valor 90 [--forma pix] [--data AAAA-MM-DD]
 //   cancelar <id>
 //   devolvido <id> --valor 30 [--data AAAA-MM-DD]
+//   anular <id> --valor 90 --data AAAA-MM-DD [--forma pix]   (pagamento anotado errado: reabre o que falta)
 //   cobrado <id> [--data AAAA-MM-DD]
 //   aberto | alertas | mes AAAA-MM | ano AAAA | fatos (os de referencias/fatos.md com mais de 60 dias)
 import { join, dirname } from 'node:path'
@@ -144,6 +145,22 @@ export function registrarDevolucao(raiz, id, o) {
   return { id, valor }
 }
 
+// Pagamento anotado errado (5.114): tira UMA linha com aquele valor e aquele dia, e o que falta reabre.
+// Com a forma, so daquela: dinheiro e Pix de mesmo valor no mesmo dia sao dois pagamentos diferentes.
+// Dinheiro que entrou e voltou e outra coisa: e o devolvido, que nao reabre divida.
+export function anularPagamento(raiz, id, o) {
+  const dados = carregar(raiz)
+  const p = acharPedido(dados, id)
+  const valor = exigirValor(o.valor, 'valor')
+  const data = exigirData(o.data, 'data')
+  const i = dados.pagamentos.findIndex(x => x.pedido === id && x.centavos === valor && x.data === data && (o.forma === undefined || x.forma === o.forma))
+  if (i === -1) throw new Error(`nao achei pagamento de ${reais(valor)} em ${data} no pedido ${id}`)
+  const { pago, devolvido, falta } = saldo(dados, p)
+  if (pago - valor < devolvido) throw new Error(`o pedido ${id} ja teve ${reais(devolvido)} devolvido: anular ${reais(valor)} deixaria a devolucao maior que o pago`)
+  gravarArquivoCsv(arquivos(raiz).pagamentos, COL_PAGAMENTOS, dados.pagamentos.filter((_, n) => n !== i))
+  return { id, valor, falta: falta + valor }
+}
+
 export function registrarCobranca(raiz, id, data) {
   const dados = carregar(raiz)
   acharPedido(dados, id)
@@ -209,6 +226,9 @@ export function executar(argv, log = console.log) {
   } else if (cmd === 'devolvido') {
     const r = registrarDevolucao(raiz, pos[0], { ...o, data: o.data || hoje })
     log(`devolucao de ${reais(r.valor)} anotada no pedido ${r.id}`)
+  } else if (cmd === 'anular') {
+    const r = anularPagamento(raiz, pos[0], o)
+    log(`pagamento de ${reais(r.valor)} tirado do pedido ${r.id}; falta ${reais(r.falta)}`)
   } else if (cmd === 'cobrado') {
     registrarCobranca(raiz, pos[0], o.data || hoje)
     log(`cobranca do pedido ${pos[0]} anotada`)
@@ -235,7 +255,7 @@ export function executar(argv, log = console.log) {
     if (!v.length) return log('nenhum fato vencido')
     for (const f of v) log(`${f.id}: ${f.fato} (conferido em ${f.conferido_em})`)
   } else {
-    throw new Error('comando desconhecido; use pedido, pago, cancelar, devolvido, cobrado, aberto, alertas, mes, ano ou fatos')
+    throw new Error('comando desconhecido; use pedido, pago, cancelar, devolvido, anular, cobrado, aberto, alertas, mes, ano ou fatos')
   }
 }
 

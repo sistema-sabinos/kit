@@ -1426,10 +1426,10 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 
 **Desde:** 5.76
 **Pra você:** A conta do banco da empresa entra no sistema pelo Open Finance, só pra ler: o `/extrato` junta as movimentações num caderno no seu computador, confere o saldo com o banco e fecha o mês por categoria.
-**O que é:** pacote novo e opcional, `/extrato`. A conexão é pelo Meu Pluggy, grátis e no nome da pessoa, com as chaves no `.env`. O script só sabe ler (pagar, transferir ou mudar algo no banco não existe nele), toda conta sai em centavos, de script, e o resumo do mês se recusa a sair quando o saldo do caderno não bate com o do banco. O que vem do banco fica em `dados/extrato/`, só neste computador: o backup automático segura essa pasta mesmo se o `.gitignore` for mexido.
+**O que é:** pacote novo e opcional, `/extrato`. A conexão é pelo Pluggy Passport, grátis e no nome da pessoa, com as chaves no `.env`. O script só sabe ler (pagar, transferir ou mudar algo no banco não existe nele), toda conta sai em centavos, de script, e o resumo do mês se recusa a sair quando o saldo do caderno não bate com o do banco. O que vem do banco fica em `dados/extrato/`, só neste computador: o backup automático segura essa pasta mesmo se o `.gitignore` for mexido.
 **Por quê:** saber quanto entrou, quanto saiu e pra onde foi o dinheiro da empresa sem abrir o app do banco e sem planilha na mão, com número que dá pra conferir.
 **Te afeta se:** o projeto não tem `.claude/skills/extrato/`; pacote opcional, nada muda pra quem não instalar.
-**Como aplicar:** oferecer o pacote como no bloco "Extrato do banco" de `../.claude/skills/setup/referencias/pacote-extrato.md` e, com o sim, seguir o bloco inteiro (a pasta `extrato`, as do pacote de loja que faltarem, a linha `dados/extrato/` do `.gitignore` e os três registros) e, se a pessoa tiver tempo agora, emendar no "Do sim ao primeiro resumo" do `/extrato`: o cadastro no Meu Pluggy, as contas, as categorias e o primeiro resumo do mês.
+**Como aplicar:** oferecer o pacote como no bloco "Extrato do banco" de `../.claude/skills/setup/referencias/pacote-extrato.md` e, com o sim, seguir o bloco inteiro (a pasta `extrato`, as do pacote de loja que faltarem, a linha `dados/extrato/` do `.gitignore` e os três registros) e, se a pessoa tiver tempo agora, emendar no "Do sim ao primeiro resumo" do `/extrato`: o cadastro no Pluggy Passport, as contas, as categorias e o primeiro resumo do mês.
 **Como testar:** `node .claude/skills/extrato/scripts/extrato.mjs ver-sonda` responde "nenhuma sonda ainda" sem erro, e `git check-ignore -q dados/extrato/caderno.csv` sai 0.
 
 ## revisor-sem-dado-de-cliente
@@ -1741,3 +1741,13 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem `.claude/skills/cortar-video/`.
 **Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Corte já pronto não muda, e não precisa refazer nenhum que passou na conferência.
 **Como testar:** o `.claude/skills/cortar-video/scripts/cortar.mjs` tem `lra: 50` e nenhum `lra: 11`.
+
+## conciliacao-bancaria
+
+**Desde:** 5.87
+**Pra você:** Agora dá pra dizer "concilia": o sistema bate cada entrada e saída do banco com o que você tinha pra pagar e pra receber, e só te pergunta o que ficou em dúvida.
+**O que é:** skill nova, `/conciliar`, dentro do pacote do `/extrato`. Ela lê as contas que você anota, os pedidos do `/caixa` e as contas do sistema ou da planilha que você já usa, sem mudar nada lá. No fim sai uma planilha do mês que abre no Excel. O `/extrato` também aceita o arquivo OFX baixado do banco, pra quem não quer ou não consegue ligar o Pluggy Passport (o antigo Meu Pluggy, que trocou de nome e de telas; o passo a passo do `/extrato` já é o novo), e o `/caixa` ganhou um jeito de anular pagamento anotado errado.
+**Por quê:** foi pedido de quem usa: pagar e receber pelo mesmo banco e não saber o que já bateu com o que estava anotado.
+**Te afeta se:** o projeto tem `.claude/skills/extrato/`.
+**Como aplicar:** nada à mão: a pasta `conciliar` chega pelo motor do `/atualizar-sabinos`. Depois, oferecer a "Primeira vez" do `/conciliar`. Quem não tem o pacote recebe tudo junto pela entrada `pacote-extrato`.
+**Como testar:** `node .claude/skills/conciliar/scripts/conciliar.mjs previstos` responde "nenhuma conta anotada", ou a lista delas, sem erro.

@@ -14,6 +14,7 @@ import { paraCsv, reais } from '../../../caixa/scripts/lib/dinheiro.mjs'
 
 export const COLUNAS = ['conta', 'tipo', 'id_origem', 'origem', 'data', 'centavos', 'valor', 'descricao', 'importado_em']
 export const COLUNAS_REGRAS = ['texto', 'categoria']
+export const COLUNAS_CONTRAPARTES = ['conta', 'id_origem', 'nome', 'documento']
 const DATA = /^\d{4}-\d{2}-\d{2}$/
 const FMT_SP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
 
@@ -78,6 +79,24 @@ export function normalizarPluggy(t, conta) {
     status: t.status,
   }
 }
+
+// Quem recebeu (saida) ou quem pagou (entrada), quando o banco conta. Opcional na Pluggy: varia por
+// banco e por operacao, entao a falta e normal. O documento sai so com letra e numero.
+export function contraparteDaPluggy(t) {
+  const p = t && t.paymentData && (t.amount < 0 ? t.paymentData.receiver : t.paymentData.payer)
+  if (!p || typeof p !== 'object') return null
+  const doc = p.documentNumber && typeof p.documentNumber === 'object' ? p.documentNumber.value : p.documentNumber
+  const nome = protegerCelula(typeof p.name === 'string' ? p.name : '')
+  const documento = typeof doc === 'string' ? doc.replace(/[^0-9A-Za-z]/g, '').toUpperCase() : ''
+  return nome || documento ? { nome, documento } : null
+}
+
+// Janela de cada conta (5.114): quando a mesma conta troca de fonte ou volta com outro identificador,
+// a velha vale ate um dia (ate) e a nova a partir do seguinte (desde). Cada dia conta uma vez so.
+export function naJanela(conta, dia) {
+  return !conta || !((conta.desde && dia < conta.desde) || (conta.ate && dia > conta.ate))
+}
+export const linhasValidas = (linhas, contas) => linhas.filter(l => !(contas[l.conta] && contas[l.conta].fora) && naJanela(contas[l.conta], l.data))
 
 function linha(tipo, l, centavos, importadoEm) {
   return { conta: l.conta, tipo, id_origem: l.idOrigem, origem: l.origem, data: l.data, centavos: String(centavos), valor: valorCsv(centavos), descricao: protegerCelula(l.descricao), importado_em: importadoEm }
@@ -171,10 +190,10 @@ export function proximoMes(mes) {
   return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`
 }
 
-// AAAA-MM-DD do dia anterior, montado pelas partes (nunca corta data em UTC)
-function menosUmDia(dia) {
+// AAAA-MM-DD de n dias depois (negativo, antes), montado pelas partes (nunca corta data em UTC)
+export function diaMais(dia, n) {
   const d = new Date(dia + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() - 1)
+  d.setUTCDate(d.getUTCDate() + n)
   const p = x => String(x).padStart(2, '0')
   return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`
 }
@@ -193,19 +212,26 @@ export function resumoDoMes(linhas, { contas, estado, regras, mes }) {
     const c = contas[id]
     if (c.fora) { avisos.push(`conta ${c.apelido || id} fora do caderno: ${c.fora}`); continue }
     if (c.dono !== 'empresa' && c.dono !== 'pessoal') { avisos.push(`conta ${c.apelido || id} sem dono marcado: fora do resumo`); continue }
+    // a conta fora da janela neste mes foi trocada por outra: nao entra nem recusa
+    if ((c.ate && ini > c.ate) || (c.desde && fim <= c.desde)) continue
     const est = estado.contas && estado.contas[id]
     if (!est) { avisos.push(`conta ${c.apelido || id} nunca sincronizada: fora do resumo`); continue }
     const conf = est.ultimaConferencia || {}
     const nome = c.apelido || id
+    if (c.confirmar) return { recusa: 'conta-a-confirmar', conta: nome, id }
+    const iniConta = c.desde && c.desde > ini ? c.desde : ini
+    const fimConta = c.ate && diaMais(c.ate, 1) < fim ? diaMais(c.ate, 1) : fim
     if (conf.status === 'divergente') return { recusa: 'conta-aberta', conta: nome }
-    if (ini < est.inicio) return { recusa: 'antes-do-caderno', conta: nome, inicio: est.inicio }
+    if (iniConta < est.inicio) return { recusa: 'antes-do-caderno', conta: nome, inicio: est.inicio }
     // mes que comeca depois da ultima busca nao tem nada conferido (achado da comum)
     if (ini > est.ultimaSincronizacao) return { recusa: 'depois-da-sincronizacao', conta: nome, ate: est.ultimaSincronizacao }
-    let saldoInicialMes = est.saldoInicial
-    for (const l of linhas) if (l.conta === id && l.data < ini) saldoInicialMes += Number(l.centavos)
+    // extrato em arquivo sem saldo (5.114): entrou e saiu valem; comeco e fim ninguem sabe
+    const semSaldo = est.saldoInicial === null
+    let saldoInicialMes = semSaldo ? 0 : est.saldoInicial
+    for (const l of linhas) if (l.conta === id && l.data < iniConta) saldoInicialMes += Number(l.centavos)
     let entradas = 0
     let saidas = 0
-    for (const v of valoresPorLancamento(linhas, id, { de: ini, antes: fim }).values()) {
+    for (const v of valoresPorLancamento(linhas, id, { de: iniConta, antes: fimConta }).values()) {
       if (v.centavos === 0) continue
       if (v.centavos > 0) entradas += v.centavos
       else saidas += v.centavos
@@ -216,8 +242,8 @@ export function resumoDoMes(linhas, { contas, estado, regras, mes }) {
     }
     if (est.pendenteNoSaldo === undefined && est.pendentesNaPrimeira) avisos.push(`o saldo da ${nome} pode estar ${reais(est.pendentesNaPrimeira)} fora: havia lancamento pendente na primeira busca, e so a proxima mudanca nos pendentes mostra se o banco conta o pendente no saldo`)
     // mes ainda em andamento: os numeros vao ate a ultima busca
-    const ultimoDia = menosUmDia(fim)
-    const item = { id, apelido: nome, dono: c.dono, saldoInicial: saldoInicialMes, entradas, saidas, saldoFinal: saldoInicialMes + entradas + saidas, conferencia: conf.status || 'primeira', ate: est.ultimaSincronizacao < ultimoDia ? est.ultimaSincronizacao : null }
+    const ultimoDia = diaMais(fimConta, -1)
+    const item = { id, apelido: nome, dono: c.dono, saldoInicial: semSaldo ? null : saldoInicialMes, entradas, saidas, saldoFinal: semSaldo ? null : saldoInicialMes + entradas + saidas, conferencia: conf.status || 'primeira', ate: est.ultimaSincronizacao < ultimoDia ? est.ultimaSincronizacao : null }
     // banco que conta o pendente no saldo: no mes da ultima busca, o numero do banco e o do caderno
     // diferem pelo pendente, e o resumo diz os dois (2a volta da comum)
     const pend = conf.pendentes || 0
@@ -269,6 +295,7 @@ export const arquivos = pasta => ({
   regras: join(pasta, 'regras.csv'),
   estado: join(pasta, 'estado.json'),
   contas: join(pasta, 'contas.json'),
+  contrapartes: join(pasta, 'contrapartes.csv'),
   bruto: join(pasta, 'bruto'),
 })
 
@@ -281,6 +308,15 @@ export function lerCaderno(pasta) {
 export const gravarCaderno = (pasta, linhas) => gravarAtomico(arquivos(pasta).caderno, montarCsv(COLUNAS, linhas))
 export const lerRegras = pasta => lerCsvExigindo(arquivos(pasta).regras, COLUNAS_REGRAS)
 export const gravarRegras = (pasta, regras) => gravarAtomico(arquivos(pasta).regras, montarCsv(COLUNAS_REGRAS, regras))
+
+// Mapa 'conta|id_origem' -> { nome, documento }. Projeto de antes da 5.114 nao tem o arquivo: mapa vazio.
+export function lerContrapartes(pasta) {
+  return new Map(lerCsvExigindo(arquivos(pasta).contrapartes, COLUNAS_CONTRAPARTES).map(l => [`${l.conta}|${l.id_origem}`, { nome: l.nome, documento: l.documento }]))
+}
+export function gravarContrapartes(pasta, mapa) {
+  const linhas = [...mapa].map(([k, v]) => ({ conta: k.slice(0, k.indexOf('|')), id_origem: k.slice(k.indexOf('|') + 1), ...v }))
+  gravarAtomico(arquivos(pasta).contrapartes, montarCsv(COLUNAS_CONTRAPARTES, linhas))
+}
 
 export function lerJson(caminho, padrao) {
   if (!existsSync(caminho)) return padrao

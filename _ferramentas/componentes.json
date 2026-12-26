@@ -56,7 +56,7 @@
     ] },
     "loja": { "depende": ["nucleo", "transcribe"], "caminhos": [".claude/skills/atendimento/", ".claude/skills/caixa/", ".claude/skills/cobrar/"] },
     "mei": { "depende": ["nucleo", "loja"], "caminhos": [".claude/skills/mei/"] },
-    "extrato": { "depende": ["nucleo", "loja"], "caminhos": [".claude/skills/extrato/"] },
+    "extrato": { "depende": ["nucleo", "loja"], "caminhos": [".claude/skills/extrato/", ".claude/skills/conciliar/"] },
     "criar-app": { "depende": ["nucleo"], "caminhos": [".claude/skills/app-estudar/",
       ".claude/skills/app-planejar/",
       ".claude/skills/app-visual/",

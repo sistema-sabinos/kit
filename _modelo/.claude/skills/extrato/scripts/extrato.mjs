@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// /extrato: conta do banco pelo Open Finance (Meu Pluggy, na conta do proprio aluno), so leitura.
+// /extrato: conta do banco pelo Open Finance (Pluggy Passport, na conta do proprio aluno), so leitura.
 // Rodada 5.100. Dois tipos de comando (D3): os que leem o .env e falam com o banco imprimem so a
 // palavra de resultado e gravam o detalhe em dados/extrato/; os que mostram numero leem so esses
 // arquivos e nunca abrem o .env. Nenhum valor, documento, nome de pessoa ou numero de conta sai da
@@ -10,6 +10,8 @@
 //   sincronizar   -> primeira-sincronizacao | sincronizado | divergente | backup-aberto | <erro>
 //  so arquivos de dados/extrato/, nunca o .env:
 //   ver-sonda | conferencia | contas | pendentes [AAAA-MM] | resumo AAAA-MM
+//   importar-ofx <arquivo> [--saldo 1234,56]   (o extrato baixado do banco, plano B do Pluggy Passport)
+//   mesma-conta <velha> <nova> | conta-diferente <nova>   (conta que trocou de fonte ou de identificador)
 //   conta <id> [--apelido "Nubank PJ"] [--dono empresa|pessoal]
 //   regra --texto "mercado pago" --categoria "repasse do marketplace"
 // Saida: 0 tudo certo; 1 resposta negativa, erro da conexao ou recusa do portao; 2 em erro de uso.
@@ -25,6 +27,7 @@ import { criarCliente, ErroPluggy } from './lib/pluggy.mjs'
 import {
   ErroCaderno, arquivos, lerCaderno, gravarCaderno, lerRegras, gravarRegras, lerJson, gravarJson, normalizarPluggy,
   importar, somaDaConta, conferir, centavosDoNumero, resumoDoMes, semRegra, normalizarTexto,
+  linhasValidas, contraparteDaPluggy, lerContrapartes, gravarContrapartes,
 } from './lib/caderno.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -88,7 +91,7 @@ export function carimbo(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
 }
 
-const FLAGS = ['--texto', '--categoria', '--apelido', '--dono']
+const FLAGS = ['--texto', '--categoria', '--apelido', '--dono', '--saldo']
 
 function lerArgs(argv) {
   const [comando, ...resto] = argv
@@ -214,7 +217,7 @@ export function verSonda(raiz) {
 // D10 (c): numa pasta com git, a pasta dados/extrato/ inteira tem de estar fora do backup. Arquivo
 // ja rastreado responde "nao ignorado" (sem --no-index), e isso tambem recusa. Sem git, nada sobe.
 // Git que responde com erro conta como aberto.
-export const ALVOS_BACKUP = ['dados/extrato/caderno.csv', 'dados/extrato/estado.json', 'dados/extrato/contas.json', 'dados/extrato/regras.csv', 'dados/extrato/bruto/x.json', 'dados/extrato/sonda-x.json']
+export const ALVOS_BACKUP = ['dados/extrato/caderno.csv', 'dados/extrato/estado.json', 'dados/extrato/contas.json', 'dados/extrato/regras.csv', 'dados/extrato/bruto/x.json', 'dados/extrato/sonda-x.json', 'dados/extrato/conciliacao/previstos.csv', 'dados/extrato/conciliacao/entrada/x.json']
 
 const gitDe = raiz => (args, input) => spawnSync('git', ['-C', raiz, ...args], {
   encoding: 'utf8', timeout: 30000, windowsHide: true, input, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' },
@@ -319,7 +322,7 @@ export function destravar(raiz, { agoraMs = Date.now(), vivo = processoVivo, ant
   return { linhas: ['trava abandonada tirada: pode rodar o comando de novo'], codigo: 0 }
 }
 
-function lerTudo(pasta) {
+export function lerTudo(pasta) {
   const a = arquivos(pasta)
   return { linhas: lerCaderno(pasta), contas: lerJson(a.contas, {}), estado: lerJson(a.estado, { contas: {} }), regras: lerRegras(pasta) }
 }
@@ -339,7 +342,8 @@ async function sincronizarSemTrava({ raiz, hoje, fetch, agora, depoisDoCaderno }
   const pasta = pastaExtrato(raiz)
   const a = arquivos(pasta)
   let dados
-  try { dados = lerTudo(pasta) } catch (e) {
+  let contrapartes
+  try { dados = lerTudo(pasta); contrapartes = lerContrapartes(pasta) } catch (e) {
     if (e instanceof ErroCaderno) return { palavra: e.palavra, codigo: 1 }
     throw e
   }
@@ -355,6 +359,8 @@ async function sincronizarSemTrava({ raiz, hoje, fetch, agora, depoisDoCaderno }
   const n = { primeira: 0, conferidas: 0, divergentes: 0 }
   // contas que passaram pelo portao nesta busca: a marca de queda so sai quando todas passaram
   const passaram = new Set()
+  const vieram = new Set()
+  const novas = []
   let erro = null
   const anotarErro = e => {
     if (!(e instanceof ErroPluggy) && !(e instanceof ErroCaderno)) throw e
@@ -374,7 +380,8 @@ async function sincronizarSemTrava({ raiz, hoje, fetch, agora, depoisDoCaderno }
       if (typeof conta.id !== 'string' || !UUID.test(conta.id)) { erro = erro || 'resposta-estranha'; continue }
       const titular = classificarTitular(conta.taxNumber)
       const antes = contas[conta.id] || {}
-      contas[conta.id] = { apelido: antes.apelido || '', dono: antes.dono || (titular === 'cnpj' ? 'empresa' : ''), titular, moeda: conta.currencyCode || 'desconhecida', subtipo: conta.subtype || '' }
+      vieram.add(conta.id)
+      contas[conta.id] = { ...antes, apelido: antes.apelido || '', dono: antes.dono || (titular === 'cnpj' ? 'empresa' : ''), titular, moeda: conta.currencyCode || 'desconhecida', subtipo: conta.subtype || '' }
       if (conta.currencyCode !== 'BRL') { contas[conta.id].fora = 'moeda diferente de real'; continue }
       const est = estado.contas[conta.id]
       const de = est ? menosDias(est.ultimaSincronizacao, DIAS_SOBREPOSICAO) : menosDias(ate, DIAS_PRIMEIRA)
@@ -388,11 +395,16 @@ async function sincronizarSemTrava({ raiz, hoje, fetch, agora, depoisDoCaderno }
         const saldoBanco = centavosDoNumero(conta.balance)
         const r = importar(linhas, brutas.map(t => normalizarPluggy(t, conta)), { conta: conta.id, de, ate: SEM_FIM, importadoEm: stamp })
         linhas = r.linhas
+        for (const t of brutas) {
+          const quem = contraparteDaPluggy(t)
+          if (quem) contrapartes.set(`${conta.id}|${t.id}`, quem)
+        }
         const soma = somaDaConta(linhas, conta.id)
         const importe = { novos: r.novos, correcoes: r.correcoes, sumidos: r.sumidos, repetidosNaFonte: r.repetidosNaFonte, outroStatus: r.outroStatus }
         if (!est) {
           estado.contas[conta.id] = { inicio: de, saldoInicial: saldoBanco - soma, pendentesNaPrimeira: r.pendentes, ultimaSincronizacao: ate, ultimaConferencia: { status: 'primeira', em: stamp, pendentes: r.pendentes }, ultimoImport: importe }
           n.primeira++
+          novas.push(conta.id)
           passaram.add(conta.id)
         } else {
           const c = conferir(est, soma, saldoBanco, r.pendentes)
@@ -409,32 +421,43 @@ async function sincronizarSemTrava({ raiz, hoje, fetch, agora, depoisDoCaderno }
       } catch (e) { anotarErro(e) }
     }
   }
+  // conta nova enquanto outra, ainda valendo, nao veio nesta busca (extrato em arquivo, ou banco
+  // autorizado de novo com outro identificador): pode ser a mesma, e so a pessoa sabe (5.114)
+  const orfa = Object.keys(estadoAntes.contas || {}).some(id => !vieram.has(id) && contas[id] && !contas[id].ate && !contas[id].fora)
+  if (orfa) for (const id of novas) contas[id].confirmar = true
   // caderno e estado sao dois arquivos: primeiro a marca no estado de antes, depois o caderno, e por
   // ultimo o estado novo, sem a marca. Se o processo cair no meio, a marca fica e o resumo e a
   // conferencia recusam ate a proxima sincronizacao (revisao final)
   gravarJson(a.estado, { ...estadoAntes, sincronizando: stamp })
   gravarCaderno(pasta, linhas)
   depoisDoCaderno()
+  if (contrapartes.size) gravarContrapartes(pasta, contrapartes)
   gravarJson(a.contas, contas)
   // depois de uma queda, a marca so sai quando toda conta do estado passou de novo pelo portao
   // (achado da comum: uma busca que falhou depois da queda apagava a marca e o caderno novo
   // aparecia conferido pelo estado velho)
-  if (estadoAntes.sincronizando && Object.keys(estadoAntes.contas || {}).some(id => !passaram.has(id))) estado.sincronizando = estadoAntes.sincronizando
+  // conta de arquivo (5.114) nunca passa por aqui, e a que foi trocada por outra nao volta mais: ela so segura a marca quando a queda foi na importacao dela
+  const faltaPassar = id => !passaram.has(id) && estadoAntes.contas[id].fonte !== 'ofx' && !(contas[id] && contas[id].ate)
+  if (estadoAntes.sincronizando && (estadoAntes.sincronizandoConta || Object.keys(estadoAntes.contas || {}).some(faltaPassar))) estado.sincronizando = estadoAntes.sincronizando
   gravarJson(a.estado, estado)
   if (n.divergentes) return { palavra: 'divergente', codigo: 1 }
   if (erro) return { palavra: erro, codigo: 1 }
+  if (Object.values(contas).some(c => c.confirmar)) return { palavra: 'confirmar-conta', codigo: 1 }
   if (!n.primeira && !n.conferidas) return { palavra: 'sem-conta-corrente', codigo: 1 }
   return n.conferidas ? { palavra: 'sincronizado', codigo: 0 } : { palavra: 'primeira-sincronizacao', codigo: 0 }
 }
 
-const nomeConta = (contas, id) => (contas[id] && contas[id].apelido) || `conta ${id.slice(0, 8)}`
+export const nomeConta = (contas, id) => (contas[id] && contas[id].apelido) || `conta ${id.slice(0, 8)}`
 
-const STATUS = {
+export const STATUS = {
   primeira: 'ainda nao conferido (a conferencia comeca na proxima sincronizacao)',
   conferido: 'saldo conferido com o banco',
   'conferido-com-pendentes': 'saldo conferido com o banco (o banco conta os pendentes no saldo)',
   divergente: 'SALDO NAO BATE com o banco',
+  'sem-saldo': 'saldo nao conferido (falta o saldo do ultimo dia do arquivo)',
 }
+
+export const CONFIRMAR = conta => `a ${conta} apareceu agora e pode ser uma que ja estava aqui. Veja no comando contas e responda com mesma-conta <velha> <nova> ou conta-diferente <nova>`
 
 // Comandos que so leem dados/extrato/: nunca abrem o .env.
 const PAROU_NO_MEIO = 'a ultima sincronizacao parou no meio da gravacao: rode o comando sincronizar de novo antes de olhar o saldo'
@@ -465,7 +488,7 @@ export function listarContas(raiz) {
   const ids = Object.keys(contas).sort()
   if (!ids.length) return { linhas: ['nenhuma conta ainda: rode o comando sincronizar'], codigo: 1 }
   return {
-    linhas: ids.map(id => { const c = contas[id]; return `${id}  ${c.apelido || '(sem apelido)'}, dono ${c.dono || 'nao marcado'}, titular ${c.titular}, ${c.subtipo || 'conta'}${c.fora ? `, fora: ${c.fora}` : ''}` }),
+    linhas: ids.map(id => { const c = contas[id]; return `${id}  ${c.apelido || '(sem apelido)'}, dono ${c.dono || 'nao marcado'}, titular ${c.titular}, ${c.subtipo || 'conta'}${c.desde ? `, vale desde ${c.desde}` : ''}${c.ate ? `, vale ate ${c.ate}` : ''}${c.fora ? `, fora: ${c.fora}` : ''}${c.confirmar ? ', A CONFIRMAR: e uma conta nova ou uma que ja estava aqui?' : ''}` }),
     codigo: 0,
   }
 }
@@ -482,6 +505,42 @@ export function marcarConta(raiz, id, { apelido, dono }) {
   return { linhas: [`conta ${contas[id].apelido || id} anotada: dono ${contas[id].dono || 'nao marcado'}`], codigo: 0 }
 }
 
+// A mesma conta em duas fontes. O ultimo dia da velha fica com a nova: o arquivo pode ter sido baixado
+// no meio dele, e a busca pelo Pluggy Passport traz o dia inteiro (achado da comum no plano).
+export function mesmaConta(raiz, velha, nova) {
+  const pasta = pastaExtrato(raiz)
+  const { contas, estado } = lerTudo(pasta)
+  const ev = estado.contas && estado.contas[velha]
+  const en = estado.contas && estado.contas[nova]
+  if (!ev || !en || !contas[velha] || !contas[nova] || velha === nova) return { linhas: ['uso: mesma-conta <id da velha> <id da nova>; os ids saem no comando contas'], codigo: 2 }
+  if (contas[velha].ate || contas[velha].fora) return { linhas: ['a conta velha ja foi trocada por outra: veja no comando contas'], codigo: 1 }
+  const apelido = contas[velha].apelido || contas[nova].apelido || ''
+  const dono = contas[velha].dono || contas[nova].dono || ''
+  if (en.fonte === 'ofx' && ev.fonte !== 'ofx') {
+    // ela ja entra pelo Pluggy Passport, que atualiza sozinho: o arquivo sobra
+    contas[nova].fora = 'e a mesma conta que ja entra pelo Pluggy Passport'
+    delete contas[nova].confirmar
+    gravarJson(arquivos(pasta).contas, contas)
+    return { linhas: [`certo: a ${nomeConta(contas, velha)} segue pelo Pluggy Passport, e o arquivo fica de fora pra nao contar duas vezes`], codigo: 0 }
+  }
+  const corte = ev.ultimaSincronizacao
+  if (en.inicio > corte) return { linhas: [`ficaria um buraco: a velha vai ate ${corte} e a nova comeca em ${en.inicio}`], codigo: 1 }
+  contas[velha].ate = menosDias(corte, 1)
+  Object.assign(contas[nova], { apelido, dono, desde: corte, continua: velha })
+  delete contas[nova].confirmar
+  gravarJson(arquivos(pasta).contas, contas)
+  return { linhas: [`certo: ${nomeConta(contas, nova)} e uma conta so; a fonte antiga vale ate ${contas[velha].ate} e a nova desde ${corte}`], codigo: 0 }
+}
+
+export function contaDiferente(raiz, id) {
+  const pasta = pastaExtrato(raiz)
+  const { contas } = lerTudo(pasta)
+  if (!contas[id]) return { linhas: ['conta desconhecida: veja o id no comando contas'], codigo: 1 }
+  delete contas[id].confirmar
+  gravarJson(arquivos(pasta).contas, contas)
+  return { linhas: [`certo: ${nomeConta(contas, id)} e outra conta`], codigo: 0 }
+}
+
 export function novaRegra(raiz, { texto, categoria }) {
   const pasta = pastaExtrato(raiz)
   const t = String(texto ?? '').trim()
@@ -494,8 +553,8 @@ export function novaRegra(raiz, { texto, categoria }) {
 }
 
 export function pendentes(raiz, mes) {
-  const { linhas, regras } = lerTudo(pastaExtrato(raiz))
-  const grupos = semRegra(linhas, regras, { mes })
+  const { linhas, contas, regras } = lerTudo(pastaExtrato(raiz))
+  const grupos = semRegra(linhasValidas(linhas, contas), regras, { mes })
   if (!grupos.length) return { linhas: [mes ? `nada sem categoria em ${mes}` : 'nada sem categoria'], codigo: 0 }
   const l = [`${grupos.length} descricao(oes) sem categoria${mes ? ` em ${mes}` : ''}, as de maior valor primeiro:`]
   for (const g of grupos.slice(0, 30)) l.push(`  ${g.vezes}x, total ${reais(g.centavos)}: ${g.descricao}`)
@@ -507,13 +566,15 @@ export function resumo(raiz, mes) {
   const { linhas, contas, estado, regras } = lerTudo(pastaExtrato(raiz))
   if (estado.sincronizando) return { linhas: [PAROU_NO_MEIO], codigo: 1 }
   const r = resumoDoMes(linhas, { contas, estado, regras, mes })
+  if (r.recusa === 'conta-a-confirmar') return { linhas: [`resumo recusado: ${CONFIRMAR(r.conta)}`], codigo: 1 }
   if (r.recusa === 'conta-aberta') return { linhas: [`resumo recusado: o saldo da ${r.conta} nao bate com o banco. Rode o comando conferencia pra ver a diferenca.`], codigo: 1 }
   if (r.recusa === 'antes-do-caderno') return { linhas: [`resumo recusado: o caderno da ${r.conta} comeca em ${r.inicio}; o primeiro mes inteiro e o seguinte.`], codigo: 1 }
   if (r.recusa === 'depois-da-sincronizacao') return { linhas: [`resumo recusado: a ${r.conta} foi sincronizada pela ultima vez em ${r.ate}; rode o comando sincronizar antes.`], codigo: 1 }
   const l = [`resumo de ${mes}`]
   for (const c of r.porConta) {
     const fimTexto = c.ate ? `estava com ${reais(c.saldoFinal)} na ultima busca, em ${c.ate} (mes em andamento)` : `terminou com ${reais(c.saldoFinal)}`
-    l.push(`${c.apelido} (${c.dono}): comecou com ${reais(c.saldoInicial)}, entrou ${reais(c.entradas)}, saiu ${reais(-c.saidas)}, ${fimTexto}; ${STATUS[c.conferencia] || c.conferencia}`)
+    if (c.saldoInicial === null) l.push(`${c.apelido} (${c.dono}): entrou ${reais(c.entradas)}, saiu ${reais(-c.saidas)}${c.ate ? ` ate ${c.ate} (mes em andamento)` : ''}; ${STATUS[c.conferencia] || c.conferencia}`)
+    else l.push(`${c.apelido} (${c.dono}): comecou com ${reais(c.saldoInicial)}, entrou ${reais(c.entradas)}, saiu ${reais(-c.saidas)}, ${fimTexto}; ${STATUS[c.conferencia] || c.conferencia}`)
     if (c.pendentesNoBanco) l.push(`  o banco mostrava ${reais(c.saldoFinal + c.pendentesNoBanco)}, porque ja conta ${reais(c.pendentesNoBanco)} de lancamento pendente; o caderno so conta quando o banco confirmar`)
   }
   if (!r.porConta.length) l.push('nenhuma conta com dono marcado e sincronizada')
@@ -550,9 +611,13 @@ export async function executar(argv, escrever = console.log, { fetch, agora } = 
     // a leitura tambem espera a vez: no meio de uma sincronizacao, caderno e estado nao andam juntos
     'ver-sonda': () => verSonda(a.raiz),
     destravar: () => destravar(a.raiz),
+    // carregado so aqui: o importar-ofx.mjs importa deste arquivo
+    'importar-ofx': async () => (a.pos[0] ? (await import('./importar-ofx.mjs')).importarOfx({ raiz: a.raiz, arquivo: a.pos[0], saldo: a.f.saldo, hoje: a.hoje, agora: agora || new Date() }) : { linhas: ['uso: importar-ofx <arquivo> [--saldo 1234,56]'], codigo: 2 }),
     conferencia: () => travado(() => conferencia(a.raiz)),
     contas: () => travado(() => listarContas(a.raiz)),
     conta: () => (a.pos[0] ? travado(() => marcarConta(a.raiz, a.pos[0], { apelido: a.f.apelido, dono: a.f.dono })) : { linhas: ['uso: conta <id> --apelido "nome" --dono empresa|pessoal'], codigo: 2 }),
+    'mesma-conta': () => travado(() => mesmaConta(a.raiz, a.pos[0], a.pos[1])),
+    'conta-diferente': () => (a.pos[0] ? travado(() => contaDiferente(a.raiz, a.pos[0])) : { linhas: ['uso: conta-diferente <id>'], codigo: 2 }),
     regra: () => travado(() => novaRegra(a.raiz, { texto: a.f.texto, categoria: a.f.categoria })),
     pendentes: () => (mes && !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? { linhas: ['uso: pendentes [AAAA-MM]'], codigo: 2 } : travado(() => pendentes(a.raiz, mes))),
     resumo: () => (mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? travado(() => resumo(a.raiz, mes)) : { linhas: ['uso: resumo AAAA-MM'], codigo: 2 }),
@@ -566,7 +631,7 @@ export async function executar(argv, escrever = console.log, { fetch, agora } = 
     for (const linha of r.linhas) escrever(linha)
     return r.codigo
   }
-  escrever('uso: node extrato.mjs sonda | sincronizar | ver-sonda | conferencia | contas | conta <id> | regra | pendentes [AAAA-MM] | resumo AAAA-MM | destravar [--raiz <pasta do projeto>]')
+  escrever('uso: node extrato.mjs sonda | sincronizar | importar-ofx <arquivo> | ver-sonda | conferencia | contas | conta <id> | mesma-conta <velha> <nova> | conta-diferente <nova> | regra | pendentes [AAAA-MM] | resumo AAAA-MM | destravar [--raiz <pasta do projeto>]')
   return 2
 }
 

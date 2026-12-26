@@ -192,10 +192,11 @@ Rodar a escada acima. Abrir `../_modelo/templates/ferramentas/catalogo.md`, seç
 
 Só aparece se o projeto tem `.claude/skills/extrato/`. Sem o pacote, pular.
 
-- **O que te deixa fazer:** o `/extrato` puxa as movimentações da conta do banco da empresa, só pra ler, confere o saldo com o banco e fecha o mês por categoria.
-- **Grátis ou pago:** grátis, pelo Meu Pluggy, no seu nome. O painel de desenvolvedor da Pluggy dá 15 dias de teste, mas o Meu Pluggy não vence com ele; o plano pago deles é pra empresa que vende Open Finance e não precisa. Se alguma tela pedir cartão, parar.
-- **Precisa de quê:** conta no Meu Pluggy com o banco conectado, uma aplicação de desenvolvimento no painel da Pluggy e três linhas no `.env` (`PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e `PLUGGY_ITENS`). O passo a passo, clique a clique, está na "Primeira vez" do `/extrato`.
-- **Hoje ou depois:** quando quiser. A autorização de cada banco vale 1 ano e se renova na Demo.
+- **O que te deixa fazer:** o `/extrato` puxa as movimentações da conta do banco da empresa, só pra ler, confere o saldo com o banco e fecha o mês por categoria. O `/conciliar`, que vem junto, bate cada entrada e saída com as contas a pagar e a receber: as anotadas aqui, as do `/caixa` e as do sistema ou planilha que você já usa.
+- **Grátis ou pago:** grátis pra ler os próprios dados, pelo Pluggy Passport (o antigo Meu Pluggy), no seu nome. O plano pago deles é pra quem vende Open Finance ou lê dado de outras pessoas. Se alguma tela pedir cartão, parar.
+- **Precisa de quê:** conta em https://passport.pluggy.ai com o banco conectado, o "Acesso via API" criado lá mesmo e três linhas no `.env` (`PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e `PLUGGY_ITENS`). O passo a passo, clique a clique, está na "Primeira vez" do `/extrato`. Sem o Pluggy Passport, serve o extrato em OFX que você baixa do banco.
+- **Ligar o sistema que você já usa (Bling, Omie, Conta Azul, Tiny, planilha):** só pra ler as contas, pelo caminho de `.claude/skills/conciliar/referencias/sistema.md`.
+- **Hoje ou depois:** quando quiser. A autorização do banco tem prazo: quando vencer, é só conectar de novo.
 - **Conferir que ligou:** `node .claude/skills/extrato/scripts/extrato.mjs sonda` responde `cnpj-ok`.
 
 ## Orçamento (no fim, não no começo)

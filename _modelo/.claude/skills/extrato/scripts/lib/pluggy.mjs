@@ -1,4 +1,4 @@
-// Cliente so de leitura da API da Pluggy (Open Finance pelo Meu Pluggy, na conta do proprio aluno).
+// Cliente so de leitura da API da Pluggy (Open Finance pelo Pluggy Passport, na conta do proprio aluno).
 // Rodada 5.100, D2 e D3: fala com o banco so pelo POST /auth e por GET numa lista fechada de caminhos.
 // Outro metodo, outro caminho ou parametro fora da lista para antes de qualquer rede: o kit nunca
 // move dinheiro nem muda nada na conta. Erro sai como uma palavra (ErroPluggy.palavra), nunca com

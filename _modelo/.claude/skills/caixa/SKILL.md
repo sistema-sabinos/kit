@@ -16,7 +16,7 @@ Excel:
 
 - `pedidos.csv`: cada pedido, com cliente, item, valor e dia da entrega
 - `pagamentos.csv`: cada dinheiro que entrou, ligado ao pedido. Sinal e restante são duas
-  linhas, então dá pra bater linha por linha com o extrato do banco
+  linhas, e o `/conciliar` (do pacote extrato) bate cada uma com o banco
 
 Quem grava é o script, nunca a mão: nome com vírgula ou aspas quebraria a planilha.
 Abriu e salvou no Excel? Tem que ser como "CSV UTF-8"; em outro formato o acento
@@ -31,6 +31,7 @@ Todos os comandos rodam da raiz do projeto, com
 | "anota o pedido da Marina, bolo 2 kg, 170, entrega sábado, pagou 85 de sinal (já caiu)" | `pedido --cliente "Marina" --item "bolo 2 kg" --valor 170 --entrega AAAA-MM-DD --sinal 85 --forma pix` |
 | "a Marina pagou o resto" | `aberto` pra achar o id, depois `pago <id> --valor 85 --forma pix` |
 | "cancela o pedido do Rui" | `cancelar <id>` |
+| "anotei errado, a Marina não pagou aqueles 85" | `anular <id> --valor 85 --data AAAA-MM-DD --forma pix`, que reabre o que falta |
 | "devolvi os 30 do sinal do Rui" | `devolvido <id> --valor 30` |
 | "quem está me devendo?", "quanto tenho pra receber" | `aberto` |
 | "fecha o mês" | `mes AAAA-MM` |
