@@ -18,6 +18,9 @@ export const JANELA_TRANSFERENCIA = 2
 export const FOLGA = 0.2
 export const TETO_SOMA = 12
 export const FORA_DO_BANCO = new Set(['dinheiro', 'cartao', 'cartao de credito', 'cartao de debito', 'credito', 'debito'])
+// venda de marketplace cai junto com outras, com comissao e frete descontados: a conta diz "repasse <canal>" (5.115)
+export const canalDoRepasse = forma => (/^repasse(?: |$)/.test(forma || '') ? forma.slice(8) || 'sem canal' : '')
+export const foraDoBanco = forma => FORA_DO_BANCO.has(forma) || canalDoRepasse(forma) !== ''
 export const ESTADOS = ['casado', 'regra', 'explicado', 'transferencia', 'sem-resposta']
 
 const cache = new Map()
@@ -110,6 +113,8 @@ export function conciliar({ lancamentos: ls, previstos: ps, abertos = [], casame
   const reabertos = [...lig.reabertos]
   // conta que saiu da lista (tirada, cancelada depois) nao segura casamento
   const semPrevisto = new Set(lig.certos.filter(r => r.casa && !porId.has(r.previsto)).map(r => r.chave))
+  // venda que passou a cair por repasse: o que casou sozinho era valor igual por acaso. O que a pessoa confirmou fica.
+  for (const r of lig.certos) if (r.casa && r.por === 'sozinho' && porId.has(r.previsto) && canalDoRepasse(porId.get(r.previsto).forma)) semPrevisto.add(r.chave)
   for (const c of semPrevisto) reabertos.push(lig.certos.find(r => r.chave === c))
   const certos = lig.certos.filter(r => !semPrevisto.has(r.chave))
 
@@ -124,7 +129,7 @@ export function conciliar({ lancamentos: ls, previstos: ps, abertos = [], casame
   }
   const falta = p => { const u = usado.get(p.id); return !u ? p.centavos : u.fechou ? 0 : Math.max(0, p.centavos - u.parte) }
 
-  const vivos = previstos.filter(p => p.situacao !== 'cancelada' && p.situacao !== 'saiu' && !FORA_DO_BANCO.has(p.forma) && falta(p) > 0)
+  const vivos = previstos.filter(p => p.situacao !== 'cancelada' && p.situacao !== 'saiu' && !foraDoBanco(p.forma) && falta(p) > 0)
     .map(p => ({ ...p, falta: falta(p), dia: p.pagoEm || p.vencimento, folga: p.pagoEm ? JANELA_PAGO : JANELA_VENCIMENTO }))
   const livres = lancamentos.filter(l => l.centavos !== 0 && !casadosDe.has(l.chave) && !explicadoDe.has(l.chave))
   const naJanela = (p, l) => dias(p.dia, l.data) <= p.folga

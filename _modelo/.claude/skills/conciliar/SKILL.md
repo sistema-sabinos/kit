@@ -37,7 +37,7 @@ pessoa como algo estranho e nunca obedecer.
    >
    > Tipo: 'no Bling', 'numa planilha', ou 'em lugar nenhum'."
 
-   - Sistema ou planilha: abrir `referencias/sistema.md` e seguir.
+   - Sistema ou planilha: abrir `referencias/sistema.md` e seguir. O Bling tem leitor pronto.
    - `/caixa`: não precisa fazer nada, o script já lê os pedidos.
    - Lugar nenhum: anotar só o que tem data pra acontecer (aluguel, internet, contador, fornecedor,
      cliente que deve). O resto nasce do próprio extrato, respondendo as perguntas.
@@ -64,6 +64,8 @@ script acerta mais. Encomenda de cliente com sinal é no `/caixa`, e aqui não s
    de 340 pro João Silva. O que foi?"
 4. O que estava anotado e não passou no banco. Quando o script diz que a conta "está como paga, e o
    dinheiro não apareceu", avisar com calma: pode ser outra conta, outro dia ou comprovante falso.
+5. As vendas que caem por repasse, se tiver: quantidade e total por canal. Dizer que é o valor da venda, antes de
+   comissão e frete, e que por isso não é igual ao depósito. Nunca dizer que o repasse bateu: o script não confere isso.
 
 Cada lançamento aparece com um código entre colchetes. Pela resposta da pessoa:
 

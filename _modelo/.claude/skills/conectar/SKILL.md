@@ -146,7 +146,7 @@ Só aparece se o projeto tem `.claude/skills/mercado-livre/`. Sem o pacote, pula
 
 **Bling, passo a passo:**
 
-1. No Bling, criar o aplicativo (em 2026-09-24: Configurações, Central de extensões, Área do integrador, Criar aplicativo, tipo API, uso Privado). Link de redirecionamento: `http://127.0.0.1:8765/callback`.
+1. No Bling, criar o aplicativo (em 2026-09-24: Configurações, Central de extensões, Área do integrador, Criar aplicativo, tipo API, uso Privado). Link de redirecionamento: `http://127.0.0.1:8765/callback`. Quem vai usar o `/conciliar` com o Bling: conferir na tela, com a pessoa, que o aplicativo tem permissão de ler contas a pagar, contas a receber, borderôs, contatos, pedidos de venda e canais de venda (o nome na tela pode mudar).
 2. Colar no `.env`: `BLING_CLIENT_ID` e `BLING_CLIENT_SECRET`.
 3. Primeiro eu ligo o receptor em segundo plano: `node .claude/skills/mercado-livre/scripts/autorizar.mjs --bling --ouvir`. Ele fica esperando.
 4. Depois eu rodo `node .claude/skills/mercado-livre/scripts/autorizar.mjs --bling --url` e mando o link no chat. A pessoa abre e clica em Autorizar. O código do Bling vale 1 minuto, e o receptor troca na hora. Se o receptor não pegar (porta ocupada, antivírus), a pessoa copia o endereço inteiro da barra do navegador e cola no chat, e eu rodo `--bling "<url colada>"` em menos de 1 minuto.

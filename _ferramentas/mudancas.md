@@ -1751,3 +1751,13 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem `.claude/skills/extrato/`.
 **Como aplicar:** nada à mão: a pasta `conciliar` chega pelo motor do `/atualizar-sabinos`. Depois, oferecer a "Primeira vez" do `/conciliar`. Quem não tem o pacote recebe tudo junto pela entrada `pacote-extrato`.
 **Como testar:** `node .claude/skills/conciliar/scripts/conciliar.mjs previstos` responde "nenhuma conta anotada", ou a lista delas, sem erro.
+
+## conciliar-bling
+
+**Desde:** 5.88
+**Pra você:** Quem usa o Bling pode conciliar sem digitar nada: o sistema lê as contas a pagar e a receber de lá, e a venda de marketplace, que cai junta no repasse, não aparece mais como dinheiro que faltou.
+**O que é:** o `/conciliar` ganhou um leitor do Bling pronto, que só lê. A venda que veio de uma loja ligada ao Bling sai da conferência uma por uma e vira um total por canal no resumo do mês.
+**Por quê:** o marketplace deposita várias vendas de uma vez, com desconto. Uma por uma, todas pareciam não ter chegado.
+**Te afeta se:** o projeto tem `.claude/skills/conciliar/` e o `.env` tem a linha `BLING_CLIENT_ID` (conferir só se a linha existe, sem mostrar o valor).
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Quem já importou contas do Bling roda o leitor e o `importar` uma vez, e as vendas se ajustam sozinhas. Se ele responder `sem-permissao`, o caminho está no item 8 do `/conectar`.
+**Como testar:** `node .claude/skills/conciliar/scripts/sistema-bling.mjs` sem o mês responde a linha de uso, sem falar com o Bling.

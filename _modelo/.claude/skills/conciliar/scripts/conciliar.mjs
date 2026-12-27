@@ -23,7 +23,7 @@ import { hojeLocal, dataValida } from '../../caixa/scripts/lib/fatos.mjs'
 import { registrarPagamento, anularPagamento } from '../../caixa/scripts/caixa.mjs'
 import { ErroCaderno, aplicarRegras, gravarAtomico, lerContrapartes, linhasValidas, normalizarTexto, protegerCelula, resumoDoMes, valoresPorLancamento } from '../../extrato/scripts/lib/caderno.mjs'
 import { RAIZ_PADRAO, CONFIRMAR, STATUS, backupFechado, carimbo, comTrava, lerTudo, nomeConta, pastaExtrato } from '../../extrato/scripts/extrato.mjs'
-import { conciliar, totaisDoMes, palavras, FORA_DO_BANCO } from './lib/motor.mjs'
+import { conciliar, totaisDoMes, palavras, canalDoRepasse, foraDoBanco } from './lib/motor.mjs'
 import { ErroPrevisto, anotar, importarSistema, lerPlanilha, lerPrevistos, limpar, pastaConciliacao, previstosDoCaixa, tirar } from './lib/previstos.mjs'
 import { abrirRegistro } from './lib/registro.mjs'
 
@@ -194,20 +194,29 @@ function mostrarMes(raiz, mes, em) {
   const ateOnde = d.daEmpresa.filter(id => !d.contas[id].ate).map(id => d.estado.contas[id].ultimaSincronizacao).sort()[0]
   const dia = p => p.pagoEm || p.vencimento
   const previstosDoMes = d.previstos.filter(p => dia(p).startsWith(mes) && p.situacao !== 'cancelada').sort((a, b) => (dia(a) + a.id < dia(b) + b.id ? -1 : 1))
-  const abertas = previstosDoMes.filter(p => p.situacao !== 'saiu' && !FORA_DO_BANCO.has(p.forma) && d.faltando.get(p.id) > 0)
+  const abertas = previstosDoMes.filter(p => p.situacao !== 'saiu' && !foraDoBanco(p.forma) && d.faltando.get(p.id) > 0)
   const naoPassou = abertas.filter(p => dia(p) <= ateOnde)
   const futuras = abertas.length - naoPassou.length
   if (naoPassou.length) l.push('', 'anotado e nao passou no banco:')
   for (const p of naoPassou) l.push(`  [${p.id}] pra ${p.sentido}: ${contaFalada(p, d.faltando.get(p.id))}${p.situacao === 'paga' ? ' (esta como pago, e o dinheiro nao apareceu)' : ''}`)
+  const porCanal = new Map()
+  for (const p of previstosDoMes) {
+    const canal = canalDoRepasse(p.forma)
+    if (!canal || p.situacao === 'saiu') continue
+    const c = porCanal.get(canal) || { quantas: 0, centavos: 0 }
+    porCanal.set(canal, { quantas: c.quantas + 1, centavos: c.centavos + p.centavos })
+  }
+  if (porCanal.size) l.push('', 'vendas que caem por repasse (valor da venda, antes de comissao e frete: nao bate com o deposito, e aqui nao se confere uma por uma):')
+  for (const [canal, c] of [...porCanal].sort((a, b) => b[1].centavos - a[1].centavos || (a[0] < b[0] ? -1 : 1))) l.push(`  ${canal}: ${c.quantas} venda(s), ${reais(c.centavos)}`)
   const outras = []
   if (futuras) outras.push(`${futuras} conta(s) vencem depois da ultima busca (${br(ateOnde)}): ainda nao da pra saber`)
   const saiu = previstosDoMes.filter(p => p.situacao === 'saiu').length
   if (saiu) outras.push(`${saiu} conta(s) sairam do sistema de onde vieram: ficaram de fora`)
   const mortas = new Set(doMes.filter(i => i.estado === 'casado').flatMap(i => i.casamentos.map(c => d.porId.get(c.previsto))).filter(p => p.situacao === 'cancelada' || p.situacao === 'saiu'))
   if (mortas.size) outras.push(`${mortas.size} conta(s) cancelada(s) ou que sairam do sistema, e o dinheiro passou no banco: ${[...mortas].map(p => p.descricao || p.id).join(', ')}`)
-  const semBanco = previstosDoMes.filter(p => FORA_DO_BANCO.has(p.forma) && p.situacao !== 'saiu')
+  const semBanco = previstosDoMes.filter(p => foraDoBanco(p.forma) && !canalDoRepasse(p.forma) && p.situacao !== 'saiu')
   if (semBanco.length) outras.push(`${semBanco.length} em dinheiro ou cartao, total ${reais(semBanco.reduce((s, p) => s + p.centavos, 0))}: nao se confere aqui, porque dinheiro nao passa no banco e cartao cai junto e com desconto`)
-  if (d.reabertos.length) outras.push(`o banco mudou ${d.reabertos.length} lancamento(s) que ja estavam resolvidos: eles voltaram pra lista`)
+  if (d.reabertos.length) outras.push(`o banco ou o sistema mudou ${d.reabertos.length} lancamento(s) que ja estavam resolvidos: eles voltaram pra lista`)
   if (d.somasDemais) outras.push(`${d.somasDemais} caso(s) com opcao demais pra procurar soma: se um pagamento juntou varias contas, diga quais`)
   for (const id of Object.keys(d.contas)) if (d.contas[id].dono !== 'empresa' && !d.contas[id].fora) outras.push(`a ${nomeConta(d.contas, id)} ficou de fora (${d.contas[id].dono === 'pessoal' ? 'e pessoal' : 'falta dizer de quem e'})`)
   if (outras.length) l.push('', ...outras.map(x => `aviso: ${x}`))

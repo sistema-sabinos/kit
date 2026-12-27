@@ -216,7 +216,7 @@ test('desfazer um de dois pagamentos iguais do mesmo pedido nao solta o outro', 
   assert.deepEqual(t.pagos(), [5000])
   const r = (await t.c(['mes', '2026-12'])).texto
   assert.match(r, /bateu com o que estava anotado: 1/)
-  assert.doesNotMatch(r, /o banco mudou/)
+  assert.doesNotMatch(r, /ja estavam resolvidos/)
   // o que sobrou segue sabendo que veio do pedido: desfazer tambem anula o pagamento dele
   await t.c(['desfazer', t.cod('Pix', 1)])
   assert.deepEqual(t.pagos(), [])
@@ -250,6 +250,36 @@ test('pagamento anotado que nao caiu no banco aparece como suspeito', () => comP
   await t.banco([['20261208', '1.00', 'x']])
   registrarPagamento(t.raiz, pedido(t.raiz, 'Rui', '80'), { valor: '80', data: '2026-12-09', forma: 'pix' })
   assert.match((await t.c(['mes', '2026-12'])).texto, /pra receber: bolo, Rui, R\$ 80,00, pago em 09\/12\/2026 \(esta como pago, e o dinheiro nao apareceu\)/)
+}))
+
+test('venda que cai por repasse nao entra em nao passou nem casa sozinha: vira uma linha por canal', () => comProjeto(async t => {
+  await t.banco([['20261205', '100.00', 'Pix recebido'], ['20261220', '231.00', 'Repasse MERCADO PAGO']])
+  const contas = [['Mercado Livre', 100], ['Mercado Livre', 150], ['Shopee', 30]].map(([canal, valor], i) => ({ id: i + 1, sentido: 'receber', descricao: 'venda ' + i, vencimento: '2026-12-05', valor, situacao: 'aberta', forma: 'repasse ' + canal }))
+  contas.push({ id: 9, sentido: 'receber', descricao: 'venda direta', vencimento: '2026-12-06', valor: 77, situacao: 'aberta', forma: '' })
+  contas.push({ id: 10, sentido: 'receber', descricao: 'venda desfeita', vencimento: '2026-12-06', valor: 500, situacao: 'cancelada', forma: 'repasse Shopee' })
+  await t.c(['importar', t.entrada('b.json', { sistema: 'bling', de: '2026-12-01', ate: '2026-12-31', contas })])
+  const r = (await t.c(['mes', '2026-12'])).texto
+  assert.match(r, /bateu com o que estava anotado: 0/)
+  assert.match(r, /vendas que caem por repasse[^]*mercado livre: 2 venda.s., R. 250,00[^]*shopee: 1 venda.s., R. 30,00/)
+  const passou = r.slice(r.indexOf('anotado e nao passou no banco:')).split(String.fromCharCode(10) + String.fromCharCode(10))[0]
+  assert.ok(passou.includes('venda direta') && !/venda [0-9]/.test(passou), passou)
+  assert.ok(!r.includes('em dinheiro ou cartao'))
+  assert.deepEqual(t.planilha('2026-12').filter(l => l.situacao === 'anotado e nao passou no banco').map(l => l.descricao), ['venda direta'])
+}))
+
+test('venda que ja tinha casado sozinha se solta quando vira repasse; a que a pessoa confirmou fica', () => comProjeto(async t => {
+  await t.banco([['20261205', '100.00', 'Pix recebido A'], ['20261210', '80.00', 'Pix recebido B']])
+  const importa = forma => t.c(['importar', t.entrada('b.json', { sistema: 'bling', de: '2026-12-01', ate: '2026-12-31', contas: [{ id: 1, sentido: 'receber', descricao: 'venda 1', vencimento: '2026-12-05', valor: 100, situacao: 'aberta', forma }, { id: 2, sentido: 'receber', descricao: 'venda 2', vencimento: '2026-12-10', valor: 90, situacao: 'aberta', forma }] })])
+  await importa('')
+  const dois = lerPrevistos(pastaExtrato(t.raiz)).find(p => p.descricao === 'venda 2').id
+  assert.equal((await t.c(['casar', t.cod('recebido B'), dois, '--fechou'])).codigo, 0)
+  assert.match((await t.c(['mes', '2026-12'])).texto, /bateu com o que estava anotado: 2/, 'canario: as duas estavam casadas')
+  await importa('repasse Shopee')
+  const r = (await t.c(['mes', '2026-12'])).texto
+  assert.match(r, /bateu com o que estava anotado: 1/)
+  assert.match(r, /recebido A[^]*o que foi/)
+  assert.match(r, /1 lancamento.s. que ja estavam resolvidos/)
+  assert.ok(!(await t.c(['mes', '2026-12'])).texto.includes('ja estavam resolvidos'), 'avisa uma vez so')
 }))
 
 test('conta que vence depois da ultima busca nao entra em nao passou', () => comProjeto(async t => {
