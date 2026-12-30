@@ -1781,3 +1781,13 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem o `.claude/hooks/auto-sync.mjs`.
 **Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Se o próximo backup segurar um arquivo, passar a senha pro `.env`, deixar no código só o nome dela e pedir pra pessoa gerar outra no painel do serviço.
 **Como testar:** o `.claude/hooks/auto-sync.mjs` do projeto tem `sb_secret_`.
+
+## pix-maiusculo-no-backup
+
+**Desde:** 5.90
+**Pra você:** O backup volta a guardar o arquivo que tem um código Pix copia e cola escrito em maiúscula. Na versão 5.89 ele confundia esse código com uma senha e deixava o arquivo só no seu computador.
+**O que é:** a checagem de chave do backup e da `/faxina` reconhece o código Pix, e a imagem embutida no texto, com letra maiúscula ou minúscula. Senha escrita do lado deles continua sendo segurada.
+**Por quê:** o código Pix é feito pra ser público, e pro Banco Central `BR.GOV.BCB.PIX` e `br.gov.bcb.pix` são a mesma coisa (Manual de Padrões para Iniciação do Pix 2.11.0, nota 10).
+**Te afeta se:** o projeto tem o `.claude/hooks/auto-sync.mjs`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. O arquivo que tinha ficado de fora sobe sozinho no próximo backup, e o recado dele some.
+**Como testar:** o `.claude/hooks/auto-sync.mjs` do projeto tem `Iniciacao do Pix`.

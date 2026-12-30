@@ -48,7 +48,8 @@ const [MINUSCULA, INICIAL, MAIUSCULA] = [p => p, p => p[0].toUpperCase() + p.sli
 const INTEIRA = `(?<![\\p{L}\\d])(?:${MINUSCULA}|${INICIAL}|${MAIUSCULA})(?![\\p{L}\\d_])`
 const PEDACO = `(?:(?<!\\p{Ll})(?:${MINUSCULA})(?!\\p{Ll})|(?:${INICIAL})(?!\\p{Ll})|(?<!\\p{Lu})(?:${MAIUSCULA})(?!\\p{Lu}))\\w*["']?\\s*[:=(]`
 // so o que faz parte do Pix ou da imagem passa: a chave na mesma linha conta (o codigo minificado tem tudo numa linha so)
-const doPixOuDaImagem = (v, linha) => { const antes = linha.slice(0, linha.indexOf(v)), i = antes.lastIndexOf(';base64,'); return (i >= 0 && !/["'`\s]/.test(antes.slice(i))) || /br\.gov\.bcb[^"'`:=]{0,200}$/.test(antes) }
+// 5.117: em minuscula antes de comparar, porque pro Banco Central BR.GOV.BCB.PIX vale igual (Manual de Padroes para Iniciacao do Pix 2.11.0, nota 10)
+const doPixOuDaImagem = (v, linha) => { const antes = linha.slice(0, linha.indexOf(v)).toLowerCase(), i = antes.lastIndexOf(';base64,'); return (i >= 0 && !/["'`\s]/.test(antes.slice(i))) || /br\.gov\.bcb[^"'`:=]{0,200}$/.test(antes) }
 // feitas pra ficar no codigo do site
 const PUBLICA = v => /^(?:pk_(?:live|test)|sb_publishable)_/.test(v) || dentroDoJwt(v).includes('"role":"anon"')
 export const CHAVES = [

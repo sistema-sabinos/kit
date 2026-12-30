@@ -441,6 +441,21 @@ test('5.116: exemplo de documentacao, banco local, variavel e chave publica pass
   ]) assert.equal(caraDeChave(linha), null, `falso positivo: ${linha.slice(0, 60)}`)
 })
 
+// A excecao do Pix e da imagem perdeu a maiuscula na reescrita da 5.116, e a pagina com o Pix da loja ficava fora do backup
+test('5.117: codigo Pix e imagem embutida em maiuscula passam limpos', () => {
+  const longa = 'aB3dE5fG7h'.repeat(7)
+  const pix = '00020126580014BR.GOV.BCB.PIX0136a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d5204000053039865802BR5913DOCE DA ANA6009SAO PAULO62070503***6304ABCD'
+  for (const linha of [
+    'chave pix: ' + pix,
+    '{"chavePix":"' + pix + '"}',
+    'key: data:image/png;BASE64,iVBORw0KGgo/' + longa + '+' + longa,
+  ]) {
+    assert.equal(caraDeChave(linha), null, `falso positivo: ${linha.slice(0, 60)}`)
+    // canario: sem o nome do Pix e da imagem a mesma linha casa, entao quem a deixou passar foi a excecao
+    assert.equal(caraDeChave(linha.replace('GOV', 'XXX').replace('BASE64', 'BASE32')), 'token ou chave colada', `canario: ${linha.slice(0, 60)}`)
+  }
+})
+
 // Conselho, 2026-12-30: a chave publica antes da secreta, ou o banco local antes do de verdade, escondia a segunda
 test('5.116: a chave que nao e a primeira da linha tambem conta', () => {
   const real = 'postgres' + 'ql://postgres.abcdef:' + 'S3nh4Forte9' + '@aws-0-sa-east-1.pooler.supabase.com:6543/postgres'
