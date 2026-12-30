@@ -5,6 +5,8 @@ Data: {{AAAA-MM-DD}}  Versão do código (commit, o ponto salvo no backup): {{c�
 Valores de custo e regra pelo id de `.claude/skills/app-planejar/referencias/fatos.md`, com a data
 em que foram conferidos.
 
+Vistoria do código pelo `/conselho` (opcional): {{feita em AAAA-MM-DD, n consertados, n abertos e n a conferir / oferecida, e o aluno preferiu seguir sem / projeto sem o `/conselho`}}
+
 ## Checagem que barra (tudo tem que passar)
 
 - [ ] testes automáticos verdes: {{n passaram / n}}

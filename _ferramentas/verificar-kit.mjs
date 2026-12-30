@@ -392,6 +392,11 @@ const OBRIGATORIOS = [
   // 5.68: o /conselho, o papel que ele despacha (so leitura, Gate 2) e a copia da pasta-mae
   '_modelo/.claude/skills/conselho/SKILL.md', '_modelo/.claude/agents/conselho-conselheiro.md',
   '_modelo/.claude/skills/conselho/scripts/copia.mjs', '_modelo/.claude/skills/conselho/scripts/indice.mjs',
+  // 5.116: o Conferente e a vistoria, com a folha de cada um nos dois gemeos
+  '_modelo/.claude/skills/conselho/scripts/claude-trancado.mjs', '_modelo/.claude/skills/conselho/scripts/conferente.mjs',
+  '_modelo/.claude/skills/conselho/scripts/vistoria.mjs',
+  '_modelo/.claude/skills/conselho/referencias/conferente.md', '_modelo/.claude/skills/conselho/referencias/vistoria.md',
+  '.claude/skills/conselho/referencias/conferente.md', '.claude/skills/conselho/referencias/vistoria.md',
   '_modelo/.claude/skills/conselho/referencias/fluxo.md',
   '_modelo/.claude/skills/conselho/referencias/ferramentas-dados.md',
   '_modelo/.claude/skills/conselho/referencias/dono-tempo.md',

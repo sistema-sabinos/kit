@@ -11,6 +11,6 @@ Passos
 
 Devia acontecer: {{o que devia acontecer}}
 Aconteceu: {{o que aconteceu}}
-Prova: {{app/defeitos/DEF-001.png, texto do erro no console, nome do teste que reprovou}}
+Prova: {{app/defeitos/DEF-001.png, texto do erro no console, nome do teste que reprovou, ou "achado na vistoria" com o arquivo e a linha}}
 Causa provável: {{opcional}}
 Situação: {{aberto | consertado em AAAA-MM-DD no commit abc1234 | fica assim: motivo}}

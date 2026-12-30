@@ -77,9 +77,17 @@ Gate é o ponto em que a skill para e pede autorização. Todo passo marcado
 
 ### 1. Checagem que barra
 
-Copiar o `checagem.md` pra `app/publicacao.md` e rodar cada item, colando o
-resultado lá. Os comandos do app rodam de dentro de `app/codigo/`, com o
-servidor local ligado como na `/app-testar`:
+Copiar o `checagem.md` pra `app/publicacao.md`. Antes de rodar os itens, se o projeto tem o `/conselho`,
+oferecer a **vistoria do código**: ela lê o código pronto procurando o que vaza, quebra ou cobra errado,
+confere cada achado grave e conserta. Vale mais em app que cobra ou guarda dado de cliente. O `/conselho`
+diz quanto gasta e só começa com o sim. É escolha do aluno: com o não, anotar na linha dela e seguir.
+Defeito de gravidade 1 ou 2 que ela deixar aberto barra como qualquer outro. Se o projeto tem o pacote
+`conselho` e existe `_memoria/conselho/<nome>-vistoria/plano.json`, a vistoria começou e precisa estar
+fechada: rodar `node .claude/skills/conselho/scripts/vistoria.mjs fechar --reuniao <nome>` e só seguir com
+ele saindo com código 0. O que ele listar como "a conferir" não barra, mas o aluno ouve antes do "pode ir".
+
+Depois, rodar cada item, colando o resultado lá. Os comandos do app rodam de dentro de `app/codigo/`,
+com o servidor local ligado como na `/app-testar`:
 
 ```bash
 npx playwright test     # testes automáticos da /app-testar: todos verdes

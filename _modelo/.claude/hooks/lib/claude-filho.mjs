@@ -1,4 +1,5 @@
-// Chamar o Claude Code filho (claude -p) sem shell: lib unica da IA do robo (agendar) e do fiscal da trava.
+// Chamar o Claude Code filho (claude -p) sem shell: lib unica da IA do robo (agendar), do fiscal da trava e, desde a 5.116,
+// das duas leituras do /conselho que saem da conversa (Conferente e vistoria).
 // 5.76 (bloco B, 2026-11-25, decisao 1): saiu do agendar/scripts/lib/ia.mjs, que passa a importar daqui; a trava
 // nunca importa de pasta de skill. Nada daqui imprime valor de variavel.
 import { spawn } from 'node:child_process'
@@ -70,7 +71,8 @@ export function acharClaude({ env = process.env, plataforma = process.platform, 
 
 // Roda o filho sem shell, com prazo: no prazo, mata e rejeita. A frase diz o prazo da chamada
 // inteira (prazoDitoMs), nao o pedaco que sobrou pra este filho; quem diz de quem e o prazo.
-export function rodarFilho({ executar = spawn, comando, args, env, cwd, entrada = '', prazoMs, prazoDitoMs = prazoMs, quem }) {
+// 5.116: o vigiar recebe cada pedaco da saida e, se devolver um erro, o filho para ali (a cota que virou uso extra pago)
+export function rodarFilho({ executar = spawn, comando, args, env, cwd, entrada = '', prazoMs, prazoDitoMs = prazoMs, quem, vigiar }) {
   return new Promise((ok, falha) => {
     let filho
     try {
@@ -79,15 +81,20 @@ export function rodarFilho({ executar = spawn, comando, args, env, cwd, entrada 
     let saida = ''
     let erro = ''
     let acabou = false
-    const relogio = setTimeout(() => {
+    const parar = (motivo) => {
       if (acabou) return
       acabou = true
+      clearTimeout(relogio)
       // revisao interna: no Windows o kill nao leva o neto, que segurava os canais abertos; fecha os dois aqui
       try { filho.kill() } catch {}
       try { filho.stdout?.destroy(); filho.stderr?.destroy() } catch {}
-      falha(erroDePrazo(prazoDitoMs, filho.pid, quem))
-    }, prazoMs)
-    filho.stdout?.on('data', (d) => { saida += d })
+      falha(motivo)
+    }
+    const relogio = setTimeout(() => parar(erroDePrazo(prazoDitoMs, filho.pid, quem)), prazoMs)
+    // 5.116 (Conselho): sem isto a letra acentuada partida entre dois pedacos da saida virava lixo
+    filho.stdout?.setEncoding?.('utf8')
+    filho.stderr?.setEncoding?.('utf8')
+    filho.stdout?.on('data', (d) => { saida += d; const motivo = vigiar?.(d); if (motivo) parar(motivo) })
     filho.stderr?.on('data', (d) => { erro += d })
     filho.on('error', (e) => { if (acabou) return; acabou = true; clearTimeout(relogio); falha(e) })
     filho.on('close', (status) => { if (acabou) return; acabou = true; clearTimeout(relogio); ok({ status, saida, erro, pid: filho.pid }) })
@@ -101,4 +108,26 @@ export function rodarFilho({ executar = spawn, comando, args, env, cwd, entrada 
 // manual e trava (licao de 2026-11-14).
 export function pastaNeutra() {
   try { return realpathSync.native(tmpdir()) } catch { return tmpdir() }
+}
+
+export const PRAZO_DO_LOGIN_MS = 5_000
+export const LOGINS_DA_ASSINATURA = ['claude.ai', 'oauth_token']
+// Conta Console ou apiKeyHelper cobraria API por fora do plano. Antes de chamar, `claude auth status` (com o mesmo ambiente) tem
+// que sair 0 com login da assinatura e provedor firstParty. Medido: uns 0,45 s. Morava no fiscal da trava (5.76) e veio pra ca na 5.116
+export async function naAssinatura({ claude, env, cwd, executar, prazoMs = PRAZO_DO_LOGIN_MS }) {
+  try {
+    const r = await rodarFilho({ executar, comando: claude.comando, args: [...claude.antes, 'auth', 'status', '--json'], env, cwd, prazoMs, quem: 'o login do Claude Code' })
+    const j = JSON.parse(r.saida)
+    return r.status === 0 && LOGINS_DA_ASSINATURA.includes(j?.authMethod) && j?.apiProvider === 'firstParty'
+  } catch { return false }
+}
+
+// O motivo de o filho nao ter respondido, pelo texto do erro
+export function classeDoErro(texto) {
+  const t = String(texto || '').toLowerCase()
+  if (/unknown option|unknown argument|json-schema/.test(t)) return 'versao'
+  if (/rate.?limit|usage limit|limit reached|quota|out of (extra )?usage|hit your (?:[a-z0-9'-]+ ){0,3}limit|too many requests/.test(t)) return 'cota'
+  if (/not logged|log ?in|login|unauthori[sz]ed|\b401\b|credential|invalid api key|authentication/.test(t)) return 'login'
+  if (/enotfound|econnreset|econnrefused|etimedout|network|fetch failed|getaddrinfo|socket hang up|offline/.test(t)) return 'rede'
+  return 'resposta'
 }

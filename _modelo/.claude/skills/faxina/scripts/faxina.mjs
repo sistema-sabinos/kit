@@ -12,8 +12,8 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 // A lista de cara de chave mora no hook do backup. Projeto sem o hook (auto-sync recusado
 // numa versao antiga do setup) cai na lista minima abaixo, em vez de a faxina nao rodar.
 let CHAVES = [
-  ['chave de API', /\bsk-[A-Za-z0-9_-]{20,}/],
-  ['token do GitHub', /\b(?:ghp|gho|ghs)_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/],
+  ['chave de API', /\bsk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{20,}/],
+  ['token do GitHub', /\bgh[pousr]_[A-Za-z0-9_]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/],
   ['chave da AWS', /\bAKIA[0-9A-Z]{16}\b/],
   ['chave privada', new RegExp('-----BEGIN [A-Z ]*PRIVATE ' + 'KEY-----')],
 ]
@@ -166,12 +166,13 @@ export function aplicarArquivo(raiz, hoje, renomear = renameSync) {
 const PULAR_PASTAS = new Set(['.git', 'node_modules', '.venv', '__pycache__', '.agents', 'chrome-perfil', 'chrome-leitura', 'sessao', 'navegador-saida', 'dados/privado'])
 // cara de chave: a mesma lista do backup automatico (hook auto-sync), mais as duas
 // formas largas abaixo, que so a faxina usa porque ela so relata e nunca segura arquivo
+// o g faz a varredura olhar toda ocorrencia da linha: exemplo ou chave publica antes da secreta escondia a secreta (5.116)
 const PADROES = [
   ...CHAVES,
   // valor de chave parece chave: 16+ caracteres sem ponto (ponto e acesso a campo no codigo), com letra e digito
   ['token ou chave escrita', /\b[a-z0-9_]*(?:key|token|secret)\s*[:=]\s*['"]?([A-Za-z0-9_\-/+=]{16,})/i, v => /\d/.test(v) && /[a-z]/i.test(v)],
   ['senha escrita', /\b(?:password|senha|passwd)\s*[:=]\s*['"]?([^\s'"`,;()[\]{}.]{6,})/i, v => !/^(env|process|args|config|opcoes)$/i.test(v)],
-]
+].map(([tipo, re, parece]) => [tipo, new RegExp(re.source, re.flags + 'g'), parece])
 const PLACEHOLDER = /xxx|aqui|exemplo|example|placeholder|sua.?chave|seu.?token|sua.?senha/i
 
 export function cpfValido(txt) {
@@ -207,9 +208,8 @@ export function varrerSegredos(raiz, ilegiveis = [], pulados = []) {
       if (ehBinario(p)) { pulados.push(rel(raiz, p)); continue }
       readFileSync(p, 'utf8').split(/\r?\n/).forEach((l, i) => {
         for (const [tipo, re, parece] of PADROES) {
-          const m = re.exec(l)
           // um achado por linha: a mesma chave casa a assinatura e a forma larga
-          if (m && !(m[1] && (PLACEHOLDER.test(m[1]) || (parece && !parece(m[1]))))) { achados.push({ arquivo: rel(raiz, p), linha: i + 1, tipo }); break }
+          if ([...l.matchAll(re)].some(m => !(m[1] && (PLACEHOLDER.test(m[1]) || (parece && !parece(m[1], l)))))) { achados.push({ arquivo: rel(raiz, p), linha: i + 1, tipo }); break }
         }
         for (const m of l.matchAll(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g)) {
           if (cpfValido(m[0])) achados.push({ arquivo: rel(raiz, p), linha: i + 1, tipo: 'CPF' })

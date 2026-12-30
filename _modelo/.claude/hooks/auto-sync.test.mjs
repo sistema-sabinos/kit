@@ -361,6 +361,107 @@ test('caraDeChave: canario, titulo em caixa alta, prosa e cookies vazio passam l
   ]) assert.equal(caraDeChave(linha), null, `falso positivo: ${linha}`)
 })
 
+// 5.116: chaves que app de verdade usa e passavam. Formatos pela doc, em 2026-12-30: docs.stripe.com/webhooks (whsec_) e
+// supabase.com/docs/guides/api/api-keys (sb_secret_, e a service_role antiga, que e um JWT). Iscas montadas em pedacos
+const jwtDe = papel => ['{"alg":"HS256","typ":"JWT"}', `{"iss":"supabase","ref":"abcdefghijklmnop","role":"${papel}","iat":1700000000}`].map(p => Buffer.from(p).toString('base64url')).join('.') + '.' + 'aB3d'.repeat(11)
+test('5.116: caraDeChave pega segredo de webhook, chave secreta do Supabase e endereco de banco com senha', () => {
+  const iscas = [
+    ['const s = "whs' + 'ec_' + 'aB3d'.repeat(8) + '"', 'segredo de webhook'],
+    ["  segredo: 'sb_" + 'secret_' + 'aB3d_-'.repeat(5) + "',", 'chave secreta do Supabase'],
+    ['const admin = createClient(url, "' + jwtDe('service_role') + '")', 'chave secreta do Supabase'],
+    ['const url = "postgres' + 'ql://postgres.abcdef:' + 'S3nh4Forte9' + '@aws-0-sa-east-1.pooler.supabase.com:6543/postgres"', 'endereço de banco com senha'],
+    // o endereco direto do Supabase comeca com db., e senha de verdade pode ter $ no meio
+    ['postgresql://postgres:' + 'S3nh4$Forte9' + '@db.abcdefghijklmnop.supabase.co:5432/postgres', 'endereço de banco com senha'],
+    ['mongodb+srv://loja:' + 'S3nh4Forte9' + '@cluster0.ab1cd.mongodb.net/loja', 'endereço de banco com senha'],
+    // acento e simbolo viram %XX no endereco, e senha pode comecar com $: nenhum dos dois e variavel (Codex comum)
+    ['postgresql://app:' + '%C3%A1Abcd123' + '@db.acme.com:5432/app', 'endereço de banco com senha'],
+    ['postgresql://app:' + '$Enh4Forte9' + '@db.acme.com:5432/app', 'endereço de banco com senha'],
+    // o endereco interno do Render nao tem ponto, e o de fora se monta a partir dele; o driver no nome e comum em Python
+    ['postgres://app:' + 'S3nh4Forte9' + '@dpg-ab1cd2ef3-a/loja', 'endereço de banco com senha'],
+    ['postgresql+psycopg2://app:' + 'S3nh4Forte9' + '@db.acme.com/loja', 'endereço de banco com senha'],
+  ]
+  for (const [linha, tipo] of iscas) assert.equal(caraDeChave(linha), tipo, `isca sem o tipo certo: ${tipo}`)
+})
+
+// Achados da vistoria do Conselho lendo este detector (2026-12-30). Formatos conferidos no mesmo dia: docs.github.com (ghu_, ghr_ e o
+// ghs_ novo, com o numero do app na frente), a URL da API do Telegram e developers.mercadolivre.com.br (o TG-, que renova o acesso)
+test('5.116: token do jeito que aparece em codigo de verdade: na URL, em camelCase, com sufixo e depois de um hash', () => {
+  const longa = 'aB3dE5fG7h'.repeat(7)
+  for (const [linha, tipo] of [
+    ['gh' + 'u_' + 'aB3d'.repeat(9), 'token do GitHub'], ['gh' + 'r_' + 'aB3d'.repeat(9), 'token do GitHub'], ['gh' + 's_123456_eyJ' + 'aB3d'.repeat(9) + '.x.y', 'token do GitHub'],
+    ['fetch("https://api.telegram.org/bot' + '123456789:A' + 'aB3dE'.repeat(7).slice(1) + '/sendMessage")', 'token do Telegram'],
+    ['TG-' + '5b9032b4e23464aed1f959f' + '-1234567', 'token do Mercado Livre'],
+    ['const access' + 'Token = "' + longa + '"', 'token ou chave colada'], ['api' + 'Key: "' + longa + '",', 'token ou chave colada'],
+    ['API_' + 'KEY_PROD=' + longa, 'token ou chave colada'], ['SEGREDO_CLIENTE=' + longa, 'token ou chave colada'],
+    ['headers: { api' + 'key: "' + longa + '" }', 'token ou chave colada'], ['guardar' + 'Token("' + longa + '")', 'token ou chave colada'],
+    [JSON.stringify({ key: 'a1b2c3d4e5f60718'.repeat(4), token: longa }), 'token ou chave colada'],
+    // codigo minificado tem tudo numa linha so: a imagem e o Pix nao escondem a chave que esta do lado (Codex comum)
+    ['const secret="' + longa + '";const icone="data:image/png;base64,AAAA"', 'token ou chave colada'], ['icone="data:image/png;base64,AAAA";secret="' + longa + '"', 'token ou chave colada'],
+    ['pix: 00020126580014br.gov.bcb.pix0136a1b2c3d4-e5f6 token: ' + longa, 'token ou chave colada'],
+  ]) assert.equal(caraDeChave(linha), tipo, `isca sem o tipo certo: ${tipo}, ${linha.slice(0, 14)}`)
+})
+
+test('5.116: exemplo de documentacao, banco local, variavel e chave publica passam limpos', () => {
+  for (const linha of [
+    'STRIPE_WEBHOOK_' + 'SECRET=whsec_...',
+    'STRIPE_WEBHOOK_' + 'SECRET=whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+    'a secreta comeca com sb_secret_ e a publicavel com sb_publishable_',
+    'const k = "sb_publish' + 'able_' + 'aB3d_-'.repeat(5) + '"',
+    'const publica = createClient(url, "' + jwtDe('anon') + '")',
+    'postgresql://postgres:postgres@localhost:5432/postgres',
+    'postgresql://postgres:S3nh4Forte9@127.0.0.1:54322/postgres',
+    'postgresql://usuario:senha@host:5432/banco',
+    // endereco sem ponto so existe dentro do computador ou do Docker (Conselho, 2026-12-30)
+    'postgres://app:S3nh4Forte9@db:5432/loja',
+    'postgres://postgres:S3nh4Forte9@supabase-db:5432/postgres',
+    'DATABASE_URL=postgres://app:$DB_PASSWORD@aws-0-sa-east-1.pooler.supabase.com:6543/postgres',
+    'psql postgres://app:$senha_do_banco@db.acme.com/app',
+    'set URL=postgres://app:%DB_PASSWORD%@db.acme.com/app',
+    'url = "postgres://app:%s@db.acme.com/app" % senha',
+    'url = "postgres://app:%(senha)s@db.acme.com/app"',
+    'mysql://loja:<senha>@mysql.hospedagem.com.br/loja',
+    'postgresql://postgres.abc:[YOUR-PASSWORD]@aws-0-sa-east-1.pooler.supabase.com:6543/postgres',
+    'const url = `postgresql://${usuario}:${senha}@${host}/loja`',
+    'https://exemplo.com.br/agenda:hoje@salao',
+    'postgres://app:S3nh4Forte9@host.docker.internal:5432/loja',
+    // feitas pra ficar no codigo do site: a anon do Supabase e a publicavel do Stripe, com o nome de sempre
+    'NEXT_PUBLIC_SUPABASE_ANON_' + 'KEY=' + jwtDe('anon'),
+    'Authorization: Bearer ' + jwtDe('anon'),
+    'NEXT_PUBLIC_STRIPE_PUBLISHABLE_' + 'KEY=pk_' + 'live_' + 'aB3dE5fG7h'.repeat(10),
+    // nome de foto de produto e o "Key" que cai por acaso num link de anuncio (visto num arquivo de verdade)
+    '![Chaveiro do Goku](fotos/Chaveiro_Goku_Super_Saiyajin_Metal_Colecionavel_Anime_2024_Novo_Lacrado.jpg)',
+    'monkey: Luffy_Gear_5_Action_Figure_One_Piece_Edicao_Limitada_2024_Original_Lacrado',
+    '[Kit](https://click1.exemplo.com.br/count?a=aB3dE5%2BQnWGKey%2FBhX%2B' + 'aB3dE5fG7h'.repeat(7) + '%3D)',
+    'a secretária mandou: ' + 'aB3dE5fG7h'.repeat(7),
+    // a imagem embutida e o codigo Pix sao publicos, com o nome do dono no meio e tudo
+    'key: data:image/png;base64,iVBORw0KGgo/' + 'aB3dE5fG7h'.repeat(7) + '+' + 'aB3dE5fG7h'.repeat(7),
+    'chave: 00020126580014br.gov.bcb.pix0136a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d5204000053039865802BR5913Doce da Ana6008SaoPaulo62' + 'aB3dE5fG7h'.repeat(6) + '6304ABCD',
+    // classe do SpinKit: comeca igual a chave de API
+    '.sk-loading-spinner-container { color: red }',
+  ]) assert.equal(caraDeChave(linha), null, `falso positivo: ${linha.slice(0, 60)}`)
+})
+
+// Conselho, 2026-12-30: a chave publica antes da secreta, ou o banco local antes do de verdade, escondia a segunda
+test('5.116: a chave que nao e a primeira da linha tambem conta', () => {
+  const real = 'postgres' + 'ql://postgres.abcdef:' + 'S3nh4Forte9' + '@aws-0-sa-east-1.pooler.supabase.com:6543/postgres'
+  for (const [linha, tipo] of [
+    ['const publica = "' + jwtDe('anon') + '", secreta = "' + jwtDe('service_role') + '"', 'chave secreta do Supabase'],
+    ['url: local ? "postgresql://postgres:postgres@localhost:5432/postgres" : "' + real + '"', 'endereço de banco com senha'],
+  ]) assert.equal(caraDeChave(linha), tipo, 'a segunda da linha passou: ' + tipo)
+})
+
+test('5.116: texto em UTF-16, que o PowerShell antigo grava com ">", e varrido como texto', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'auto-sync-utf16-'))
+  try {
+    git(dir, 'init', '-q', '-b', 'main')
+    configurar(dir)
+    writeFileSync(join(dir, 'chave.txt'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('chave = sk-' + 'Ab1'.repeat(10), 'utf16le')]))
+    writeFileSync(join(dir, 'foto.bin'), Buffer.from([0x89, 0x50, 0, 0, 1]))
+    git(dir, 'add', 'chave.txt', 'foto.bin')
+    assert.deepEqual(conferirPreparados(dir), [{ rel: 'chave.txt', motivo: 'tem cara de chave de API' }])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test('conferir: login salvo em json com cookie fica fora do backup', () => {
   const dir = mkdtempSync(join(tmpdir(), 'auto-sync-login-'))
   try {

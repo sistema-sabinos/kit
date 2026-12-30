@@ -1761,3 +1761,23 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem `.claude/skills/conciliar/` e o `.env` tem a linha `BLING_CLIENT_ID` (conferir só se a linha existe, sem mostrar o valor).
 **Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Quem já importou contas do Bling roda o leitor e o `importar` uma vez, e as vendas se ajustam sozinhas. Se ele responder `sem-permissao`, o caminho está no item 8 do `/conectar`.
 **Como testar:** `node .claude/skills/conciliar/scripts/sistema-bling.mjs` sem o mês responde a linha de uso, sem falar com o Bling.
+
+## conselho-confere-e-vistoria
+
+**Desde:** 5.89
+**Pra você:** O Conselho ganhou dois olhos novos. Um confere hoje, na página oficial, o que mudou nas regras, nos preços e nos limites de que o seu plano depende. O outro lê o código do seu app antes de publicar, procura o que vaza, quebra ou cobra errado e conserta o que é grave.
+**O que é:** na reunião sobre um plano, um leitor que só enxerga a internet abre a página oficial de cada coisa de fora, e outro confere se ela diz aquilo mesmo (umas 2 conversas normais a mais); sem reunião, basta pedir "confere os fatos do plano". E "vistoria o código" põe os papéis da mesa técnica pra ler o app por partes, só o texto do código, sem a chave escrita nele; a conversa confere cada achado grave, conserta com cópia e teste e lista o resto. O gasto aparece antes, com uma opção menor quando o app é grande, e nada começa sem o sim. A `/app-planejar` e a `/app-publicar` oferecem os dois na hora certa.
+**Por quê:** a IA decide pelo que lembra, e regra e preço mudam: em 4 planos de teste, as páginas oficiais trouxeram 23 fatos que a reunião sem internet não tinha. E ninguém lia o código pronto: a `/app-testar` clica no app, e tem defeito que só aparece lendo.
+**Te afeta se:** o projeto tem `.claude/skills/conselho/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`, junto com o componente `trava`, de que o `conselho` passou a depender. Contar à pessoa a frase do **Pra você**. Pede o Claude Code 2.1.328 ou mais novo; se o da pessoa for mais velho, o próprio comando avisa.
+**Como testar:** `node .claude/skills/conselho/scripts/vistoria.mjs escolher --pasta .claude` responde que a vistoria só lê código de fora da pasta `.claude`, sem chamar a IA.
+
+## backup-segura-chave-de-app
+
+**Desde:** 5.89
+**Pra você:** O backup agora também segura senha de app que passava: a que confirma o aviso de pagamento do Stripe, a chave secreta do Supabase, o endereço do banco com a senha dentro e mais tokens do GitHub, do Telegram e do Mercado Livre.
+**O que é:** a checagem de chave do backup e da `/faxina` conhece esses formatos, olha a linha inteira em vez de parar na primeira coincidência e reconhece a chave pelo nome que o código dá a ela (`accessToken`, `API_KEY_PROD`). O backup também lê o texto que o PowerShell antigo grava. A chave feita pra ficar no site (a `anon` do Supabase, a publicável do Stripe) passa.
+**Por quê:** são as que mais aparecem em código de app, e senha que chega no GitHub fica no histórico mesmo depois de apagada.
+**Te afeta se:** o projeto tem o `.claude/hooks/auto-sync.mjs`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Se o próximo backup segurar um arquivo, passar a senha pro `.env`, deixar no código só o nome dela e pedir pra pessoa gerar outra no painel do serviço.
+**Como testar:** o `.claude/hooks/auto-sync.mjs` do projeto tem `sb_secret_`.

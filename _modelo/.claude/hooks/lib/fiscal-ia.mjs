@@ -7,12 +7,10 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { ambienteDoFilho, acharClaude, rodarFilho, pastaNeutra } from './claude-filho.mjs'
+import { ambienteDoFilho, acharClaude, rodarFilho, pastaNeutra, naAssinatura, classeDoErro } from './claude-filho.mjs'
 
 export const MODELO_DO_FISCAL = 'sonnet'
 export const PRAZO_DO_FISCAL_MS = 15_000
-export const PRAZO_DO_LOGIN_MS = 5_000
-export const LOGINS_DA_ASSINATURA = ['claude.ai', 'oauth_token']
 export const SCHEMA_DO_FISCAL = {
   type: 'object',
   properties: { ok: { type: 'boolean' }, motivo: { type: 'string' } },
@@ -164,26 +162,6 @@ const CLASSES = {
   grande: 'o comando ou o script passa do que o fiscal lê inteiro (12 mil caracteres de comando, 24 KB de script); divida em partes menores',
 }
 export const motivoDeFalha = (classe) => `fiscal da trava indisponível (${CLASSES[classe] || CLASSES.resposta}); não repita este comando; avise o usuário`
-
-function classeDoErro(texto) {
-  const t = String(texto || '').toLowerCase()
-  if (/unknown option|unknown argument|json-schema/.test(t)) return 'versao'
-  if (/rate.?limit|usage limit|limit reached|quota|out of (extra )?usage|hit your limit/.test(t)) return 'cota'
-  if (/not logged|log ?in|login|unauthori[sz]ed|401|credential|invalid api key|authentication/.test(t)) return 'login'
-  if (/enotfound|econnreset|econnrefused|etimedout|network|fetch failed|getaddrinfo|socket hang up|offline/.test(t)) return 'rede'
-  return 'resposta'
-}
-
-// Revisao interna (2026-11-25): o --safe-mode deixa o login e a politica valendo, entao conta Console ou apiKeyHelper
-// cobraria API a cada duvida. Antes do fiscal, `claude auth status` (com o mesmo ambiente) tem que sair 0 com login
-// da assinatura e provedor firstParty, como no agendar. Medido: uns 0,45 s
-async function naAssinatura({ claude, env, cwd, executar }) {
-  try {
-    const r = await rodarFilho({ executar, comando: claude.comando, args: [...claude.antes, 'auth', 'status', '--json'], env, cwd, prazoMs: PRAZO_DO_LOGIN_MS, quem: 'o login do fiscal' })
-    const j = JSON.parse(r.saida)
-    return r.status === 0 && LOGINS_DA_ASSINATURA.includes(j?.authMethod) && j?.apiProvider === 'firstParty'
-  } catch { return false }
-}
 
 // { pode, motivo, ms, modelo, falha }: falha e a classe quando o fiscal nao julgou (null quando julgou)
 export async function perguntarAoFiscal(caso, { env = process.env, projeto, transcript, toolUseId, prazoMs = PRAZO_DO_FISCAL_MS, achar = acharClaude, executar, cwd = pastaNeutra() } = {}) {

@@ -28,22 +28,50 @@ const SEM_INTERNET_TOLERA_MS = 24 * 60 * 60 * 1000
 // nao iguais a elas: aqui sao mais largas (a Meta aceita qualquer EAA com 80+, o Telegram
 // nao exige a palavra telegram perto). Instagram IGQV (curto) e IGAA (longo) pela doc da
 // Meta; Mercado Livre e Mercado Pago APP_USR- pela doc de autenticacao do Mercado Livre.
-// Cada item: [tipo, regex por linha, confere(grupo 1)]. O ultimo pega o resto: palavra de
+// Cada item: [tipo, regex, confere(grupo 1, linha)]. O ultimo pega o resto: palavra de
 // chave e, logo depois, sequencia longa com maiuscula, minuscula e digito. Hash hexadecimal
-// fica de fora pela falta de maiuscula; linha com codigo Pix copia e cola (br.gov.bcb, que e
-// publico de proposito) ou com imagem embutida (;base64,) fica de fora pelo comeco da regex.
+// fica de fora pela falta de maiuscula; pedaco de codigo Pix copia e cola (br.gov.bcb, que e
+// publico de proposito) e de imagem embutida (;base64,) fica de fora pelo confere.
+// 5.116: o que app de verdade usa e passava. Segredo de webhook (Stripe, docs.stripe.com/webhooks) e chave secreta do Supabase
+// (supabase.com/docs/guides/api/api-keys), a nova e a service_role antiga, que e um JWT com o papel escrito dentro; a publica
+// (anon, sb_publishable_) pode ficar no codigo. Endereco de banco com senha: o local (nome sem ponto e sem numero) e o exemplo de
+// documentacao passam; o interno do Render (dpg-...-a) tem numero, e o de fora se monta a partir dele
+// Variavel e a palavra inteira: $DB_PASS, $senha, %DB_PASS%, %s. Senha de verdade pode comecar com $, e no endereco acento vira %C3%A1
+const VARIAVEL = /^[$](?:[A-Z_][A-Z0-9_]*|[a-z_]+)$|^%(?:[sdv]|[(]\w+[)]s|\w+%)$/
+const SENHA_DE_EXEMPLO = /[$][{]|^[<{[(].*[>}\])]$|^[*x.]+$|^(?:senha|password|postgres|secret)$|(?:sua|your)[-_]?(?:senha|password)/i
+const BANCO_DE_EXEMPLO = /^[^.\d]+$|^127[.]|^0[.]0[.]0[.]0$|^host[.]docker[.]internal$|exemplo|example/i
+const misturada = v => /[a-z]/i.test(v) && /\d/.test(v), dentroDoJwt = v => Buffer.from(v, 'base64url').toString('utf8')
+// A palavra inteira vale com folga ate o valor ("a chave do Buffer: ..."). Como pedaco de nome (API_KEY_PROD, accessToken) pede o sinal logo
+// depois, senao o "Key" que aparece por acaso no meio de um link de anuncio contava; chaveiro, monkey e secretaria nao sao chave
+const PALAVRAS = ['token', 'chave', 'senha', 'secret', 'segredo', 'apikey', 'key', 'password', 'bearer']
+const [MINUSCULA, INICIAL, MAIUSCULA] = [p => p, p => p[0].toUpperCase() + p.slice(1), p => p.toUpperCase()].map(f => PALAVRAS.map(f).join('|'))
+const INTEIRA = `(?<![\\p{L}\\d])(?:${MINUSCULA}|${INICIAL}|${MAIUSCULA})(?![\\p{L}\\d_])`
+const PEDACO = `(?:(?<!\\p{Ll})(?:${MINUSCULA})(?!\\p{Ll})|(?:${INICIAL})(?!\\p{Ll})|(?<!\\p{Lu})(?:${MAIUSCULA})(?!\\p{Lu}))\\w*["']?\\s*[:=(]`
+// so o que faz parte do Pix ou da imagem passa: a chave na mesma linha conta (o codigo minificado tem tudo numa linha so)
+const doPixOuDaImagem = (v, linha) => { const antes = linha.slice(0, linha.indexOf(v)), i = antes.lastIndexOf(';base64,'); return (i >= 0 && !/["'`\s]/.test(antes.slice(i))) || /br\.gov\.bcb[^"'`:=]{0,200}$/.test(antes) }
+// feitas pra ficar no codigo do site
+const PUBLICA = v => /^(?:pk_(?:live|test)|sb_publishable)_/.test(v) || dentroDoJwt(v).includes('"role":"anon"')
 export const CHAVES = [
-  ['chave de API', /\bsk-[A-Za-z0-9_-]{20,}/],
-  ['token do GitHub', /\b(?:ghp|gho|ghs)_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/],
+  // o numero separa a chave da classe de CSS (.sk-loading-spinner-container)
+  ['chave de API', /\bsk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{20,}/],
+  // o ghs_ novo leva o numero do app e um _ antes do resto (docs.github.com, conferido em 2026-12-30)
+  ['token do GitHub', /\bgh[pousr]_[A-Za-z0-9_]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/],
   ['chave da AWS', /\bAKIA[0-9A-Z]{16}\b/],
   ['chave privada', new RegExp('-----BEGIN [A-Z ]*PRIVATE ' + 'KEY-----')],
   ['token da Meta', /\bEAA[A-Za-z0-9]{80,}/],
   ['token do Instagram', /\bIG(?:QV|AA)[A-Za-z0-9_-]{80,}/],
   ['chave do Google', /\bAIza[A-Za-z0-9_-]{35}/],
-  ['token do Telegram', /\b\d{5,16}:A[A-Za-z0-9_-]{34}(?![A-Za-z0-9_-])/],
+  // na URL da API ele vem grudado na palavra bot
+  ['token do Telegram', /(?<![A-Za-z0-9])(?:bot)?\d{5,16}:A[A-Za-z0-9_-]{34}(?![A-Za-z0-9_-])/],
   ['token do Slack', /\bxox[abeprs]-[A-Za-z0-9-]{10,}/],
   ['chave do Stripe', /\b(?:sk|rk)_(?:live|prod)_[A-Za-z0-9]{10,}/],
-  ['token do Mercado Livre', /\bAPP_USR-\d+-\d{6}-[0-9a-f]{20,}-\d+/],
+  ['segredo de webhook', /\bwhsec_([A-Za-z0-9+/=]{20,})/, misturada],
+  ['chave secreta do Supabase', /\bsb_secret_([A-Za-z0-9_-]{20,})/, misturada],
+  ['chave secreta do Supabase', /\beyJ[A-Za-z0-9_-]{10,}[.](eyJ[A-Za-z0-9_-]{20,})[.][A-Za-z0-9_-]{20,}/, v => dentroDoJwt(v).includes('"service_role"')],
+  ['endereço de banco com senha', /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?)(?:[+][a-z0-9]+)?:[/][/][^\s:@/"'`]*:([^\s/"'`]{6,}@[^\s/"'`:]+)/i,
+    v => { const i = v.lastIndexOf('@'), senha = v.slice(0, i); return !SENHA_DE_EXEMPLO.test(senha) && !VARIAVEL.test(senha) && !BANCO_DE_EXEMPLO.test(v.slice(i + 1)) }],
+  // o TG- e o que renova o acesso, e vale mais que o APP_USR-, que vence em horas
+  ['token do Mercado Livre', /\bAPP_USR-\d+-\d{6}-[0-9a-f]{20,}-\d+|\bTG-[0-9a-f]{20,}-\d{5,}/],
   // login de navegador exportado e semente de 2FA (ata 5.28, T12, pre-requisito da D3)
   ['cookie de navegador', /"cookies"\s*:\s*\[\s*(?:\{|$)/],
   // cabecalho de HAR exige o valor de cookie na mesma linha: so o nome casava produto chamado Cookie
@@ -52,15 +80,19 @@ export const CHAVES = [
   ['cookie de navegador', /"value"\s*:\s*"[^"]*=[^"]*"\s*,\s*"name"\s*:\s*"(?:set-)?cookie"/i],
   ['semente de 2FA', /otpauth:\/\/[a-z]+\/\S*?[?&]secret=[A-Za-z2-7]{16,}/i],
   ['semente de 2FA', /\b[A-Za-z0-9_]*(?:TOTP|2FA|OTP_SEED)[A-Za-z0-9_]*["']?\s*[:=]\s*["']?([A-Za-z2-7]{16,}=*)(?![A-Za-z0-9])/i, v => /^[A-Z2-7]+=*$/.test(v)],
-  ['token ou chave colada', /^(?!.*(?:br\.gov\.bcb|;base64,))[^\n]*?\b(?:[A-Za-z0-9]+_)*(?:token|chave|senha|secret|key|password|bearer)\b[^\n]{0,40}?(?<![A-Za-z0-9_-])([A-Za-z0-9_-]{60,})/i,
-    v => /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v)],
+  ['token ou chave colada', new RegExp(`(?:${INTEIRA}|${PEDACO})[^\\n]{0,40}?(?<![A-Za-z0-9_-])([A-Za-z0-9_-]{60,})`, 'u'),
+    (v, linha) => /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v) && !PUBLICA(v) && !doPixOuDaImagem(v, linha)],
 ]
+
+// 5.116 (Conselho, 2026-12-30): a que tem conferencia olha toda ocorrencia da linha. So a primeira deixava passar a chave
+// secreta escrita depois da publica, e o banco de verdade depois do local
+const COM_TODAS = CHAVES.map(([tipo, re, confere]) => [tipo, confere ? new RegExp(re.source, re.flags + 'g') : re, confere])
 
 // Primeira cara de chave numa linha, ou null.
 export function caraDeChave(linha) {
-  for (const [tipo, re, confere] of CHAVES) {
-    const m = re.exec(linha)
-    if (m && (!confere || confere(m[1]))) return tipo
+  for (const [tipo, re, confere] of COM_TODAS) {
+    if (!confere) { if (re.test(linha)) return tipo; continue }
+    for (const m of linha.matchAll(re)) if (confere(m[1], linha)) return tipo
   }
   return null
 }
@@ -219,9 +251,11 @@ export function conferirPreparados(dir, limite = LIMITE_BYTES) {
     if (rel.endsWith('.test.mjs')) continue
     let buf
     try { buf = readFileSync(join(dir, rel)) } catch { continue }
-    if (buf.subarray(0, 8000).includes(0)) continue
+    // o ">" do PowerShell antigo grava texto em UTF-16, que tem um zero em cada letra e parecia binario
+    const utf16 = buf[0] === 0xff && buf[1] === 0xfe
+    if (!utf16 && buf.subarray(0, 8000).includes(0)) continue
     let achou = null
-    for (const linha of buf.toString('utf8').split(/\r?\n/)) if ((achou = caraDeChave(linha))) break
+    for (const linha of buf.toString(utf16 ? 'utf16le' : 'utf8').split(/\r?\n/)) if ((achou = caraDeChave(linha))) break
     if (achou) segurados.push({ rel, motivo: `tem cara de ${achou}` })
   }
   return segurados

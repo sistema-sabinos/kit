@@ -193,6 +193,15 @@ test('varrerSegredos pega token de Meta, Instagram, Google, Mercado Livre e chav
   })
 })
 
+test('5.116: varrerSegredos pega a chave que nao e a primeira da linha', () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'faxina-segunda-'))
+  try {
+    const real = 'postgres' + 'ql://postgres.abcdef:' + 'S3nh4Forte9' + '@aws-0-sa-east-1.pooler.supabase.com:6543/postgres'
+    writeFileSync(join(raiz, 'banco.ts'), 'const url = local ? "postgresql://postgres:postgres@localhost:5432/postgres" : "' + real + '"\n')
+    assert.deepEqual(varrerSegredos(raiz).map(x => `${x.arquivo}:${x.linha}:${x.tipo}`), ['banco.ts:1:endereço de banco com senha'])
+  } finally { rmSync(raiz, { recursive: true, force: true }) }
+})
+
 test('varrerSegredos olha dentro do .env.example e devolve o que nao deu pra varrer', () => {
   const chave = 'sk-' + 'a1B2c3D4e5F6g7H8i9J0k1L2'
   comProjeto({

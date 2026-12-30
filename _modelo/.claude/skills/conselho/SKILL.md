@@ -1,12 +1,12 @@
 ---
 name: conselho
 description: >
-  Reúne o Conselho do projeto ou da pasta-mãe e aponta o que está quebrado ou caro. Gasta
-  umas 10 conversas normais (com muita história, de 15 a 35), só com o sim. Rodar quando a pessoa chamar /conselho
-  ou disser "chama o conselho", "reunião do conselho", "como meus projetos se ligam" ou
-  "revisão técnica das minhas skills". Pedido de conselho ou opinião ("me dá um conselho",
-  "o que você acha") fica na conversa normal; conselheiro de uma pessoa famosa é a
-  /clonar-especialista; decisão de gastar, contratar ou assinar é a /diretoria.
+  Reúne o Conselho do projeto ou da pasta-mãe e aponta o que está quebrado ou caro. Gasta umas 10
+  conversas normais (até 35 com muita história), só com o sim. Rodar com /conselho, "chama o conselho",
+  "reunião do conselho", "como meus projetos se ligam", "revisão técnica das minhas skills" e, no projeto,
+  "vistoria o código" (do app, antes de publicar) ou "confere os fatos do plano" (na internet). Pedido de
+  conselho ou opinião ("me dá um conselho", "o que você acha") fica na conversa normal; conselheiro de uma
+  pessoa famosa é a /clonar-especialista; decisão de gastar, contratar ou assinar é a /diretoria.
 ---
 
 # /conselho, a reunião de organização e a técnica
@@ -34,10 +34,15 @@ Olhar a raiz da pasta aberta:
 - nenhum dos dois: parar e dizer "Abra a pasta-mãe do SabinOS ou a pasta de um projeto e me
   chame de novo." Sem ler nem gravar nada.
 
-Robô do `/agendar`, rotina agendada e sessão sem gente na frente nunca rodam a reunião: ela
-precisa da pessoa pra dizer sim no aviso e pra decidir o vermelho.
+Robô do `/agendar`, rotina agendada e sessão sem gente na frente nunca rodam a reunião nem a
+vistoria: as duas precisam da pessoa pra dizer sim no aviso e pra decidir o vermelho.
 
 ## Passo 1, a mesa e o aviso
+
+Dois pedidos não chamam a mesa e têm folha própria, só num projeto. **Vistoriar o código** ("vistoria o
+código", "revisa o código antes de publicar") segue `referencias/vistoria.md`, e **conferir na internet** os
+fatos de um plano segue `referencias/conferente.md`. Os dois dizem o gasto e esperam o sim. Na pasta-mãe,
+avisar que isso se pede na pasta do projeto.
 
 Antes de abrir qualquer arquivo, escolher a mesa pelo assunto do pedido:
 
@@ -79,6 +84,10 @@ Depois, uma mensagem curta com a mesa e o número:
 
 Com o papel de ML na mesa (Passo 4), é uma leitura a mais, e o aviso diz qual.
 
+Num projeto, quando o pedido é sobre um plano que depende de coisa de fora (serviço, regra, lei, limite,
+preço ou prazo), entra também o **Conferente**, que abre hoje a página oficial de cada uma: somar 2 ao número
+e juntar ao aviso "e alguém confere na internet o que pode ter mudado".
+
 (O número vem de 25 reuniões de verdade num projeto só, de 2026-12-10 a 2026-12-24, e de duas de teste em
 2026-12-24, contra a conversa comum do teste de 2026-11-14. Com o modelo de hoje, cada leitura gastou quase
 3 conversas num projeto de até 200 KB de texto e de 3 a 4,5 acima disso. A organização e a mista pequena
@@ -107,6 +116,9 @@ ou robô (com arquivo `.mjs`, `.js`, `.py` ou `.ps1` fora de `.claude/`, sem `no
 nomes das pastas de `.claude/skills/` e as pastas com script ou robô; e a pasta `_ferramentas/` da
 mãe. Skill e ferramenta que vieram do SabinOS e ninguém mexeu se atualizam pelo `/atualizar-sabinos`:
 achado nelas vai pra resposta como aviso, nunca como mudança.
+
+Pedido sobre o app do pacote de criar app: entram também `app/arquitetura.md`, `app/mapa.md` e
+`app/funcoes.csv`, os que existirem.
 
 **Ninguém escolhe trecho pelos papéis.** Cada um recebe o caminho dos arquivos inteiros e, dos grandes, o
 índice que o `indice.mjs` imprimiu (rodar de novo se a lista mudou). O índice mostra onde está cada
@@ -162,6 +174,9 @@ Depois que todos voltaram, o Ponto de Falha vai pelo mesmo subagente, com
 `referencias/ponto-de-falha.md`, o mesmo bloco e, debaixo de `PARECERES:`, os pareceres da mesa
 colados inteiros, com a linha `Não li:` de cada um: ele começa pelo que ninguém leu e toca a pergunta.
 
+Com o Conferente no aviso, escrever a lista dele e mandar rodar em segundo plano, junto com os papéis da
+mesa, como diz `referencias/conferente.md`. O Ponto de Falha não espera por ele.
+
 Cada leitura devolve, no fim, quanto usou; somar e guardar pra linha `Tokens:` da ata.
 
 O parecer volta com `PAPEL: <nome>` na primeira linha. Sem ele, ou com o nome de outro papel,
@@ -185,7 +200,8 @@ recomendações que mudaram: <quantas>`.
 
 Juntar as recomendações dos pareceres numa lista. Só entra recomendação que conserta um problema
 achado, com arquivo e linha: algo quebrado, faltando, repetido, caro sem motivo, arriscado ou preso
-numa pessoa só, que faz diferença no dia a dia. Ajuste cosmético, "seria bom ter" e tarefa que ninguém pediu ficam de fora,
+numa pessoa só, que faz diferença no dia a dia. Fato que o Conferente trouxe entra com o endereço da página
+no lugar do arquivo e da linha. Ajuste cosmético, "seria bom ter" e tarefa que ninguém pediu ficam de fora,
 e não viram pergunta. Tarefa nova no `tarefas.md` só entra pra algo já decidido que falta fazer;
 dúvida que só a pessoa responde ("quem faz", "qual vale") vira pergunta na resposta, no máximo 3,
 as que mais pesam. Projeto ou pasta-mãe em ordem: a resposta diz isso em uma linha, cita o que
@@ -202,6 +218,7 @@ sem isso, fica o da tabela.
 | `_contexto/empresa.md`, `_contexto/estrategia.md`, `_contexto/ferramentas.md`, `_contexto/automacoes.md`, `_contexto/pessoas/<nome>.md` do projeto aberto | acrescentar ou trocar linha | amarelo |
 | `tarefas.md` do projeto aberto | acrescentar tarefa | amarelo |
 | plano, desenho, `backlog.md` e `andamento.md` de dentro do projeto aberto | anotar ou trocar linha | amarelo |
+| código do app, só na vistoria | consertar defeito conferido, como manda `referencias/vistoria.md` | amarelo |
 | `_contexto/autonomia.md` | qualquer mudança | vermelho |
 | skill, agente ou qualquer coisa em `.claude/` | criar ou mudar | vermelho |
 | rotina do `/agendar` ou automação nova | criar, ligar ou mudar | vermelho |
@@ -245,8 +262,8 @@ Sem o sim, fica anotado na ata como "não feito".
 
 Vermelho que é só anotação num arquivo de fora deste lugar (um plano guardado em outra pasta, por
 exemplo) vai numa pergunta só, com a lista: "posso anotar estas <quantas> no plano?". O script de cópia não
-guarda arquivo de fora: a pergunta avisa que essa anotação não volta pelo "desfazer", e é a única mudança
-que se faz sem o `antes` do Passo 7.
+guarda arquivo de fora: a pergunta avisa que essa anotação não volta pelo "desfazer". Ela é, fora a troca
+de chave da vistoria, a única mudança que se faz sem o `antes` do Passo 7.
 
 ## Passo 9, a resposta e a ata
 
@@ -255,7 +272,8 @@ Uma resposta só, em linguagem simples, sem citar papel nem parecer:
 - **Como está ligado:** o desenho de hoje, em poucas linhas.
 - **O que eu arrumei:** cada mudança do verde e do amarelo, com o antes e o depois.
 - **O que precisa de você:** o vermelho, se ainda faltar resposta.
-- **O que ficou sem leitura:** só quando alguma parte que toca a pergunta ninguém leu; dizer qual.
+- **O que ficou sem leitura:** só quando alguma parte que toca a pergunta ninguém leu; dizer qual. Entram
+  aqui até 3 fatos que o Conferente não conseguiu conferir, com o endereço.
 - **Pra desfazer:** só se promete o que tem cópia. Rodar `node
   .claude/skills/conselho/scripts/copia.mjs lista --reuniao <AAAA-MM-DD-tema>` e comparar com o que
   mudou. Tudo na lista: "é só pedir: volta o que o conselho mudou na reunião <AAAA-MM-DD-tema>".
@@ -291,4 +309,5 @@ ou as duas juntas, perguntar à pessoa antes: a outra reunião ela não pediu pr
 A conversa faz os papéis da mesa um por vez, no próprio chat, seguindo cada referência como se
 fosse a primeira vez que lê o pacote, e o Ponto de Falha por último. Avisar numa linha: "a reunião
 foi feita aqui mesmo, sem leituras separadas, então é menos independente". A ata, a tabela e a
-cópia valem igual, com `Tokens: não medido`.
+cópia valem igual, com `Tokens: não medido`. O Conferente e a vistoria têm o jeito próprio de rodar aqui,
+no fim da folha de cada um.

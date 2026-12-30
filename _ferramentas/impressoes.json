@@ -1,5 +1,5 @@
 {
- "versao": "5.88",
+ "versao": "5.89",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -136,6 +136,7 @@
   ".claude/hooks/auto-sync.mjs": {
    "0450007a06f7dec4": "5.43",
    "09401b8676bf9295": "anterior-5.25",
+   "119598901ea91797": "5.89",
    "1231ca4b25e57810": "anterior-5.77",
    "184ea5a646a6c74d": "4.8",
    "1e0805d7d692041b": "5.48",
@@ -143,10 +144,13 @@
    "366ebb77ab7292bf": "4.3",
    "548511aeb83dce6e": "5.41",
    "5784f1463410b8e7": "anterior-5.25",
+   "9955824a168a4b1a": "5.89",
    "9c6f23a6ca72e04e": "4.4",
+   "a5faabfa06f2bc47": "5.89",
    "b194f8c86cb57ee2": "5.20",
    "c1cb0cf4c0092add": "5.76",
    "c1e38b59640cbe6d": "anterior-5.43",
+   "c2791bfe9eb52918": "5.89",
    "cf57c49f21230af1": "5.25",
    "d295cbc0be0aff2a": "5.77",
    "dd71c594aab6fed3": "anterior-4.3",
@@ -302,7 +306,10 @@
    "f0d315355809af59": "anterior-5.68"
   },
   ".claude/hooks/lib/claude-filho.mjs": {
+   "0bd5adbf6426c198": "5.89",
+   "7c1fe977d65e8048": "5.89",
    "aa68ccd4178e32bf": "5.65",
+   "d361b914234f520e": "5.89",
    "d4d4641214672c2d": "5.62"
   },
   ".claude/hooks/lib/fiscal-ia.mjs": {
@@ -310,6 +317,7 @@
    "84e7a3b0761e9f05": "anterior-5.62",
    "db4f2059eea8466d": "5.62",
    "df2f3ce3e56e0afa": "anterior-5.62",
+   "e83bfe7bec2016c7": "5.89",
    "f13388272381efb8": "anterior-5.62"
   },
   ".claude/hooks/pedidos-conversa.mjs": {
@@ -567,9 +575,11 @@
   },
   ".claude/skills/app-planejar/SKILL.md": {
    "4444b3239cd43030": "5.18",
+   "4df7b32c1f4949f5": "5.89",
    "69c8265197f9532c": "anterior-5.70",
    "712b248d21767ff2": "5.26",
    "8238f429945f41d5": "5.7",
+   "9232f120d1a983cd": "5.89",
    "aa2e1c1b552d65da": "5.1",
    "b2d4ab59699a70f4": "5.70",
    "d0e4dd0d22433bff": "5.81"
@@ -594,15 +604,21 @@
    "5a6adf9857c72ffb": "anterior-5.81",
    "64be1b83925059ac": "anterior-5.81",
    "76b8e4f9e3aca165": "anterior-5.70",
+   "84b9dec120fa967e": "5.89",
    "90710f7f9c9eb465": "5.1",
+   "b19e8cfa9a01cb0a": "5.89",
    "b6950577c0e71f23": "5.70",
+   "bd9be667aaf45978": "5.89",
+   "c5b60f662370f74a": "5.89",
    "e017ea569745b617": "5.18",
    "e4928abf3a1a2b9b": "5.46"
   },
   ".claude/skills/app-publicar/checagem.md": {
    "562970c219a74b81": "5.81",
    "5a52bf95927040fa": "5.7",
-   "78e18a90b032a121": "5.1"
+   "78e18a90b032a121": "5.1",
+   "957a6652ddc8ca64": "5.89",
+   "a76fdd6b76f0101f": "5.89"
   },
   ".claude/skills/app-servidor/SKILL.md": {
    "1c7a4642f89dedd6": "anterior-5.70",
@@ -629,7 +645,8 @@
    "8e20e6134dec8517": "5.4",
    "90b5ee69cf5b744c": "5.14",
    "962734c529c98c55": "5.81",
-   "a79885496e0b5a05": "5.7"
+   "a79885496e0b5a05": "5.7",
+   "e493fbdc624786f7": "5.89"
   },
   ".claude/skills/app-testar/e2e-exemplo.spec.ts": {
    "111fa94c5658f380": "5.81",
@@ -651,6 +668,7 @@
    "b3bd506e60c27981": "5.1"
   },
   ".claude/skills/app-testar/relatorio-defeito.md": {
+   "33e1902c05fe189d": "5.89",
    "af87b1e6acf6a3b3": "5.1"
   },
   ".claude/skills/app-visual/SKILL.md": {
@@ -1491,7 +1509,7 @@
   },
   ".claude/skills/conciliar/scripts/conciliar.mjs": {
    "5138e2c85a52620c": "anterior-5.87",
-   "5ce55383875398e4": "5.88",
+   "5ce55383875398e4": "anterior-5.88",
    "7b7158609b523d84": "anterior-5.87",
    "7d39b4ace3ec7739": "anterior-5.87",
    "8d2d1f247c472063": "anterior-5.87",
@@ -1504,7 +1522,7 @@
    "42184211038419cf": "5.88",
    "5f71b6e8ad3e5c76": "5.87",
    "788c3a41ecc1c860": "anterior-5.87",
-   "d356934f3c958193": "5.88",
+   "d356934f3c958193": "anterior-5.88",
    "de82023018910fe8": "anterior-5.87"
   },
   ".claude/skills/conciliar/scripts/lib/previstos.mjs": {
@@ -1516,10 +1534,10 @@
    "a2903c622754e800": "5.87"
   },
   ".claude/skills/conciliar/scripts/sistema-bling.mjs": {
-   "1380d4b3ddb0d81e": "5.88",
+   "1380d4b3ddb0d81e": "anterior-5.88",
    "44edcebd95ff46c5": "5.88",
-   "67f431cb59a9e1dc": "5.88",
-   "ee01c1ddd0532e2c": "5.88"
+   "67f431cb59a9e1dc": "anterior-5.88",
+   "ee01c1ddd0532e2c": "anterior-5.88"
   },
   ".claude/skills/conectar/SKILL.md": {
    "00ce3a2576a89169": "3.0",
@@ -1874,14 +1892,18 @@
   ".claude/skills/conselho/SKILL.md": {
    "045b424f9fff4d5b": "anterior-5.82",
    "1b76285f29f17e3b": "5.82",
+   "230be2dfd4250dc7": "5.89",
    "23fdf528b8bc75d9": "5.67",
    "27b45ec31b4d8b7e": "5.70",
    "2901b4ccd3136f82": "anterior-5.56",
+   "50bb3cff716d4b7e": "5.89",
    "543fe12d2c329003": "anterior-5.56",
    "63f889daf171c485": "anterior-5.56",
    "66b6d46d88693c2d": "anterior-5.56",
    "719d69c8b1ef843e": "anterior-5.67",
+   "a83b60516d5bf3c6": "5.89",
    "b0b1b1605d94fc3c": "anterior-5.82",
+   "cc640351277ec2de": "5.89",
    "e6265c26cb0d1690": "anterior-5.67",
    "ec22182472083c5a": "5.56"
   },
@@ -1894,6 +1916,11 @@
   ".claude/skills/conselho/referencias/cientista-dados.md": {
    "7f255e62ee948f2b": "5.67",
    "b2ca6d1794e07260": "5.82"
+  },
+  ".claude/skills/conselho/referencias/conferente.md": {
+   "7983a4324acde83a": "5.89",
+   "7e192d1f9adf8e25": "5.89",
+   "e0874568c7d85784": "5.89"
   },
   ".claude/skills/conselho/referencias/dono-tempo.md": {
    "87ba6a73efad8435": "5.56"
@@ -1916,6 +1943,30 @@
    "75269ff8d8f7eb8f": "5.82",
    "81a71a13568396a3": "5.56"
   },
+  ".claude/skills/conselho/referencias/vistoria.md": {
+   "3352916d015d730d": "5.89",
+   "5203cee07c125254": "5.89",
+   "ba9dd16eedd739ad": "5.89",
+   "ca5b4f0946b66209": "5.89",
+   "d1a3932676a2a2f4": "5.89",
+   "d6e5f401cf353556": "5.89"
+  },
+  ".claude/skills/conselho/scripts/claude-trancado.mjs": {
+   "55e6f13d7f6046e7": "5.89",
+   "84a8b15877dca00b": "5.89",
+   "c4028af59cef2d1e": "5.89",
+   "c53c0677b7640a0b": "5.89",
+   "d256f1923b3d988b": "5.89",
+   "e240b044f8e7ad4f": "5.89",
+   "f8c25883849e7810": "5.89"
+  },
+  ".claude/skills/conselho/scripts/conferente.mjs": {
+   "3d10c87654f13f30": "5.89",
+   "4b64a3360dd24c8e": "5.89",
+   "7ffbd4131e0f249e": "5.89",
+   "8b63906210168d42": "5.89",
+   "8f623a8c006b33eb": "5.89"
+  },
   ".claude/skills/conselho/scripts/copia.mjs": {
    "0fd41a1d1a893003": "5.82",
    "5654df0f4d8a4c7a": "anterior-5.56",
@@ -1931,6 +1982,21 @@
    "4601e477f6efd94d": "anterior-5.82",
    "50aa2207ad3da881": "5.82",
    "795b3741409ec513": "anterior-5.82"
+  },
+  ".claude/skills/conselho/scripts/vistoria.mjs": {
+   "13841651b90a9a71": "5.89",
+   "3f4da16b4e89aef0": "5.89",
+   "4185dcdf270c9f75": "5.89",
+   "598bed923449a9fd": "5.89",
+   "6605e38302033586": "5.89",
+   "71678284f647325e": "5.89",
+   "774a96cad097cc5b": "5.89",
+   "7d878613afb3b649": "5.89",
+   "96af2a908e889429": "5.89",
+   "ca4d3ebb60033622": "5.89",
+   "f0c9069b9f1fd89b": "5.89",
+   "f6698a4965360e51": "5.89",
+   "fdc7109962d2e890": "5.89"
   },
   ".claude/skills/cortar-video/SKILL.md": {
    "0d8800d82374e68f": "anterior-5.78",
@@ -2744,10 +2810,12 @@
    "add2ad5200932929": "anterior-5.79",
    "b2057eae076b3334": "anterior-4.3",
    "b247294c465a8af7": "5.72",
+   "b4120a3c8374bb8c": "5.89",
    "bb8cfee3e3c12df9": "anterior-4.3",
    "be0ce4c57e03d423": "4.4",
    "ca2e7544d37300d8": "4.8",
    "d15c6aa078703e80": "anterior-4.3",
+   "d20223280dcd0408": "5.89",
    "d34ffe0969625181": "anterior-4.8",
    "db857cd2fa3456f9": "anterior-5.77",
    "de06cdb2d2bcc008": "anterior-4.3",
@@ -4622,6 +4690,7 @@
    "1b76285f29f17e3b": "5.82",
    "23fdf528b8bc75d9": "5.67",
    "27b45ec31b4d8b7e": "5.70",
+   "50bb3cff716d4b7e": "5.89",
    "ec22182472083c5a": "5.56"
   },
   ".claude/skills/conselho/referencias/arquiteto-ia.md": {
@@ -4631,6 +4700,9 @@
   ".claude/skills/conselho/referencias/cientista-dados.md": {
    "7f255e62ee948f2b": "5.67",
    "b2ca6d1794e07260": "5.82"
+  },
+  ".claude/skills/conselho/referencias/conferente.md": {
+   "7e192d1f9adf8e25": "5.89"
   },
   ".claude/skills/conselho/referencias/dono-tempo.md": {
    "87ba6a73efad8435": "5.56"
@@ -4653,6 +4725,15 @@
    "75269ff8d8f7eb8f": "5.82",
    "81a71a13568396a3": "5.56"
   },
+  ".claude/skills/conselho/referencias/vistoria.md": {
+   "d1a3932676a2a2f4": "5.89"
+  },
+  ".claude/skills/conselho/scripts/claude-trancado.mjs": {
+   "c53c0677b7640a0b": "5.89"
+  },
+  ".claude/skills/conselho/scripts/conferente.mjs": {
+   "4b64a3360dd24c8e": "5.89"
+  },
   ".claude/skills/conselho/scripts/copia.mjs": {
    "0fd41a1d1a893003": "5.82",
    "7dd5e5d5948b5f95": "5.56"
@@ -4666,6 +4747,12 @@
   },
   ".claude/skills/conselho/scripts/indice.test.mjs": {
    "84f8dc9322bfc5b1": "5.82"
+  },
+  ".claude/skills/conselho/scripts/leituras.test.mjs": {
+   "80ff2e48661fb46b": "5.89"
+  },
+  ".claude/skills/conselho/scripts/vistoria.mjs": {
+   "4185dcdf270c9f75": "5.89"
   },
   ".claude/skills/find-skills/SKILL.md": {
    "5924ba36058bcb50": "3.0",
@@ -5004,6 +5091,7 @@
    "c289d2cac416fd64": "5.65",
    "c545a8b402d9fbd5": "5.15",
    "c6072eaed5be175d": "5.13",
+   "c67e7562390f7c61": "5.89",
    "cb96b2ff20115c64": "5.28",
    "cc956272a68eed1d": "5.63",
    "cf2ca09564fc5c16": "4.9",
@@ -5102,6 +5190,7 @@
    "9d03ec5ccffff644": "5.38",
    "9d44899046ae362a": "5.19",
    "9eb2efd7dc1dc17f": "5.70",
+   "a41b972a3e30a95d": "5.89",
    "a520f016494c9248": "5.4",
    "a5c0dfc64d745c1b": "3.5",
    "a829d038ffc13a92": "5.73",
@@ -5194,6 +5283,7 @@
    "1601eb8bc28390db": "5.25",
    "1be048d50eaeffc2": "5.62",
    "3ff2596b0b589d23": "5.33",
+   "42bd1b499bbf68ba": "5.89",
    "56741ca5d7f0cf0a": "5.1",
    "5710de7e1a542ab9": "5.9",
    "59a9570de920d9e7": "5.76",
@@ -5299,6 +5389,7 @@
    "2e17d23af6d41ab1": "5.41",
    "31b0dbdd93f4e605": "5.85",
    "36843ffe566fd63c": "5.55",
+   "391b8ce3a13fee42": "5.89",
    "42d093ebd80b180e": "5.7",
    "43aba6c19e903b60": "5.21",
    "44c9d78c7707f311": "3.9",
@@ -5385,6 +5476,7 @@
    "2e2b1c38958d3c4f": "4.1",
    "2e375b906f5808c2": "5.10",
    "2e3ffd01a48a919b": "5.76",
+   "2eef08b69a2a3e70": "5.89",
    "2f6f8d91133b180d": "5.25",
    "307210c96ab699c9": "5.8",
    "355485e0b3081e91": "5.70",
@@ -5463,6 +5555,7 @@
    "fce08a524b75bae3": "3.3"
   },
   "_modelo/.claude/hooks/auto-sync.test.mjs": {
+   "103bebb70ef5bef3": "5.89",
    "1e70f94be8602637": "5.7",
    "424e7525777cbd6e": "5.87",
    "4721245a830fb07c": "4.4",
@@ -5518,6 +5611,9 @@
   },
   "_modelo/.claude/hooks/hora-diario.test.mjs": {
    "e3cdf64c7c081972": "5.68"
+  },
+  "_modelo/.claude/hooks/lib/claude-filho.test.mjs": {
+   "2cf4ef61e4e2ee4b": "5.89"
   },
   "_modelo/.claude/hooks/lib/fiscal-ia.test.mjs": {
    "8f1b4cdb8c51d21d": "5.62"
@@ -5894,6 +5990,9 @@
   "_modelo/.claude/skills/conselho/scripts/indice.test.mjs": {
    "84f8dc9322bfc5b1": "5.82"
   },
+  "_modelo/.claude/skills/conselho/scripts/leituras.test.mjs": {
+   "80ff2e48661fb46b": "5.89"
+  },
   "_modelo/.claude/skills/cortar-video/scripts/conferir-cortes.test.mjs": {
    "a1045566c598dc36": "5.78"
   },
@@ -6083,6 +6182,7 @@
    "6d3f576f24483336": "4.4",
    "836488ddaf23c759": "4.3",
    "98c048231a1a4d7c": "5.48",
+   "efd2d978c5756598": "5.89",
    "fc32a91f833b7f55": "5.25"
   },
   "_modelo/.claude/skills/gerar-imagens/scripts/compor-cena.test.mjs": {

@@ -31,6 +31,7 @@ existe pra ter algo funcionando cedo.
 - `referencias/fatos.md` desta pasta: todo preço, limite e regra que aparece nesta skill sai
   de lá, pelo id
 - `/segunda-opiniao` antes do "pode ir" do Passo 5
+- `/conselho`, se o projeto tem, no Passo 7 (opcional)
 
 ## Como usar os fatos
 
@@ -241,6 +242,21 @@ momento do gasto.
 
 Cada etapa lista as telas (T01, T02...) e os caminhos (C01, C02...) pelo código do mapa, as
 tabelas e as rotas.
+
+### Passo 7. Alguém de fora confere a planta (opcional)
+
+Erro na planta sai barato agora e caro depois da obra. Se o projeto tem o `/conselho`, perguntar uma
+vez, com o gasto de cada caminho:
+
+- **só os fatos (recomendado):** um leitor abre hoje a página oficial dos serviços, regras, limites e
+  preços de que a planta depende e diz o que mudou. O que o `fatos.md` conferiu há menos de 60 dias não
+  se confere de novo. Umas 2 conversas normais da cota;
+- **a planta inteira:** a reunião técnica do Conselho lê o plano, e os fatos vão junto. Umas 12 conversas,
+  ou mais num projeto com muita história. Vale quando o app cobra, guarda dado de cliente ou é G ou GG;
+- **seguir** pra próxima etapa.
+
+O que mudar o plano entra no `app/arquitetura.md` antes da `/app-visual`, e escolha do Passo 5 que cair
+volta pro gate.
 
 ## Saída
 

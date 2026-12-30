@@ -155,7 +155,9 @@ Cada defeito vai em `app/defeitos.md` no formato do `relatorio-defeito.md`: um n
 | 3, tem contorno | quebrada com um jeito de contornar, ou visivelmente errada |
 | 4, só visual | detalhe de aparência |
 
-Só entra na lista o que eu reproduzi. Suspeita fica numa lista separada, "a conferir".
+Só entra na lista o que eu reproduzi, ou o que a vistoria do `/conselho` conferiu no código, com o
+arquivo, a linha e o caminho escrito (quem faz o quê, e o que quebra). Suspeita fica numa lista
+separada, "a conferir".
 
 ### 5. Consertar
 
