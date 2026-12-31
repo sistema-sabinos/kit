@@ -47,7 +47,7 @@ Se escolher **tweet**, perguntar também:
 > 1. Seu nome (como quer que apareça no slide)
 > 2. Seu @ do Instagram
 > 3. Uma foto de perfil: abro a pasta `marca/` pra você, e você copia a foto pra lá com o nome `foto-perfil.jpg` (não arrasta pro chat). Se não tiver agora, uso as iniciais do seu nome
-> 4. Quer o badge azul de verificado ao lado do nome? (sim/não)"
+> 4. A sua conta do Instagram é verificada, com o selo azul ao lado do nome? (sim/não) Se for, ponho o selo no slide também"
 
 Pra foto de perfil, criar e abrir a pasta com `node .claude/skills/conectar/scripts/abrir-pasta.mjs marca` antes de mandar a pergunta.
 
@@ -57,10 +57,10 @@ Salvar essas informações na seção `## Perfil do autor` do guia visual da mar
 - **Nome:** [nome]
 - **Handle:** @[handle]
 - **Foto:** marca/foto-perfil.jpg (ou "iniciais" se não tiver)
-- **Badge verificado:** sim/não
+- **Badge verificado:** sim (conta verificada) ou não
 ```
 
-Se o design guide já tiver a seção "Perfil do autor" preenchida, não perguntar de novo.
+Se o design guide já tiver a seção "Perfil do autor" preenchida, não perguntar de novo. Exceção: badge com `sim` sem "conta verificada" do lado veio da pergunta antiga. Confirmar uma vez se a conta tem o selo e gravar a resposta, porque selo em conta sem ele engana quem lê.
 
 Se o usuário não souber ou não tiver preferência, usar **elaborado** como padrão.
 
@@ -117,7 +117,7 @@ O usuário fornece:
 Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM-DD-assunto-curto` (data de hoje, assunto em minúsculas, sem acento, com hífen). É a mesma pasta que a `/publicar-social` lê pra agendar:
 
 - `final/slide-01.png`, `final/slide-02.png`...: os slides prontos, em 4:5, e nada mais nessa pasta (no máximo 20 slides, o teto do Instagram; o TikTok leva até 10, então carrossel de 11 a 20 vai só pro Instagram, com um aviso de uma linha, e nenhum slide é cortado).
-- Slide em vídeo, só no Instagram: o carrossel mistura imagem e vídeo no Instagram. Recurso novo, ainda em teste pela Buffer: avisar a pessoa disso numa frase, e se a Buffer ou o Instagram recusar o post, refazer com aquele slide em imagem. O vídeo entra na sequência com o mesmo nome dos outros, em mp4 (`final/slide-03.mp4` no lugar do `slide-03.png`), na mesma proporção do primeiro slide (4:5, 1080x1350) e com até 60 s. Ele vem pronto, da pessoa ou da `/cortar-video`: o carrossel não grava vídeo. Com vídeo, o carrossel não vai pro TikTok, e a `/publicar-social` diz isso numa linha.
+- Slide em vídeo, só no Instagram: o carrossel mistura imagem e vídeo no Instagram. Recurso novo, ainda em teste pela Buffer: avisar a pessoa disso numa frase, e se a Buffer ou o Instagram recusar o post, refazer com aquele slide em imagem. O vídeo entra na sequência com o mesmo nome dos outros, em mp4 (`final/slide-03.mp4` no lugar do `slide-03.png`), na mesma proporção do primeiro slide (4:5, 1080x1350), porque o Instagram corta todos pela do primeiro, e com até 60 s. Ele vem pronto da pessoa, já em 4:5: o carrossel não grava vídeo. O corte da `/cortar-video` sai em pé (9:16) e a `/publicar-social` recusa essa mistura: ele vai sozinho, como Reel, e aquele slide do carrossel fica em imagem. Com vídeo, o carrossel não vai pro TikTok, e a `/publicar-social` diz isso numa linha.
 - `final-916/`: a versão em pé pro TikTok, se pedida, com o mesmo número de slides.
 - `post.md`: a legenda, no formato do molde da mídia social.
 - `roteiro.md`, `imagens/` e `html/`: o texto aprovado, as fotos e os HTMLs dos slides.
@@ -145,7 +145,7 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
 6. **Briefing rápido**, perguntar ao usuário (numa mensagem só):
    > "Antes de escrever, me confirma:
    > - Quantos slides? (padrão: 6 a 9; até 20 no Instagram, e acima de 10 o TikTok fica fora)
-   > - Algum slide em vídeo? (só no Instagram; o vídeo vem pronto, até 60 s, em pé 4:5)
+   > - Algum slide em vídeo? (só no Instagram; você me passa ele pronto, até 60 s, no formato dos slides, 1080 por 1350. Vídeo gravado em pé no celular vai num post só dele, como Reel)
    > - Vai querer imagem na capa ou dentro dos slides? Se sim, quantas imagens você tem?
    >   - Se tiver imagens: abro a pasta `producao/<slug>/imagens/` pra você; copia as fotos pra ela e me diz os nomes (não arrasta pro chat)
    >   - Se não tiver: faço um design visual que funciona bem sem foto
@@ -221,7 +221,7 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
 - Sem aberturas genéricas: "hoje vamos falar sobre", "neste carrossel você vai", "muitas pessoas perguntam"
 - Sem fechamentos fracos: "continue no próximo", "swipe pra ver mais", "não para por aí"
 - Sem CTA cordial: "espero que tenha gostado", "se esse conteúdo te ajudou", "não esqueça de seguir"
-- Sem travessões, a menos que o preferencias.md diga o contrário
+- Sem travessões, nem na legenda, a menos que o preferencias.md diga o contrário
 - Se soar como template, redação de vestibular ou post genérico de Instagram: reescrever do zero
 
 9. Gerar legenda Instagram:
@@ -242,7 +242,7 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
 
 1. Ler o guia visual da marca pra identidade visual (cores, fontes, logo)
 2. Ler `references/design-carrossel.md` pra regras de design (layouts, ritmo, imagens, elementos fixos)
-3. Criar HTMLs seguindo as regras do arquivo de design
+3. Criar HTMLs seguindo as regras do arquivo de design. Enfeite que passa da borda de propósito (número gigante, marca d'água) leva `data-sangra` no elemento dele, como em `<div class="fundo" data-sangra>04</div>`; frase que a pessoa tem de ler nunca leva. Texto e número que a pessoa lê vão escritos no elemento, fora do `content` do CSS, da numeração automática do `<ol>` e de bloco com `clip-path`: o passo 5 não mede esses três
 4. Salvar HTMLs em `producao/<slug>/html/`
 5. Renderizar, com o PNG direto em `final/` (1080x1350). **Slide 1 primeiro**, e mostrar pro usuário:
    ```bash
@@ -250,6 +250,8 @@ Cada carrossel é uma pasta `producao/<slug>/`, com `<slug>` no formato `AAAA-MM
    ```
 
 **CHECKPOINT:** Mostrar slide 1 renderizado. Se aprovado, renderizar os demais com o mesmo comando sem `--so`. Se pedir ajuste, editar o HTML e re-renderizar só aquele slide (`--so NN`). Mais de 20 HTMLs em `html/`: o script não grava nada, porque o Instagram aceita no máximo 20. De 11 a 20, grava todos e avisa numa linha que o TikTok fica fora. Slide em vídeo não tem HTML: o número dele fica sem `slide-NN.html`, e o mp4 entra direto em `final/` com esse número.
+
+**Slide reprovado.** O script mede o texto antes da foto. Se uma frase passa da borda, ou um bloco de dentro corta ela, o slide sai como `REPROVADO`, com a frase e a borda, e fica sem PNG (o antigo é apagado). Os outros são gravados. Arrumar o HTML com letra menor, quebra de linha ou bloco mais alto, e renderizar de novo com `--so NN`. Se só couber com menos texto, propor a frase mais curta e esperar o ok, porque o texto já foi aprovado. O carrossel só fecha, e só vai pra `/publicar-social`, com todos os slides em `final/`.
 
 Os PNGs ficam em `producao/<slug>/final/`, com nome `slide-01.png`, `slide-02.png`... (dois dígitos, é por esse nome que o agendador acha e ordena os slides).
 
@@ -263,7 +265,7 @@ Só vale pra carrossel de até 10 slides e sem vídeo (o teto do TikTok; acima d
 > "Quer a versão TikTok também? (1080x1920, formato vertical)"
 
 Se sim:
-- Adaptar os HTMLs: height 1920px, aumentar padding, ajustar espaçamento
+- Adaptar os HTMLs: height 1920px no slide e no `html,body`, aumentar padding, ajustar espaçamento
 - **Bottom safe zone:** deixar 484px livres embaixo (UI do TikTok sobrepõe; é a mesma folga de baixo que o sistema usa no vídeo em pé, o nível duro da régua de zona segura)
 - Salvar os HTMLs em `producao/<slug>/html-916/` e renderizar (1080x1920):
   ```bash
@@ -327,9 +329,6 @@ Imagem gerada por IA no slide deixa o `post.md` com `ia: sim`.
 ## Regras
 
 - Texto aprovado na Fase 1 não muda na Fase 2 (visual fiel ao texto)
-- Sempre mostrar slide 1 antes de renderizar os demais
-- Se o usuário pedir ajuste no visual, editar o HTML e re-renderizar apenas o slide alterado
-- Sem travessões no texto por padrão, a menos que preferencias.md diga o contrário
 - Se o setup já foi feito antes, não repetir as perguntas. Ir direto pro workflow
 - Se faltar algo no meio do caminho (ex: Playwright não instalado), resolver na hora sem travar
 - Cor, fonte e logo são da marca: mudam no guia visual da marca (linha "a marca" do Mapa no `AGENTS.md`). Layout, ritmo e elementos do formato carrossel mudam em `references/design-carrossel.md`

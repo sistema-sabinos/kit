@@ -6,10 +6,10 @@
 // Uso, da raiz do projeto (Chrome dedicado aberto e logado, ver /mercado-livre):
 //   node .claude/skills/montar-anuncio/scripts/simular.mjs --termo "bala de coco" --preco 39,90 --tipo classico --frete comprador --custo 15
 //   --termo  o que digitar na busca de categoria do simulador; o primeiro card sugerido e o escolhido
-//   --preco  preco do anuncio, com virgula ou ponto (39,90 ou 39.90)
+//   --preco  preco do anuncio, com virgula ou ponto (39,90 ou 39.90); 1.500 sao mil e quinhentos
 //   --tipo   classico | premium (padrao classico)
 //   --frete  gratis | comprador (padrao comprador; acima de R$ 79 o frete gratis e obrigatorio)
-//   --custo  custo do produto, opcional, com virgula ou ponto: com ele sai o lucro liquido, usando o imposto_pct de _contexto/mercado-livre.md
+//   --custo  custo do produto, opcional, com virgula ou ponto (1.500 ele recusa: escreva 1500 ou 1.50): com ele sai o lucro liquido, usando o imposto_pct de _contexto/mercado-livre.md
 // Saida: JSON com a categoria escolhida (texto do card), tarifa_venda, custo_envio, voce_recebe e, com --custo, lucro (imposto, lucro_liquido, margem_pct).
 //
 // Tela do simulador conferida ao vivo em 2026-09-24 com conta logada, em dois cenarios: classico
@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { conectar } from '../../mercado-livre/scripts/lib/chrome.mjs'
 import { sessaoDaPagina, AVISO } from '../../conectar/scripts/lib/navegador.mjs'
 import { carregarConfiguracao, exigir } from '../../mercado-livre/scripts/lib/config.mjs'
+import { valor } from '../../mercado-livre/scripts/margem.mjs'
 import { realpathSync } from 'node:fs'
 
 export const URL_SIMULADOR = 'https://www.mercadolivre.com.br/simulador-de-custos'
@@ -36,18 +37,19 @@ export function numero(s) {
   return limpo && Number.isFinite(n) ? n : null
 }
 
-// O campo de preco do simulador e mascarado e se digita com virgula: '39.9' vira '39,90'
+// O campo de preco do simulador e mascarado e se digita com virgula: '39.9' vira '39,90'. A leitura e a
+// mesma do margem.mjs, que o auditor roda com o mesmo --preco: '1.500' sao mil e quinhentos nos dois
 export function precoParaDigitar(entrada) {
-  const n = Number(String(entrada ?? '').trim().replace(',', '.'))
-  if (!Number.isFinite(n) || n <= 0) throw new Error(`preco invalido: "${entrada}". Use algo como 39,90`)
-  return n.toFixed(2).replace('.', ',')
+  return valor('preco', entrada, { positivo: true }).toFixed(2).replace('.', ',')
 }
 
-// --custo vem dos contratos do pipeline, que escrevem decimal com ponto (30.00, 22.5), nunca com
-// milhar: diferente do numero() do resumo da pagina, aqui ponto e virgula sao sempre o decimal.
+// --custo vem dos contratos do pipeline, que escrevem decimal com ponto (30.00, 22.5): ponto e virgula sao o
+// decimal. Com tres casas (1.500) da pra ler como milhar tambem, e o palpite errado muda o lucro por mil: recusa
 export function custoInformado(entrada) {
   const s = String(entrada ?? '').trim()
-  const n = Number(s.replace(',', '.'))
+  const [, inteiro, tres] = s.match(/^([1-9]\d{0,2})[.,](\d{3})$/) || []
+  if (tres) throw new Error(`custo invalido: "${entrada}" da pra ler de dois jeitos. Escreva ${inteiro}${tres} se e o valor cheio, ou ${Number(`${inteiro}.${tres}`).toFixed(2)} se e com centavos`)
+  const n = Number(/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.'))
   if (!s || !Number.isFinite(n) || n < 0) throw new Error(`custo invalido: "${entrada}". Use algo como 15,90`)
   return n
 }

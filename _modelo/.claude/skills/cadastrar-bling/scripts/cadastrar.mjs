@@ -32,6 +32,7 @@ import { RAIZ } from '../../mercado-livre/scripts/lib/raiz.mjs'
 import { carregarConfiguracao, exigir } from '../../mercado-livre/scripts/lib/config.mjs'
 import { clienteBling } from '../../mercado-livre/scripts/lib/bling-api.mjs'
 import { slugDe, lerJson, gravarJson, conferirAuditoria, marcaDaFicha, marcaNoTitulo, palavraProibidaNoTitulo, dataLocal } from '../../mercado-livre/scripts/lib/pipeline.mjs'
+import { buracosDoAnuncio } from '../../mercado-livre/scripts/lib/buracos.mjs'
 
 // CSV do contrato 0: virgula separa, aspas protegem, aspas dobradas viram uma.
 export function lerCsv(texto) {
@@ -101,7 +102,11 @@ export function montarPayload({ copy, decisao, linha, config, categoriaId, modal
   // marca fora da regra trava (igual a publicar-marketplace): o payload nao nasce, e o --enviar nao acha o que mandar
   const marca = marcaDaFicha({ copy, decisao }) || marcaNoTitulo({ copy, decisao }) || palavraProibidaNoTitulo({ copy })
   if (marca) throw new Error(marca)
-  const peso = Number(linha?.peso_g)
+  // lugar por preencher trava igual: do Bling o anuncio segue pro Mercado Livre
+  const buracos = buracosDoAnuncio(copy)
+  if (buracos.length) throw new Error(buracos.join('\n'))
+  // 5.118: "1.050" no peso do catalogo sao 1050 g
+  const peso = Number(/^[1-9]\d{0,2}(?:\.\d{3})+$/.test(linha?.peso_g) ? linha.peso_g.replace(/\./g, '') : linha?.peso_g)
   if (decisao?.tipo !== 'kit' && peso > 0) { p.pesoLiquido = peso / 1000; p.pesoBruto = peso / 1000 } else pendencias.push('peso: pesar o produto embalado e preencher no Bling (peso errado custa frete em toda venda)')
   const dim = decisao?.tipo === 'kit' ? null : dimensoesDe(linha?.dimensoes_cm)
   if (dim) p.dimensoes = dim
@@ -112,8 +117,11 @@ export function montarPayload({ copy, decisao, linha, config, categoriaId, modal
   if (estoque !== null) {
     if (config.deposito_id) { p._depositoId = Number(config.deposito_id); p._estoque = estoque } else pendencias.push('estoque pedido, mas a configuracao nao tem deposito_id')
   }
+  // o custo do catalogo e decimal com ponto: com tres casas da pra ler como milhar tambem, e ninguem adivinha
+  const [, inteiro, tres] = decisao?.custo_total == null ? String(linha?.custo ?? '').trim().match(/^([1-9]\d{0,2})[.,](\d{3})$/) || [] : []
   const custo = decisao?.custo_total ?? Number(linha?.custo)
-  if (cnpj && custo > 0) p._fornecedor = { cnpj: String(cnpj), custo }
+  if (tres) pendencias.push(`custo "${linha.custo}" do catalogo da pra ler de dois jeitos: escreva ${inteiro}${tres}.00 ou ${inteiro}.${tres.slice(0, 2)} no catalogo-analisado.csv e monte outra vez`)
+  else if (cnpj && custo > 0) p._fornecedor = { cnpj: String(cnpj), custo }
   else pendencias.push('custo: sem o CNPJ do fornecedor em fornecedores/<f>/bling.json, o custo nao entra no Bling')
   return { payload: p, pendencias }
 }
@@ -315,7 +323,8 @@ export function payloadParaEnviar(slug, raiz = RAIZ) {
   if (!payload) throw new Error(`nao existe anuncios/${slug}/bling-payload.json: rode --montar antes`)
   const decisao = lerJson(join(raiz, 'dados', 'pipeline', slug, 'decisao.json'))
   const marca = marcaDaFicha({ copy: { ficha: { Marca: payload.marca } }, decisao }) || marcaNoTitulo({ copy: { titulo: payload.nome }, decisao }) || palavraProibidaNoTitulo({ copy: { titulo: payload.nome } })
-  if (marca) throw new Error(marca)
+  const buracos = buracosDoAnuncio({ titulo: payload.nome, descricao: payload.descricaoCurta, gtin: payload.gtin, ficha: { Marca: payload.marca } })
+  if (marca || buracos.length) throw new Error(marca || buracos.join('\n'))
   return payload
 }
 

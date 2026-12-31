@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, copyFileSync, symlinkSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -456,7 +456,51 @@ test('5.117: codigo Pix e imagem embutida em maiuscula passam limpos', () => {
   }
 })
 
+// 5.118: a chave do Google criada no AI Studio desde 2026-05-28 trocou o AIza por AQ.Ab8R e passava solta na linha. Formato pelo
+// varredor do proprio Google (github.com/google/osv-scalibr, veles/secrets/gcpexpressmode/detector.go, 2026-12-30): mais 46
+test('5.118: chave nova do Google solta na linha e segurada; texto, nome de arquivo, hash e imagem com AQ passam', () => {
+  const corpo = 'N6' + 'aB3d_-'.repeat(7) + 'xY', nova = 'AQ' + '.Ab8R' + corpo
+  assert.equal(corpo.length, 46, 'canario: a isca tem o tamanho que o Google publica')
+  for (const linha of [
+    nova,
+    'a Ana mandou esta aqui: ' + nova + ', guarda pra mim',
+    '- ' + nova + '.',
+    'GEMINI_API_KEY=' + nova,
+    '"x-goog-api-key": "' + nova + '",',
+    'https://generativelanguage.googleapis.com/v1beta/models?key=' + nova,
+    // a velha continua valendo
+    'AI' + 'za' + 'aB3d_'.repeat(7),
+  ]) assert.equal(caraDeChave(linha), 'chave do Google', `passou: ${linha.slice(0, 24)}`)
+  for (const linha of [
+    'AQ. e a sigla de agua quente na planta do banheiro',
+    'Perguntas em FAQ.' + 'aB3dE5fG7h'.repeat(5),
+    'comeca com AQ.Ab8R e segue ate o fim',
+    'GEMINI_API' + '_KEY=AQ.Ab8RN6...',
+    'fotos/AQ.Abertura_da_Loja_Nova_do_Centro_com_Desconto_de_Inauguracao_2026_Final.jpg',
+    'planilhas/AQ.Relatorio-de-Vendas-da-Loja-do-Centro-2026-12-30-Versao-Final-Revisada-2.xlsx',
+    'AQ.' + 'a1b2c3d4e5f60718'.repeat(4),
+    'data:image/png;base64,iVBORw0KGgoAQAb8R' + corpo + corpo,
+    // o ponto que separa as partes de um login: a de antes pode terminar em AQ
+    'eyJhbGciOiJIUzI1NiJ' + 'AQ' + '.' + 'eyJzdWIiOiIx' + corpo,
+  ]) assert.equal(caraDeChave(linha), null, `falso positivo: ${linha.slice(0, 60)}`)
+  const dir = mkdtempSync(join(tmpdir(), 'auto-sync-google-'))
+  try {
+    git(dir, 'init', '-q', '-b', 'main')
+    configurar(dir)
+    writeFileSync(join(dir, 'anotado.md'), 'reuniao de hoje\n' + nova + '\n')
+    writeFileSync(join(dir, 'nota.md'), 'a sigla AQ. fica na planta\n')
+    git(dir, 'add', 'anotado.md', 'nota.md')
+    assert.deepEqual(conferirPreparados(dir), [{ rel: 'anotado.md', motivo: 'tem cara de chave do Google' }])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 // Conselho, 2026-12-30: a chave publica antes da secreta, ou o banco local antes do de verdade, escondia a segunda
+test('5.118: token novo da Cloudflare solto na linha e segurado, e nome parecido passa', () => {
+  const corpo = 'aB3dE5fG7h'.repeat(4) + '1a2b3c4d'
+  for (const inicio of ['cfk_', 'cfut_', 'cfat_']) assert.equal(caraDeChave(`anotei: ${inicio}${corpo}`), 'token da Cloudflare', inicio)
+  for (const passa of ['cfat_resumo_do_mes.md', `cfx_${corpo}`, 'ver cfut_ na documentação']) assert.equal(caraDeChave(passa), null, passa)
+})
+
 test('5.116: a chave que nao e a primeira da linha tambem conta', () => {
   const real = 'postgres' + 'ql://postgres.abcdef:' + 'S3nh4Forte9' + '@aws-0-sa-east-1.pooler.supabase.com:6543/postgres'
   for (const [linha, tipo] of [
@@ -1001,4 +1045,55 @@ test('o .gitignore do molde e o da pasta-mae passam na conferencia do auto-sync'
       assert.deepEqual(segredoForaDoBackup(dir), { faltam: [] }, gi)
     } finally { rmSync(dir, { recursive: true, force: true }) }
   }
+})
+
+// 5.118: tres linhas do auto-sync que nenhum outro teste via cair. Aqui, e nao nos arquivos do backup que para, porque la cada teste a
+// mais custa uma rodada inteira de mutante
+test('5.118: arquivo que outro programa prende logo depois do add se confere pela copia', { skip: process.platform !== 'win32' && 'so o Windows prende arquivo aberto' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'auto-sync-preso-')), arq = join(dir, 'anotacoes.md')
+  let preso
+  try {
+    git(dir, 'init', '-q')
+    configurar(dir)
+    writeFileSync(arq, `a chave: ${CHAVE_FALSA}\n`)
+    // hora velha: arquivo do mesmo instante da lista o git le de novo, e preso ele contaria como mexido
+    utimesSync(arq, new Date(2026, 8, 1), new Date(2026, 8, 1))
+    git(dir, 'add', 'anotacoes.md')
+    preso = spawn('powershell', ['-NoProfile', '-Command', "$f = [IO.File]::Open($env:ALVO, 'Open', 'ReadWrite', 'None'); 'preso'; Start-Sleep 60"], { env: { ...process.env, ALVO: arq }, stdio: ['ignore', 'pipe', 'ignore'] })
+    await new Promise((pronto, falhou) => { preso.stdout.once('data', pronto); preso.once('close', () => falhou(new Error('canario: o arquivo nao ficou preso'))) })
+    assert.throws(() => readFileSync(arq), /EBUSY|EPERM|EACCES/, 'canario: daqui ninguem le')
+    assert.equal(git(dir, 'diff', '--name-only'), '', 'canario: pro git ele nao mudou')
+    assert.deepEqual(conferirPreparados(dir), [{ rel: 'anotacoes.md', motivo: 'tem cara de chave de API' }])
+  } finally {
+    preso?.kill()
+    rmSync(dir, { recursive: true, force: true, maxRetries: 50, retryDelay: 100 })
+  }
+})
+
+test('5.118: arquivo que virou pasta com Git proprio conta uma vez so na idade do backup', () => {
+  const r = montar(), pasta = join(r.a, 'notas.md')
+  try {
+    rmSync(pasta)
+    mkdirSync(pasta)
+    git(pasta, 'init', '-q', '-b', 'main')
+    configurar(pasta)
+    writeFileSync(join(pasta, 'tela.md'), 'x\n')
+    git(pasta, 'add', 'tela.md')
+    git(pasta, 'commit', '-q', '-m', 'x')
+    git(r.a, 'add', 'notas.md')
+    assert.match(git(r.a, 'ls-files', '-s', 'notas.md'), /^160000 /, 'canario: entrou como ponteiro')
+    assert.equal(idadeBackup(r.a, AGORA).foraDoBackup, 1)
+  } finally { rmSync(r.raiz, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }
+})
+
+// o aviso fala em copia que "ainda esta vindo": o git que baixa noutra janela segura a trava ate o fim, e sem ela ele nao fecha a lista
+test('5.118: trazer o resto com a copia ainda vindo noutra janela nao tira a trava do git dela', () => {
+  const r = montar(), c = join(r.raiz, 'c'), trava = join(c, '.git', 'index.lock')
+  try {
+    execFileSync('git', ['clone', '-q', '--no-checkout', r.remoto, c])
+    writeFileSync(trava, '')
+    const t = spawnSync(process.execPath, [SCRIPT, '--trazer', c], { cwd: tmpdir(), encoding: 'utf8' })
+    assert.deepEqual([t.status, (t.stdout + t.stderr).trim()], [0, 'Tudo aqui'])
+    assert.ok(existsSync(trava), 'a trava era do outro git')
+  } finally { rmSync(r.raiz, { recursive: true, force: true }) }
 })

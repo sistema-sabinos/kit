@@ -79,8 +79,10 @@
   porta mudou, o servidor `navegador` caiu): na conversa, investigar o que
   mudou, tentar consertar (ajustar o script ou a receita do projeto, ligar
   de novo) ou passar pra outro degrau da escada do `/conectar`, e contar à
-  pessoa, em poucas linhas, o que houve e o que fez. O `.env` só se lê, nunca
-  se altera, e a senha nunca se troca. Script sozinho segue sem IA: ele para e deixa o recado, e
+  pessoa, em poucas linhas, o que houve e o que fez. Valor que está no `.env`
+  nunca se altera, e a senha nunca se troca: chave nova quem cola é a pessoa, no
+  arquivo que o `chave.mjs abrir` abre (seção "Colar a chave" do `/conectar`).
+  Script sozinho segue sem IA: ele para e deixa o recado, e
   quem investiga é o robô na próxima conversa.
 - Resultado só vale o que foi lido na página. Nunca completar com número
   "provável".

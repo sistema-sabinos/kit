@@ -133,6 +133,9 @@ separado), ou o projeto virando, na prática, um negócio à parte.
 4. Refazer a ponte do Codex (`.agents/skills`): no Windows ela guarda o
    caminho antigo e para de funcionar em silêncio. É só pedir "refaz a ponte
    do Codex" dentro da pasta nova.
+5. Agendar os robôs de novo: a tarefa do computador também guarda o caminho
+   antigo e para de rodar em silêncio. É só pedir "agenda meus robôs de novo"
+   dentro da pasta nova.
 
 ### O que conferir depois de mover
 

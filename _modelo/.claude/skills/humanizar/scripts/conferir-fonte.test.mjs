@@ -43,7 +43,7 @@ function rodar(argv, cwd) {
 function projeto(raiz, comLib = true) {
   const scripts = join(raiz, '.claude', 'skills', 'humanizar', 'scripts')
   mkdirSync(scripts, { recursive: true })
-  for (const f of ['varrer.mjs', 'conferir-fonte.mjs']) cpSync(join(AQUI, f), join(scripts, f))
+  for (const f of ['varrer.mjs', 'conferir-fonte.mjs', 'lib/pendencia.mjs']) cpSync(join(AQUI, f), join(scripts, f))
   if (comLib) cpSync(LIB, join(raiz, '.claude', 'skills', 'ler-avaliacoes', 'scripts', 'lib'), { recursive: true })
 }
 
@@ -405,4 +405,52 @@ test('CF27: tabela com tabulacao (colada da planilha) e lida antes da normalizac
   assert.deepEqual(r, ['preco R$ 1600', 'prazo 25 dias'])
   // recuo com tabulacao no comeco da linha continua recuo
   assert.deepEqual(fora('Site por R$ 1500.', TAB + 'Ele disse que paga 1500 o site.'), [])
+})
+
+// ---------- lugar por preencher (5.118): a proposta com buraco saia com codigo 0 ----------
+
+test('CF28: lugar por preencher reprova com a linha, e a mesma proposta sem os quatro buracos passa', () => comPasta(r => {
+  const proposta = (valor, prazo, comeco, contato) => ['<!DOCTYPE html>', '<html><body>', `<p>Investimento: ${valor}</p>`, `<p>Entrega: ${prazo}</p>`, `<p>Come${CEDILHA}o: ${comeco}</p>`, `<p>Fale com a gente: ${contato}</p>`, '</body></html>'].join(LF)
+  writeFileSync(join(r, 'fonte.txt'), 'Site por R$ 1.500, entrega em 20 dias, depois da entrada. Contato (11) 98765-4321.')
+  writeFileSync(join(r, 'certa.html'), proposta('R$ 1.500', '20 dias', 'depois da entrada', '(11) 98765-4321'))
+  writeFileSync(join(r, 'buraco.html'), proposta('[PREENCHER]', '[PREENCHER: prazo]', '[a confirmar]', '{{CONTATO}}'))
+  const certa = rodar(['--texto', 'certa.html', '--fonte', 'fonte.txt'], r)
+  assert.match(certa.saida, /os 3 numeros do texto estao na fonte/, 'canario: a conferencia leu a proposta')
+  assert.equal(certa.codigo, 0, certa.saida)
+  const buraco = rodar(['--texto', 'buraco.html', '--fonte', 'fonte.txt'], r)
+  assert.ok(buraco.saida.length > 0)
+  assert.equal(buraco.codigo, 1, buraco.saida)
+  assert.match(buraco.saida, /4 lugares do texto ainda estao por preencher/)
+  assert.deepEqual(buraco.saida.split(LF).filter(l => l.startsWith('linha ')),
+    ['linha 3, por preencher: [PREENCHER]', 'linha 4, por preencher: [PREENCHER: prazo]', 'linha 5, por preencher: [a confirmar]', 'linha 6, por preencher: {{CONTATO}}'])
+}))
+
+test('CF29: no HTML conta o buraco do endereco do botao e o do desenho; script, estilo, comentario e imagem embutida ficam fora', () => {
+  const html = [
+    '<!DOCTYPE html>',
+    '<html><head><style>.a::after { content: "{{X}}" }</style><script>const t = "[PREENCHER]"</script></head>',
+    '<body><!-- [PREENCHER] logo -->',
+    '<img alt="Logo" src="data:image/png;base64,AA/XX/XX+XX/XX">',
+    '<a href="https://exemplo.invalido/',
+    '[PREENCHER]">Aceitar</a>',
+    '<svg viewBox="0 0 10 10"><text x="1" y="2">{{TOTAL}}</text></svg>',
+    '<p>Prazo: <strong>[a</strong> confirmar]</p>',
+    '</body></html>',
+  ].join(LF)
+  const r = conferir(html, 'Site.', { hoje: HOJE })
+  assert.deepEqual(r.pendencias.map(p => [p.linha, p.texto]), [[6, '[PREENCHER]'], [7, '{{TOTAL}}'], [8, '[a confirmar]']])
+})
+
+test('CF30: buraco reprova mesmo sem numero no texto, e o recado diz que rascunho se mostra a pessoa', () => {
+  const r = conferir('Garantia: [PREENCHER]', 'Site.', { hoje: HOJE })
+  const s = mostrar(r)
+  assert.match(s, /nada pra conferir/, 'canario: o texto nao tem numero')
+  assert.match(s, /1 lugar do texto ainda esta por preencher/)
+  assert.match(s, /Pergunte a pessoa, troque pela resposta e rode de novo/)
+  assert.match(s, /rascunho/)
+  // numero fora da fonte e buraco no mesmo texto: as duas listas saem
+  const dois = mostrar(conferir('Valor R$ 900.' + LF + 'Prazo: [a confirmar]', 'Site.', { hoje: HOJE }))
+  assert.ok(dois.includes('linha 1, preco: R$ 900') && dois.includes('linha 2, por preencher: [a confirmar]'), dois)
+  // texto sem buraco nao ganha linha nenhuma
+  assert.ok(!mostrar(conferir('Site com [Kit 3].', 'Site com 3 kits.', { hoje: HOJE })).includes('por preencher'))
 })

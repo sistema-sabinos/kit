@@ -52,6 +52,8 @@ test('a lingua nao vai fixa: o whisper detecta en e ela sai no topo do .txt, com
     assert.equal(r.status, 0, r.stderr)
     const parametros = JSON.parse(readFileSync(join(d, 'registro.json'), 'utf8'))
     assert.equal('language' in parametros, false, `language foi fixo: ${JSON.stringify(parametros)}`)
+    // 5.118: Reel so com musica voltava como frase inventada na analise
+    assert.equal(parametros.vad_filter, true, 'o filtro de fala ligado')
     // write_text do Python grava CRLF no Windows e LF no Mac: compara por linha
     assert.deepEqual(readFileSync(join(d, 'reel.txt'), 'utf8').split(/\r?\n/), ['lingua: en', '', 'Buy one, get one free.'])
   } finally {

@@ -1,10 +1,13 @@
 // Confere a lista de cortes que a IA propos (cortes.json) contra a transcricao, antes de mostrar ao aluno e
 // antes de cortar. Recusa: duracao fora de 10 s a 180 s (3 min, o teto da recomendacao pra quem nao segue o
-// perfil), cortes que se sobrepoem, motivo com menos de duas palavras, titulo, gancho ou legenda vazios, e o
-// video sem direito de uso: sem o campo "origem", com "terceiro", ou "autorizado" sem "autorizacao".
-// Inicio e fim se encaixam na fronteira da palavra mais perto, com a mesma folga do corte sugerido do motor
-// (0,20 s antes e 0,15 s depois, nunca passando do meio da pausa ate a palavra vizinha:
-// editar-video/motor/scripts/assistir-cru.py, cortes_sugeridos).
+// perfil), cortes que se sobrepoem, motivo com menos de duas palavras, titulo, gancho ou legenda vazios, gancho
+// que nao e falado no comeco do trecho, trecho sem fala, e o video sem direito de uso: sem o campo "origem", com
+// "terceiro", ou "autorizado" sem "autorizacao".
+// Inicio e fim caem na borda de uma palavra. Tempo a menos de 1 s do comeco ou do fim de uma frase vale essa borda, porque a
+// transcricao mostra frases e quem olha o relogio do video pede em segundo inteiro; longe delas, a palavra entra quando o
+// pedido passa da metade dela. A folga e a do corte sugerido do motor (0,20 s antes e 0,15 s depois, nunca passando do meio
+// da pausa ate a palavra vizinha: editar-video/motor/scripts/assistir-cru.py, cortes_sugeridos). Tempo no silencio vale como
+// foi pedido, parando antes da palavra vizinha, e a lista diz quantos segundos sem fala entraram naquela ponta.
 //
 // uso: node .claude/skills/cortar-video/scripts/conferir-cortes.mjs <pasta-do-corte>
 //      (le <pasta>/cortes.json e <pasta>/palavras.json; imprime a lista encaixada, em linhas curtas)
@@ -13,35 +16,81 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RAIZ } from '../../conectar/scripts/lib/raiz.mjs'
-import { lerPalavras, relogio } from './frases.mjs'
+import { agruparFrases, lerPalavras, relogio } from './frases.mjs'
 
 export const MIN_S = 10
 export const MAX_S = 180
 export const FOLGA_ANTES = 0.2
 export const FOLGA_DEPOIS = 0.15
+const PERTO = 1 // segundos: a distancia em que a borda da frase vale mais que o tempo pedido
 export const ORIGENS = ['meu', 'autorizado', 'terceiro']
+const NA_LISTA = 10 // palavras do comeco e do fim do trecho que a lista mostra
 
 const texto = (v) => typeof v === 'string' && v.trim().length > 0
 const palavrasDe = (v) => (texto(v) ? v.trim().split(/\s+/).length : 0)
 const r2 = (n) => Math.round(n * 100) / 100
 
-function maisPerto(palavras, campo, alvo) {
-  let k = 0
-  for (let i = 1; i < palavras.length; i++) if (Math.abs(palavras[i][campo] - alvo) < Math.abs(palavras[k][campo] - alvo)) k = i
-  return k
+// As bordas de frase perto do pedido, cada uma com a palavra que ela deixa na ponta do trecho e ate onde vai o silencio. O
+// pedido que ja entrou na frase vizinha, a menos de 1 s, deixa ela de fora e leva o silencio de entre as duas.
+function bordasDeFrase(inicio, fim, palavras) {
+  const doInicio = [], doFim = []
+  let a = 0
+  for (const f of agruparFrases(palavras)) {
+    const z = a + f.palavras - 1
+    doInicio.push({ longe: Math.abs(inicio - f.ini), palavra: a, silencio: f.ini })
+    doFim.push({ longe: Math.abs(fim - f.fim), palavra: z, silencio: f.fim })
+    if (inicio <= f.fim) doInicio.push({ longe: f.fim - inicio, palavra: z + 1, silencio: inicio })
+    if (fim >= f.ini) doFim.push({ longe: fim - f.ini, palavra: a - 1, silencio: fim })
+    a = z + 1
+  }
+  return [doInicio, doFim].map((bordas) => bordas.reduce((x, y) => (y.longe < x.longe ? y : x), { longe: PERTO }))
 }
 
-// palavras em segundos, na ordem (saida do lerPalavras). Devolve o inicio e o fim encaixados, ou null.
+// palavras em segundos, na ordem (saida do lerPalavras). Devolve o inicio e o fim encaixados, a primeira e a ultima palavra
+// e os segundos sem fala de cada ponta (mudo), ou null quando ninguem fala entre os dois tempos.
 export function encaixar(inicio, fim, palavras) {
-  const i = maisPerto(palavras, 'ini', inicio)
-  const j = maisPerto(palavras, 'fim', fim)
-  if (j < i) return null
-  const a = palavras[i], b = palavras[j]
-  const antes = i > 0 ? (palavras[i - 1].fim + a.ini) / 2 : 0
-  const depois = j + 1 < palavras.length ? (b.fim + palavras[j + 1].ini) / 2 : Infinity
-  const ini = Math.max(0, Math.min(a.ini, Math.max(a.ini - FOLGA_ANTES, antes)))
-  const fi = Math.max(b.fim, Math.min(b.fim + FOLGA_DEPOIS, depois))
-  return { inicio: r2(ini), fim: r2(fi), primeira: i, ultima: j }
+  const meio = (p) => (p.ini + p.fim) / 2
+  const [bi, bf] = bordasDeFrase(inicio, fim, palavras)
+  const i = bi.palavra ?? palavras.findIndex((p) => inicio <= meio(p))
+  const j = bf.palavra ?? palavras.findLastIndex((p) => fim >= meio(p))
+  if (i < 0 || j < i) return null
+  const a = palavras[i], b = palavras[j], antes = palavras[i - 1], depois = palavras[j + 1]
+  const ini = Math.max(0, Math.min(a.ini, Math.max(a.ini - FOLGA_ANTES, antes ? (antes.fim + a.ini) / 2 : 0)))
+  const fi = Math.max(b.fim, Math.min(b.fim + FOLGA_DEPOIS, depois ? (b.fim + depois.ini) / 2 : Infinity))
+  // o silencio pedido entra, sem pisar na folga da palavra vizinha
+  const de = Math.min(ini, Math.max(bi.silencio ?? inicio, antes ? antes.fim + FOLGA_DEPOIS : 0))
+  const ate = Math.max(fi, Math.min(bf.silencio ?? fim, depois ? depois.ini - FOLGA_ANTES : Infinity))
+  return { inicio: r2(de), fim: r2(ate), primeira: i, ultima: j, mudo: { inicio: r2(a.ini - de), fim: r2(ate - b.fim) } }
+}
+
+// O silencio que entrou no corte, dito pro aluno. Menos de meio segundo e so a folga.
+function linhasSemFala(mudo) {
+  return [['começo', mudo.inicio], ['fim', mudo.fim]].filter(([, seg]) => seg >= 0.5).map(([lado, seg]) => {
+    const n = seg.toFixed(1).replace('.0', '')
+    return `No ${lado}: mais ${n.replace('.', ',')} segundo${Number(n) < 2 ? '' : 's'} sem fala.`
+  })
+}
+
+const soltas = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+// quantas palavras de a aparecem em b na mesma ordem (a maior sequencia comum)
+function emOrdem(a, b) {
+  let linha = Array(b.length + 1).fill(0)
+  for (const x of a) {
+    const nova = [0]
+    b.forEach((y, k) => nova.push(x === y ? linha[k] + 1 : Math.max(linha[k + 1], nova[k])))
+    linha = nova
+  }
+  return linha[b.length]
+}
+
+// O gancho e a primeira frase do trecho, como foi falada: metade das palavras dele, na ordem, tem de estar no comeco,
+// com ate 5 de entrada antes ("entao, gente, olha so"). Palavra que o transcritor ouviu diferente passa, e frase de
+// outro trecho nao: em 4000 ganchos sorteados de 87 textos do kit, todo gancho certo com uma palavra trocada passou, e
+// 0,4% dos de outro trecho (2026-12-31)
+function ganchoNoComeco(gancho, fala) {
+  const g = soltas(gancho)
+  return g.length > 0 && emOrdem(g, soltas(fala.slice(0, g.length + 5).join(' '))) >= g.length / 2
 }
 
 export function conferirCortes(dados, listaPalavras) {
@@ -80,11 +129,15 @@ export function conferirCortes(dados, listaPalavras) {
     if (c.fim <= c.inicio) { erros.push(`${nome}: o fim (${c.fim}) vem antes do inicio (${c.inicio})`); return }
     if (!palavras.length) return
     const e = encaixar(c.inicio, c.fim, palavras)
-    if (!e) { erros.push(`${nome}: depois de encaixar na palavra, o fim caiu antes do inicio; confira os tempos na transcricao`); return }
+    if (!e) { erros.push(`${nome}: ninguem fala entre ${c.inicio} e ${c.fim} s; confira os tempos na transcricao`); return }
     const duracao = r2(e.fim - e.inicio)
     if (duracao < MIN_S) erros.push(`${nome}: tem ${duracao} s depois do encaixe na palavra, abaixo de ${MIN_S} s`)
     if (duracao > MAX_S) erros.push(`${nome}: tem ${duracao} s depois do encaixe na palavra e passa de ${MAX_S} s (3 min); encurte o trecho`)
-    cortes.push({ n, inicio: e.inicio, fim: e.fim, duracao, titulo: c.titulo, gancho: c.gancho, motivo: c.motivo, legenda: c.legenda, pedido: { inicio: c.inicio, fim: c.fim } })
+    // o que o trecho fala de verdade no comeco e no fim: e isso que a lista mostra, no lugar do gancho digitado
+    const fala = palavras.slice(e.primeira, e.ultima + 1).map((p) => p.texto), resto = fala.length > NA_LISTA ? '...' : ''
+    const comeca = fala.slice(0, NA_LISTA).join(' ') + resto, termina = resto + fala.slice(-NA_LISTA).join(' ')
+    if (texto(c.gancho) && !ganchoNoComeco(c.gancho, fala)) erros.push(`${nome}: o gancho digitado ("${c.gancho}") nao esta no comeco do trecho, que comeca com "${comeca}" e termina com "${termina}". Trecho errado: acerte o inicio e o fim. Trecho certo: copie no gancho a primeira frase dele`)
+    cortes.push({ n, inicio: e.inicio, fim: e.fim, duracao, titulo: c.titulo, gancho: c.gancho, comeca, termina, mudo: e.mudo, motivo: c.motivo, legenda: c.legenda, pedido: { inicio: c.inicio, fim: c.fim } })
   })
 
   const ordem = [...cortes].sort((a, b) => a.inicio - b.inicio)
@@ -99,8 +152,9 @@ export function resumo(r) {
   if (!r.ok) return ['Lista recusada:', ...r.erros.map((e) => `- ${e}`)].join('\n')
   const dono = r.origem === 'meu' ? 'seu' : `autorizado (${r.autorizacao})`
   return [
-    `${r.cortes.length} cortes conferidos. Video: ${dono}.`,
-    ...r.cortes.map((c) => `${c.n}. ${relogio(c.inicio)} a ${relogio(c.fim)} (${Math.round(c.duracao)} s) ${c.titulo}. Gancho: "${c.gancho}"`),
+    `${r.cortes.length} cortes conferidos. Vídeo: ${dono}.`,
+    ...r.cortes.flatMap((c) => [`${c.n}. ${relogio(c.inicio)} a ${relogio(c.fim)} (${Math.round(c.duracao)} s) ${c.titulo}`,
+      ...[`Começa: "${c.comeca}"`, `Termina: "${c.termina}"`, ...linhasSemFala(c.mudo)].map((l) => `   ${l}`)]),
   ].join('\n')
 }
 

@@ -17,8 +17,7 @@ Nada é publicado por esta skill. Os vídeos ficam numa pasta do projeto, pronto
 ## Como funciona, em palavras simples
 
 - **whisper** é o "ouvido" que roda no computador do aluno, sem custo, e escreve o
-  que foi falado com o segundo exato de cada palavra. Daí saem a lista de trechos e
-  a legenda.
+  que foi falado com o tempo de cada palavra. Daí saem a lista de trechos e a legenda.
 - **Corte** é um trecho do vídeo longo que vira um vídeo curto, sozinho.
 - **Gancho** é a primeira frase do corte, a que segura quem está passando o dedo na
   tela.
@@ -35,7 +34,7 @@ inteiro da pasta, no formato `AAAA-MM-DD-assunto-curto`. Dentro dela:
 | `corte-NN/final/corte-NN.mp4` | o vídeo pronto de cada corte |
 | `corte-NN/post.md` | a legenda do post e o título do Short |
 | `corte-NN/conferencia.md` | o resultado da conferência de cada corte |
-| `lista.md` | todos os cortes, com título, duração, gancho, motivo e legenda |
+| `lista.md` | todos os cortes, com título, duração, como começam e terminam, motivo e legenda |
 
 ## Antes de tudo
 
@@ -75,7 +74,11 @@ inteiro da pasta, no formato `AAAA-MM-DD-assunto-curto`. Dentro dela:
 
 Se a pasta já tem um `palavras.json` (de uma rodada anterior, ou uma transcrição
 pronta no mesmo formato: lista de `{ "text", "startMs", "endMs" }`), pule a
-transcrição e vá direto pro `frases.mjs` abaixo.
+transcrição e rode só isto:
+
+```
+node .claude/skills/cortar-video/scripts/frases.mjs producao/cortes/<slug>/palavras.json producao/cortes/<slug>/transcricao.md
+```
 
 Antes de transcrever, avise o tempo e espere o sim:
 
@@ -85,24 +88,24 @@ Antes de transcrever, avise o tempo e espere o sim:
 
 ```
 node .claude/skills/cortar-video/scripts/fala.mjs <video> producao/cortes/<slug>/<slug>-fala.wav
-node .claude/skills/editar-video/scripts/py.mjs transcrever.mjs producao/cortes/<slug>/<slug>-fala.wav producao/cortes/<slug>/palavras.json <modelo>
+node .claude/skills/editar-video/scripts/py.mjs transcrever.mjs producao/cortes/<slug>/<slug>-fala.wav producao/cortes/<slug>/<slug>-fala.json <modelo>
+node .claude/skills/cortar-video/scripts/frases.mjs producao/cortes/<slug>/<slug>-fala.json producao/cortes/<slug>/transcricao.md producao/cortes/<slug>/palavras.json
 ```
 
 O `fala.mjs` separa a primeira faixa de áudio do vídeo, a mesma que o corte usa: vídeo
 com mais de uma faixa (live com o som do jogo numa e a sua voz na outra, por exemplo)
-teria a legenda de uma faixa e o som de outra. Use `<modelo>` igual ao campo `whisper`
-do `maquina.json`. Com o `palavras.json` gravado, apague o `<slug>-fala.wav`, que só servia
-pra transcrição. Depois, junte as palavras em frases:
-
-```
-node .claude/skills/cortar-video/scripts/frases.mjs producao/cortes/<slug>/palavras.json producao/cortes/<slug>/transcricao.md
-```
+teria a legenda de uma faixa e o som de outra. Ele também encurta as pausas longas, que
+fazem o whisper errar o tempo das palavras em volta delas; o `frases.mjs` devolve o tempo
+do vídeo e junta as palavras em frases. Use `<modelo>` igual ao campo `whisper` do
+`maquina.json`. Com o `palavras.json` gravado, apague os `<slug>-fala.*`, que só serviam pra
+transcrição.
 
 ## Passo 3: escolher os trechos
 
 Leia o `transcricao.md` inteiro (em partes, se for longo). Cada linha traz o
-minuto, o início e o fim em segundos e o que foi falado. Escolha de 3 a 10 trechos
-que passem nos três critérios:
+minuto, o início e o fim em segundos e o que foi falado. Frase repetida logo em seguida,
+em cima de música ou barulho, costuma ser invenção do whisper: deixe ela fora das pontas
+do corte. Escolha de 3 a 10 trechos que passem nos três critérios:
 
 - **Ideia fechada.** O trecho começa e termina no mesmo assunto, e quem chega sem ter
   visto o resto do vídeo entende.
@@ -135,9 +138,13 @@ Grave `producao/cortes/<slug>/cortes.json`:
 }
 ```
 
-- `inicio` e `fim` em segundos, copiados da `transcricao.md`. O script encaixa cada
-  um na palavra mais perto, com uma folga curta pra não comer o som.
-- `gancho` é a primeira frase do trecho, como foi falada.
+- `inicio` e `fim` em segundos, copiados da `transcricao.md`. A menos de 1 segundo do
+  começo ou do fim de uma frase, o corte usa essa borda; no meio dela, a palavra entra
+  quando o tempo passa da metade. Tempo no silêncio vale como está, até perto da frase
+  vizinha: serve pro pedaço sem fala que o aluno quer (ele mostra o produto, mexe na tela).
+- `gancho` é a primeira frase do trecho, copiada da `transcricao.md` como foi falada. O
+  script compara com o começo do trecho e recusa resumo seu e frase de outro lugar.
+  Palavra que a transcrição ouviu errado você pode escrever certo.
 - `legenda` é o texto do post: curto, no tom da marca (leia o `marca/tom-de-voz.md`,
   se existir), sem promessa de resultado.
 - Com `"origem": "autorizado"`, junte o campo `"autorizacao"` do Passo 1.
@@ -149,15 +156,16 @@ node .claude/skills/cortar-video/scripts/conferir-cortes.mjs producao/cortes/<sl
 ```
 
 Saiu com código 1: ele diz, linha por linha, o que recusou (trecho fora de 10 s a
-180 s depois do encaixe, trechos que se sobrepõem, motivo com menos de duas
-palavras, campo vazio, origem que falta ou de terceiro). Corrija o `cortes.json` e
-rode de novo até sair 0.
+180 s depois do encaixe, trecho sem fala, trechos que se sobrepõem, gancho que
+ninguém fala no começo do trecho, motivo com menos de duas palavras, campo vazio,
+origem que falta ou de terceiro). Corrija o `cortes.json` e rode de novo até sair 0.
 
 ## Passo 5: a lista com o aluno
 
-A saída do Passo 4 começa dizendo de quem é o vídeo e traz uma linha por corte:
-tempo, duração, título e gancho. Mostre essas linhas ao aluno, com o motivo de cada
-um em poucas palavras, e pergunte:
+A saída do Passo 4 começa dizendo de quem é o vídeo e traz, por corte, o tempo, a
+duração, o título, as primeiras e as últimas palavras faladas no trecho e, se ele começa
+ou acaba no silêncio, quantos segundos sem fala tem ali. Mostre essas linhas ao aluno,
+com o motivo de cada um em poucas palavras, e pergunte:
 
 > "Posso cortar esses? Se quiser, tire algum, troque a ordem ou me peça outro
 > trecho."
@@ -193,8 +201,9 @@ reprovou ou tem aviso, leia o `corte-NN/conferencia.md` e explique em uma linha:
   tela, slide). Ofereça trocar o trecho ou o aluno decide postar assim.
 - **Reprovou no volume:** rode o corte de novo com `--so <número>`. Reprovou de
   novo: avise o aluno e mostre a linha de conserto da conferência.
-- **Aviso de rosto** (sem rosto, rosto fora do recorte, câmera que anda): peça pro
-  aluno assistir esse corte antes de postar. Ficou ruim: troque o trecho.
+- **Aviso de rosto** (sem rosto, rosto fora do recorte, rosto pequeno num lado da tela,
+  câmera que anda): peça pro aluno assistir esse corte antes de postar. Ficou ruim:
+  troque o trecho.
 
 Feche com o caminho do post: "Pra postar, é só chamar o `/publicar-social` com a
 pasta do corte (ex.: `producao/cortes/<slug>/corte-01`). A legenda já está no

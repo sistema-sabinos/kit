@@ -75,8 +75,9 @@
   Executivo se grava só quando a pessoa disser o valor.
 - `marca/design-guide.md`: perguntar rapidamente se este projeto muda algo do
   visual já usado nos outros projetos da pessoa. Identidade própria, preencher
-  com ela. Se ela vier de um site, ler com WebFetch e mostrar o que saiu antes de
-  preencher. Do site sai só a marca: a cor principal, a cor de fundo, a cor do
+  com ela. Se ela vier de um site, pedir um print da página inicial (serve também
+  o do Instagram) e mostrar o que saiu antes de preencher: a leitura do endereço
+  traz só o texto. Do site sai só a marca: a cor principal, a cor de fundo, a cor do
   texto, as fontes, o logo e uma linha sobre o clima. Canto arredondado, sombra,
   jeito do botão e montagem da página ficam de fora, a não ser que a pessoa peça
   com todas as letras tudo igual ao site ou mande um manual da marca que fale

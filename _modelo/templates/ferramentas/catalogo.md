@@ -2,8 +2,9 @@
 
 Referencia de APIs, CLIs e conectores que podem ser usados dentro de skills do Claude Code.
 Consulte este arquivo antes de criar skills novas pra saber o que ja esta disponivel.
-Onde diz "Salvar X no `.env`": quem cola a chave no `.env` e a pessoa, pelo editor, e a IA confere com
-`node .claude/skills/conectar/scripts/chave.mjs tem X`, sem abrir o arquivo.
+Onde diz "Salvar X no `.env`": a IA roda `node .claude/skills/conectar/scripts/chave.mjs abrir X`, que abre o arquivo no editor
+da pessoa com a linha `X=` pronta; a pessoa cola o valor, salva e fecha a aba; e a IA confere com
+`node .claude/skills/conectar/scripts/chave.mjs tem X`. O valor nunca vai no chat.
 
 ---
 
@@ -40,21 +41,21 @@ npx playwright screenshot --viewport-size=1080,1350 --full-page "file:///caminho
 ### Cloudflare Pages API
 **O que faz:** Publica arquivos HTML estaticos com link publico (propostas, landing pages, estudos, mini-LPs)
 **Precisa de conta:** Sim, Cloudflare (gratis)
-**Configurar:** Salvar `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no `.env`. Comando: `npx wrangler pages deploy .`
+**Configurar:** Pelo modelo `publicar-site` da biblioteca (`../skills/publicar-site/`, entra no projeto pelo `/mapear`), que guia as tres chaves do `.env` e sobe so a pagina e o que ela usa: link proprio por padrao, `--fixo` na pagina feita pra ser achada. Nunca rodar `wrangler pages deploy` na pasta do projeto: ele sobe tudo que esta nela, com planilha, contexto e proposta de outro cliente
 **Quando usar:** Sempre que a skill gerar um HTML que precisa ser compartilhado por link
 
 ### Cloudflare Workers (Wrangler)
 **O que faz:** Codigo serverless rodando na borda da Cloudflare (APIs, webhooks, automacoes, redirects, cron jobs)
 **Precisa de conta:** Sim, Cloudflare (gratis ate 100k requests/dia)
-**Configurar:** Salvar `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no `.env`. Comando: `npx wrangler deploy`
-**Quando usar:** Skills que precisam de backend leve sem servidor: webhook de pagamento, redirect com UTMs, cron diario, automacao que precisa de URL publica
-**Diferenca pro Pages:** Pages e pra HTML estatico. Workers e pra codigo dinamico
+**Configurar:** Salvar `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no `.env`. Comando: `npx wrangler deploy --cwd app/codigo --env-file <caminho completo do .env>`, trocando `app/codigo` pela pasta que so tem o codigo ou o site, nunca a raiz do negocio: sem o `wrangler.jsonc` ele se configura sozinho e, achando um `index.html`, sobe a pasta inteira
+**Quando usar:** Site inteiro, de varias paginas, e skills que precisam de backend leve sem servidor: webhook de pagamento, redirect com UTMs, cron diario, automacao que precisa de URL publica
+**Diferenca pro Pages:** Pagina unica vai pro Pages, pelo `publicar-site`. Site inteiro e codigo dinamico vao pro Workers: e por ele que a Cloudflare manda comecar site novo (conferido em 2026-12-31 em https://developers.cloudflare.com/pages/)
 
 ### Vercel CLI
 **O que faz:** Publica apps Next.js, Vite, React em segundos com CDN global
-**Precisa de conta:** Sim, Vercel (gratis pra projetos pessoais)
+**Precisa de conta:** Sim, Vercel. O plano gratis e so pra uso pessoal, sem fim comercial: app ou site do negocio pede o plano pago (conferido em 2026-12-31 em https://vercel.com/legal/terms; o preco se confere na hora)
 **Configurar:** a IA roda `npm i -g vercel` e depois `vercel login`, que mostra um link de confirmacao; a IA manda o link no chat e a pessoa so entra na conta e aprova o acesso
-**Como usar numa skill:** `vercel --yes --prod` dentro da pasta do projeto
+**Como usar numa skill:** `vercel --cwd app/codigo --yes --prod`, trocando `app/codigo` pela pasta que so tem o codigo ou o site, nunca a raiz do negocio: ela sobe tudo que esta na pasta, `.env` incluido, e so deixa de fora o que o `.vercelignore` manda e uma lista curta dela, como `.git`, `node_modules` e `.env.local` (conferido em 2026-12-31 em https://vercel.com/docs/deployments/vercel-ignore)
 **Quando usar:** Skills que constroem ou fazem deploy de apps Next.js, dashboards, plataformas
 
 ---
@@ -67,19 +68,21 @@ npx playwright screenshot --viewport-size=1080,1350 --full-page "file:///caminho
 **Custo:** pago. O preco de hoje se confere na pagina de preco deles (postforme.dev/pricing), na hora; o kit nao guarda o numero
 **Rota padrao:** o `/publicar-social` (pacote de midia social, pelo Buffer). O Post for Me e a alternativa pra quem nao quer o Buffer
 **Configurar:** Salvar `POSTFORME_API_KEY` no `.env`
-**Como usar numa skill:**
+**Como usar numa skill:** o script vem no modelo `publicar-instagram` da biblioteca (`../skills/publicar-instagram/`, entra no projeto pelo `/mapear`), que ensaia antes de publicar. Pra conferir a chave e a conta:
 ```bash
-node --env-file=.env scripts/publish-postforme.js
+node --env-file=.env .claude/skills/publicar-instagram/scripts/publish-postforme.js --platform instagram --testar
 ```
 **Quando usar:** Skills de carrossel, conteudo visual, publicacao automatica
 
 ### WhatsApp Cloud API / provedores
 **O que faz:** Envia e recebe mensagens de WhatsApp programaticamente (atendimento, notificacao, automacao)
-**Precisa de conta:** Sim. Dois caminhos:
-- **WhatsApp Cloud API (oficial Meta):** conta Meta Business verificada + numero dedicado. Desde jul/2025 cobra POR MENSAGEM DE TEMPLATE entregue, por categoria (marketing custa mais; utilidade e autenticacao custam centavos; resposta a cliente que iniciou a conversa e gratis na janela de 24h, com cota mensal gratuita de conversas de servico)
-- **Provedor intermediario (BSP/API de terceiro):** mais simples de plugar, cobra mensalidade propria alem do custo Meta (o valor de hoje se confere no site do provedor, na hora)
+**Precisa de conta:** Sim, como administrador do negocio no Meta Business. Dois caminhos oficiais:
+- **Provedor intermediario (BSP), parceiro da Meta:** mais simples de plugar, e por onde se le o que chega. Antes de ligar, a IA procura o nome dele na lista de parceiros da Meta (https://business.facebook.com/messaging/partner-showcase). Se ele oferecer, da pra manter o numero do WhatsApp Business do celular, com um preco: o aplicativo perde a lista de transmissao, e o WhatsApp instalado no Windows deixa de servir: ali sobra o WhatsApp Web (conferido em 2026-12-31 em https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users). Quem vende por lista usa um numero separado. Cobra mensalidade propria alem do custo Meta (o valor de hoje se confere no site do provedor, na hora)
+- **Direto na Meta (Cloud API), sem provedor:** a Meta tem uma porta oficial pro Claude, em teste e liberada aos poucos: `https://mcp.facebook.com/whatsapp_business_tools` (passo a passo em https://developers.facebook.com/documentation/mcp/whatsapp-business-tools-mcp). Ela cadastra o numero, cria o modelo e manda mensagem, mas nao le a caixa de entrada. Pede um aplicativo da pessoa no portal da Meta, com o WhatsApp ligado nele, e um numero separado, que nao esteja em uso em nenhum WhatsApp
+**Custo:** a Meta cobra por mensagem entregue. A que o negocio comeca sai em modelo aprovado antes (template), e marketing custa mais que utilidade. Responder quem chamou, em ate 24 horas, tem uma cota gratis por mes, por numero; passou da cota, cada resposta e cobrada, e sem forma de pagamento cadastrada na Meta ela para de chegar. A cota e os precos mudam: conferir na hora em https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing
+**Nunca ligar:** programa que nao e parceiro da Meta. Ele entra como dispositivo conectado do WhatsApp, por QR code ou por um codigo de oito caracteres, sem passar pela janela da Meta: quebra os termos do WhatsApp, e a pessoa pode perder o numero do negocio, mesmo so pra ler (https://faq.whatsapp.com/1217634902127718). O provedor oficial tambem pode mostrar um QR code ou pedir um codigo, so que dentro da janela da Meta, com o login do Facebook da pessoa. Robo mexendo no WhatsApp Web corre o mesmo risco. O caminho seguro pra ler conversa e a pessoa exportar ela, e a `/atendimento` le
 **Configurar:** Tokens no `.env` (varia por provedor)
-**Atencao:** e a integracao de maior friccao deste catalogo (verificacao de negocio, numero, provedor: leva dias). Enquanto nao sai, a triagem manual assistida (colar conversas pro Claude classificar e rascunhar) resolve boa parte
+**Atencao:** e a integracao de maior friccao deste catalogo (leva dias). Enquanto nao sai, a triagem manual assistida (conversa exportada, ou colada pro Claude classificar e rascunhar) resolve boa parte
 **Quando usar:** Skills de atendimento automatico, envio de notificacao, follow-up de venda
 
 ---
@@ -212,24 +215,24 @@ gh release create v1.0.0
 
 ## Trafego pago e analytics
 
-> Pra Meta Ads, Google Ads e GA4, nao programar contra a API na mao: a rota e a skill `/trafego` do SabinOS (regua do negocio, ponto de empate e auditoria por script testado), que e condicional e entra no projeto pelo `/setup` quando o negocio anuncia, mais um plugin de anuncios do marketplace oficial do Claude Code (`/plugins`, categoria de ads: auditoria e criacao de campanha Meta, Google, YouTube e TikTok) ou um conector MCP de anuncios (ex: NotFair, Google e Meta Ads). Nome e comando mudam com o tempo: VERIFICAR AO VIVO no `/plugins` antes de instalar. Listados tambem em `../skills/catalogo.md` (o catalogo de skills, nesta mesma biblioteca).
+> Pra Meta Ads, Google Ads e GA4, nao programar contra a API na mao. Na Meta (Instagram e Facebook), a rota e o conector oficial dela com a skill `/trafego` do SabinOS por cima (regua do negocio, ponto de empate e auditoria por script testado), que e condicional e entra no projeto pelo `/setup` quando o negocio anuncia. Google Ads e GA4 ficam fora da `/trafego`: a rota deles e um plugin de anuncios do marketplace oficial do Claude Code (`/plugins`, categoria de ads: auditoria e criacao de campanha Meta, Google, YouTube e TikTok) ou um conector MCP, nas fichas abaixo. Nome, comando e preco mudam com o tempo: VERIFICAR AO VIVO antes de instalar. Listados tambem em `../skills/catalogo.md` (o catalogo de skills, nesta mesma biblioteca).
 
 ### Google Analytics 4 (Data API)
 **O que faz:** Le dados de propriedades GA4: sessoes, usuarios, pageviews, conversoes, fontes de trafego, landing pages, dados em tempo real
 **Precisa de conta:** Sim, propriedade GA4 + service account com acesso de leitura
-**Recomendacao:** Conector oficial do Google Analytics via claude.ai (Configuracoes > Conectores), se disponivel pra conta; senao, plugin de ads do marketplace oficial que leia GA4, ou service account + Data API dentro de uma skill propria criada pelo `/mapear`
+**Recomendacao:** Plugin de ads do marketplace oficial (`/plugins`) que leia GA4. O conector oficial do Google (https://developers.google.com/analytics/devguides/MCP, conferido em 2026-12-31) roda no computador e pede Python 3.10, `pipx` ou `uv`, o `gcloud` e um projeto no Google Cloud com as APIs do Analytics ligadas. Sem nenhum dos dois, service account + Data API dentro de uma skill propria criada pelo `/mapear`
 **Quando usar:** Skills que precisam ler trafego, performance de landing pages, conversoes, dados de comportamento do site
 
 ### Meta Ads (Marketing API)
 **O que faz:** Gerencia campanhas no Facebook/Instagram Ads: criar, editar, pausar, duplicar, ler insights, configurar publicos
 **Precisa de conta:** Sim, conta de anuncios Meta (pelo conector oficial, so o login do Facebook; pela API direta, token de longa duracao)
-**Recomendacao:** Conector oficial de anuncios da Meta (`https://mcp.facebook.com/ads`, adicionado como conector personalizado no claude.ai; o passo esta no `/conectar`, item 5), com a skill `/trafego` por cima pra regua e auditoria. Depois dele, plugin de ads do marketplace oficial (`/plugins`) ou conector MCP de Meta Ads (ex: NotFair). Alteracao em campanha real so com aprovacao explicita (gate humano)
+**Recomendacao:** Conector oficial de anuncios da Meta (`https://mcp.facebook.com/ads`, adicionado como conector personalizado no claude.ai; o passo esta no `/conectar`, item 5), com a skill `/trafego` por cima pra regua e auditoria. Depois dele, plugin de ads do marketplace oficial (`/plugins`) ou conector MCP de Meta Ads (ex: NotFair, que cobra pra passar do gratis: https://notfair.co/pricing). Alteracao em campanha real so com aprovacao explicita (gate humano)
 **Quando usar:** Skills de gestao de midia paga Meta, relatorios de performance, criacao de campanhas, ajuste de orcamento
 
 ### Google Ads API
 **O que faz:** Le e edita campanhas Google Ads (Search, Performance Max, Shopping), busca keywords, le quality score, gera relatorios via GAQL
-**Precisa de conta:** Sim, conta Google Ads + developer token
-**Recomendacao:** Plugin de ads do marketplace oficial (`/plugins`) ou conector MCP de Google Ads (ex: NotFair, que roda GAQL, keyword planner e auditoria), com a skill `/trafego` por cima. Alteracao em campanha real so com aprovacao explicita (gate humano)
+**Precisa de conta:** Sim, conta Google Ads. A API direta pede tambem um projeto no Google Cloud com a Google Ads API ligada e o acesso liberado na pagina "Google Ads API Overview" do Cloud Console: o developer token foi aposentado em 2026-09-09 (conferido em 2026-12-31 em https://developers.google.com/google-ads/api/docs/get-started/dev-token)
+**Recomendacao:** Plugin de ads do marketplace oficial (`/plugins`) ou conector MCP de Google Ads. O NotFair roda GAQL, keyword planner e auditoria, e e de outra empresa: tem um gratis com limite e cobra pra passar dele (preco na hora em https://notfair.co/pricing). O do proprio Google (https://developers.google.com/google-ads/api/docs/developer-toolkit/mcp-server) roda no computador e pede Python 3.11, `pipx` e o `gcloud`. Alteracao em campanha real so com aprovacao explicita (gate humano)
 **Quando usar:** Skills de gestao Google Ads, pesquisa de keywords, relatorios de quality score, monitoramento de campanhas
 
 ---

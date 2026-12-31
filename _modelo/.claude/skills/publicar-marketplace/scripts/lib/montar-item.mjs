@@ -4,6 +4,7 @@
 // family_name (title junto e recusado), e medidas e peso da embalagem sao obrigatorios, em
 // numero inteiro, cm e g.
 import { marcaDaFicha, marcaNoTitulo, palavraProibidaNoTitulo } from '../../../mercado-livre/scripts/lib/pipeline.mjs'
+import { buracosDoAnuncio } from '../../../mercado-livre/scripts/lib/buracos.mjs'
 
 const DIACRITICOS = new RegExp('[\\u0300-\\u036f]', 'g')
 
@@ -32,14 +33,24 @@ export function precoDeLista({ decisao, copy, modalidade }) {
 const MODALIDADE = { classico: 'gold_special', premium: 'gold_pro' }
 export const modalidadeDoML = m => MODALIDADE[m] || null
 
-const numero = s => Number(String(s ?? '').trim().replace(',', '.'))
+// 5.118: tres casas depois do ponto ou da virgula e milhar: "1.500" sao 1500 g, nunca 1,5. "18.5" e "99,5"
+// seguem decimais
+const numero = s => {
+  const t = String(s ?? '').trim()
+  return Number(/^[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(t) ? t.replace(/[.,]/g, '') : t.replace(',', '.'))
+}
 
 // Medidas e peso da embalagem. Ordem do contrato 0: comprimento x largura x altura, em cm.
 export function embalagem({ linha, embalagemFlag = null, pesoFlag = null }) {
-  const medidas = String(embalagemFlag || linha?.dimensoes_cm || '').split(/x/i).map(numero)
+  const escrito = String(embalagemFlag || linha?.dimensoes_cm || '')
+  const medidas = escrito.split(/x/i).map(numero)
   const peso = numero(pesoFlag || linha?.peso_g)
   if (medidas.length !== 3 || medidas.some(n => !(n > 0)) || !(peso > 0)) {
     return { atributos: [], pendencia: 'faltam as medidas e o peso da embalagem: passe --embalagem CxLxA (em cm) e --peso-g N, ou preencha dimensoes_cm e peso_g no catalogo do fornecedor' }
+  }
+  // 1000 cm sao 10 metros: a medida veio com tres casas ("3.175") ou em outra unidade
+  if (medidas.some(n => n >= 1000)) {
+    return { atributos: [], pendencia: `a embalagem "${escrito}" tem medida de 10 metros ou mais: escreva comprimento x largura x altura em cm, com no maximo 2 casas no decimal (ex.: 30x18,5x10), no --embalagem ou no dimensoes_cm do catalogo do fornecedor` }
   }
   const [c, l, a] = medidas.map(Math.ceil)
   return {
@@ -214,6 +225,7 @@ export function montarItem({ copy, decisao, auditoria, imagens, linha, categoria
 
   if (!String(copy?.descricao ?? '').trim()) pendencias.push('o copy.json nao tem descricao')
   for (const c of contatoNoTexto(copy?.descricao)) pendencias.push(barradaDeContato('a descricao', c))
+  pendencias.push(...buracosDoAnuncio(copy))
 
   const pacote = embalagem({ linha, embalagemFlag, pesoFlag })
   if (pacote.pendencia) pendencias.push(pacote.pendencia)

@@ -24,11 +24,12 @@ const erroDeUso = msg => Object.assign(new Error(msg), { codigo: 2 })
 const r2 = n => Math.round(n * 100) / 100
 
 // Dinheiro tem no maximo 2 casas: '49,90', '49.90', 'R$ 1.299,90' e '1.200' (milhar, R$ 1200) valem; ponto
-// com 3 casas e milhar, nunca decimal, e o que nao for nenhum dos formatos sai 2 (revisao interna da 5.67)
+// com 3 casas e milhar, nunca decimal, e o que nao for nenhum dos formatos sai 2 (revisao interna da 5.67);
+// milhar nao comeca com zero, senao 0.875 virava R$ 875 (5.118)
 export function valor(nome, entrada, { positivo = false } = {}) {
   const s = String(entrada ?? '').replace(/^R\$/i, '').trim()
   let limpo = null
-  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) limpo = s.replace(/\./g, '').replace(',', '.')
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(s)) limpo = s.replace(/\./g, '').replace(',', '.')
   else if (/^\d+([.,]\d{1,2})?$/.test(s)) limpo = s.replace(',', '.')
   const n = limpo === null ? NaN : Number(limpo)
   if (!Number.isFinite(n) || (positivo && n === 0)) throw erroDeUso(`--${nome} invalido: "${entrada ?? ''}". Use algo como 49,90 ou 1.299,90`)

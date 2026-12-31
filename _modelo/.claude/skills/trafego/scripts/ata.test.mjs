@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
-  PRAZO_PADRAO_DIAS, decisoesVigentes, estadoDaDecisao, lerAta, montarLinha, reavaliacoes, semanaDe, somarDias,
+  PRAZO_PADRAO_DIAS, aumentosEmEspera, conferirTextoCru, decisoesVigentes, estadoDaDecisao, lerAta, montarLinha, reavaliacoes, semanaDe, somarDias, textoDaReavaliacao,
 } from './ata.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./ata.mjs', import.meta.url));
@@ -70,6 +70,59 @@ test('5.103 D11: o --gravar acrescenta a linha completa na ata, sem apagar a que
     assert.equal(sem.status, 1);
     assert.ok(sem.stderr.length > 0, 'a recusa precisa dizer o motivo');
     assert.equal(readFileSync(ata, 'utf8').trim().split('\n').length, 2);
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
+});
+
+// 5.118: a espera de 2 dias e a volta ao valor de antes moravam só na frase; a ata não guardava de quem era a verba
+// nem quanto ela era.
+const VERBA = { ...LINHA, faixa: 'PASSE', resposta: 'sim', campanha: 'c1', verba_de: 100, verba_pra: 120 };
+
+test('5.118 linha de verba na ata: leva o dono, o antes e o depois, e pela metade ela recusa', () => {
+  const d = montarLinha(VERBA, EXTRATO);
+  assert.deepEqual([d.campanha, d.verba_de, d.verba_pra], ['c1', 100, 120]);
+  const { campanha: _, ...semDono } = VERBA;
+  assert.equal(montarLinha({ ...semDono, conjunto: 's1' }, EXTRATO).conjunto, 's1');
+  for (const muda of [{ verba_de: undefined }, { verba_pra: undefined }, { campanha: undefined }, { verba_pra: '120' }, { verba_de: 0 }]) {
+    assert.throws(() => montarLinha({ ...VERBA, ...muda }, EXTRATO), /linha de verba/, JSON.stringify(muda));
+  }
+  // o dia de reavaliar diz pra quanto a volta é
+  const [r] = reavaliacoes([d], EXTRATO, '2026-12-16');
+  assert.ok(textoDaReavaliacao([r])[1].includes('A verba foi de R$ 100,00 pra R$ 120,00 por dia.'), textoDaReavaliacao([r])[1]);
+  assert.doesNotMatch(textoDaReavaliacao(reavaliacoes([montarLinha(LINHA, EXTRATO)], EXTRATO, '2026-12-16'))[1], /A verba foi/);
+});
+
+test('5.118 aumento em espera: só o que subiu, do dono certo, e o mais novo', () => {
+  const linhas = [
+    { ...VERBA, data: '2026-12-10' }, { ...VERBA, data: '2026-12-15', verba_de: 120, verba_pra: 144 },
+    { ...VERBA, data: '2026-12-15', campanha: 'desceu', verba_pra: 80 }, { ...VERBA, data: '2026-12-15', campanha: undefined, conjunto: 's9' },
+    { ...LINHA, data: '2026-12-15' },
+  ];
+  const em = (hoje) => Object.fromEntries(aumentosEmEspera(linhas, hoje, 2));
+  assert.deepEqual(em('2026-12-16'), {
+    'campanha c1': { data: '2026-12-15', ate: '2026-12-17', de: 120, pra: 144 },
+    'conjunto s9': { data: '2026-12-15', ate: '2026-12-17', de: 100, pra: 120 },
+  });
+  assert.deepEqual(em('2026-12-17'), {}, 'no dia marcado a espera acabou');
+});
+
+// "1.500" sem aspas: o JSON.parse já entrega um e meio, e só o texto cru mostra
+test('5.118 texto cru: três casas num campo de número são recusadas, e o decimal de verdade passa', () => {
+  for (const campo of ['gasto', 'gasto_ontem', 'resultados', 'receita', 'orcamento_dia_campanha', 'orcamento_dia_conjunto', 'verba_de', 'verba_pra']) {
+    for (const escrito of ['1.500', '1.500,00', '12.345', '1.234.567']) {
+      assert.throws(() => conferirTextoCru(`{"${campo}" : ${escrito}}`), (e) => e.message.includes(`${campo} ${escrito.replace(',00', '')}`) && /sem ponto de milhar/.test(e.message), `${campo} ${escrito}`);
+    }
+    for (const certo of ['1500', '1500.5', '900.50', '0.125', '5339.512']) conferirTextoCru(`{"${campo}": ${certo}}`);
+  }
+  conferirTextoCru('{"ctr": 1.234, "nome": "gasto 1.500"}');
+  const pasta = mkdtempSync(join(tmpdir(), 'trafego-ata-'));
+  try {
+    writeFileSync(join(pasta, 'linha.json'), JSON.stringify(VERBA).replace('"verba_pra":120', '"verba_pra":1.500'), 'utf8');
+    writeFileSync(join(pasta, 'extrato.json'), JSON.stringify(EXTRATO), 'utf8');
+    const r = spawnSync(process.execPath, [SCRIPT, '--gravar', join(pasta, 'linha.json'), '--dados', join(pasta, 'extrato.json'), '--ata', join(pasta, 'ata.jsonl')], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /verba_pra 1\.500/);
   } finally {
     rmSync(pasta, { recursive: true, force: true });
   }

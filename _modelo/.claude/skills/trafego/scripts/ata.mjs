@@ -34,6 +34,14 @@ export function dataLocal(d = new Date()) {
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 }
 
+// Sem aspas, o JSON.parse entrega 1.500 como um e meio, e ninguém vê mais o que estava escrito: a conferência olha o
+// texto antes dele. Só nos campos de dinheiro e contagem, porque o ctr tem três casas de verdade.
+const MILHAR_CRU = /"(gasto|gasto_ontem|resultados|receita|orcamento_dia_campanha|orcamento_dia_conjunto|verba_de|verba_pra)"\s*:\s*([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/;
+export function conferirTextoCru(texto) {
+  const [, campo, valor] = String(texto).match(MILHAR_CRU) ?? [];
+  if (campo) throw new Error(`o arquivo traz ${campo} ${valor}, e a conta leria outro número.\nAli o número vai sem ponto de milhar: mil e quinhentos é 1500. Centavo vai com ponto e uma ou duas casas, como 1500.50.`);
+}
+
 /** Soma dias de calendário (meio-dia local, pra troca de horário de verão não pular um dia). */
 export function somarDias(dia, n) {
   const d = new Date(`${dia}T12:00:00`);
@@ -81,6 +89,21 @@ export function decisoesVigentes(linhas) {
   return m;
 }
 
+/**
+ * A verba que subiu há menos de `dias`, por dono ("campanha <id>" ou "conjunto <id>"), com o dia em que a espera acaba.
+ * Vale a linha mais nova de cada dono. Verba que desceu não entra.
+ */
+export function aumentosEmEspera(linhas, hoje, dias) {
+  const m = new Map();
+  for (const d of linhas) {
+    if (!(d?.verba_de > 0 && d.verba_pra > d.verba_de) || !dataValida(d.data)) continue;
+    const dono = d.conjunto != null ? `conjunto ${d.conjunto}` : `campanha ${d.campanha}`;
+    const ate = somarDias(d.data, dias);
+    if (hoje < ate && !(m.get(dono)?.data > d.data)) m.set(dono, { data: d.data, ate, de: d.verba_de, pra: d.verba_pra });
+  }
+  return m;
+}
+
 /** Leitura que nunca derruba o quadro: ata ausente ou linha quebrada vira aviso, e o resto segue. */
 export function lerAta(arquivo = ARQUIVO_ATA, { log = () => {} } = {}) {
   let bruto;
@@ -112,7 +135,7 @@ export function reavaliacoes(linhas, extrato, hoje = extrato?.hoje ?? dataLocal(
     lista.push({
       anuncio: String(d.anuncio), nome: noExtrato?.nome ?? d.nome ?? String(d.anuncio),
       data: d.data, reavaliar_em: d.reavaliar_em, motivo,
-      antes: d.baseline ?? null, agora: semanaDe(extrato, d.anuncio),
+      antes: d.baseline ?? null, agora: semanaDe(extrato, d.anuncio), verba: d.verba_pra > 0 ? { de: d.verba_de, pra: d.verba_pra } : null,
     });
   }
   return lista.sort((x, y) => String(x.reavaliar_em).localeCompare(String(y.reavaliar_em)));
@@ -128,7 +151,8 @@ export function textoDaReavaliacao(lista) {
   for (const r of lista) {
     const antes = r.antes ? `Antes, nos 7 dias da decisão: ${numeros(r.antes)}.` : 'Antes: a ata não guardou o ponto de partida.';
     const agora = r.agora ? `Agora, nos últimos 7 dias: ${numeros(r.agora)}.` : 'Agora: o extrato de hoje não traz a semana desse anúncio.';
-    linhas.push(`  ${r.nome}: ${r.motivo} ${antes} ${agora}`);
+    const verba = r.verba ? ` A verba foi de ${brl(r.verba.de)} pra ${brl(r.verba.pra)} por dia.` : '';
+    linhas.push(`  ${r.nome}: ${r.motivo}${verba} ${antes} ${agora}`);
   }
   linhas.push('');
   return linhas;
@@ -141,6 +165,13 @@ export function montarLinha(linha, extrato, hoje = dataLocal()) {
   const d = { ...linha };
   if (d.data == null) d.data = hoje;
   if (!dataValida(d.data)) throw new Error(`data inválida: ${d.data} (use AAAA-MM-DD).`);
+  // sem o dono e os dois valores, o quadro não segura o aumento seguinte e o "desfaz" não sabe pra onde voltar
+  if (d.verba_de !== undefined || d.verba_pra !== undefined) {
+    const certo = (n) => typeof n === 'number' && n > 0;
+    if (!certo(d.verba_de) || !certo(d.verba_pra) || (d.campanha == null && d.conjunto == null)) {
+      throw new Error('linha de verba pela metade: ela leva `verba_de` e `verba_pra`, em reais por dia e sem aspas, e `campanha` (ou `conjunto`, quando é ele que tem a verba).');
+    }
+  }
   if (d.baseline == null) {
     d.baseline = semanaDe(extrato, d.anuncio);
     if (!d.baseline) throw new Error(`o extrato não traz a \`semana\` do anúncio ${d.anuncio} (gasto e resultados dos últimos 7 dias). Sem ela a ata fica sem ponto de partida: leia de novo os 7 dias do anúncio, ponha no extrato e rode outra vez.`);
@@ -171,9 +202,10 @@ if (chamadoDireto()) {
   try {
     const caminhoLinha = arg('gravar');
     if (!caminhoLinha) throw new Error('uso: ata.mjs --gravar <linha.json> --dados <extrato.json> [--ata <arquivo>]');
-    const linha = JSON.parse(readFileSync(caminhoLinha, 'utf8'));
+    const lerJson = (caminho) => { const texto = readFileSync(caminho, 'utf8'); conferirTextoCru(texto); return JSON.parse(texto); };
+    const linha = lerJson(caminhoLinha);
     const caminhoDados = arg('dados');
-    const extrato = caminhoDados ? JSON.parse(readFileSync(caminhoDados, 'utf8')) : null;
+    const extrato = caminhoDados ? lerJson(caminhoDados) : null;
     const d = gravarLinha(montarLinha(linha, extrato), arg('ata') ?? ARQUIVO_ATA);
     console.log(`linha gravada na ata: anúncio ${d.anuncio}, ${acaoDe(d)}, reavaliar em ${d.reavaliar_em}`);
   } catch (e) {

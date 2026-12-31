@@ -64,6 +64,11 @@ o resumo mostra "Possivel duplicado no Bling" e pede confirmar com a pessoa
 antes de enviar. Mostrar o resumo inteiro e perguntar: "mando pro Bling?".
 Nada foi enviado até aqui.
 
+Lugar por preencher no título, na descrição, na ficha ou no GTIN
+(`[PREENCHER]`, `[a confirmar]`, `{{CAMPO}}`): o script não monta e diz o
+campo. Perguntar o dado à pessoa, nunca inventar, trocar no copy, auditar de
+novo pelo ml-auditor e montar outra vez.
+
 ### 4. Enviar, com o "pode ir"
 
 ```bash

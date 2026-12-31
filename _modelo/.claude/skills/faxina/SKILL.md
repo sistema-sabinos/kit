@@ -193,10 +193,11 @@ Um item por vez, ou tudo de uma vez se a pessoa disser "aplica tudo":
   faxina; não precisa de outro sim agora.
 - Segredo: mostrar arquivo e linha (nunca o valor), explicar que o lugar da chave
   de API é o `.env`, que nunca sobe pro GitHub, e que senha de site também vai no
-  `.env`: a IA lê de lá pra fazer o login e nunca mostra no chat. Com o sim, a
-  pessoa abre o `.env` no editor e cola a chave ou a senha numa linha `NOME=valor`; a IA roda
+  `.env`: a IA lê de lá pra fazer o login e nunca mostra no chat. Com o sim, a IA roda
+  `node .claude/skills/conectar/scripts/chave.mjs abrir NOME`, que abre o `.env` com a
+  linha pronta; a pessoa cola a chave ou a senha ali, salva e fecha; a IA roda
   `node .claude/skills/conectar/scripts/chave.mjs bate NOME --em <arquivo>:<linha>`
-  e só com `bate` tira o valor do arquivo (a IA nunca grava o `.env`). CPF de cliente sai do
+  e só com `bate` tira o valor do arquivo (a IA nunca grava valor no `.env`). CPF de cliente sai do
   sistema ou vai pra um arquivo que a pessoa decidir. Se o arquivo já subiu pro
   GitHub, avisar que tirar daqui não apaga o histórico: a chave ou a senha tem que
   ser trocada no serviço ou no site.

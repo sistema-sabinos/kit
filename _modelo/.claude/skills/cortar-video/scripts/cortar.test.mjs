@@ -6,12 +6,14 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rodarPython } from '../../configurar-video/scripts/lib/plataforma.mjs'
 import { ALVO, cortar, filtroAudio, filtroVideo, lerLoudnorm, listaMd, MOTOR_KIT, postMd } from './cortar.mjs'
+import { conferirCortes } from './conferir-cortes.mjs'
 import { separarFala } from './fala.mjs'
 
 const ROSTO = fileURLToPath(new URL('./rosto.py', import.meta.url))
@@ -20,7 +22,9 @@ const FONTE = fileURLToPath(new URL('../../gerar-imagens/scripts/fontes/Fredoka.
 const YUNET = join(MOTOR_KIT, 'scripts', 'modelos', 'face_detection_yunet_2023mar.onnx')
 const ENV = { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1' }
 const PALAVRAS = Array.from({ length: 50 }, (_, i) => ({ text: ` palavra${i % 7}${i % 9 === 8 ? '.' : ''}`, startMs: i * 500, endMs: i * 500 + 400 }))
-const corte = (inicio, fim, titulo) => ({ inicio, fim, titulo, gancho: 'A primeira frase do trecho', motivo: 'ideia fechada que fica de pe sozinha', legenda: `Legenda do ${titulo}` })
+// o gancho e o comeco do trecho como foi falado: as quatro palavras a partir do inicio
+const dito = (inicio) => PALAVRAS.slice(inicio * 2, inicio * 2 + 4).map((p) => p.text.trim()).join(' ')
+const corte = (inicio, fim, titulo) => ({ inicio, fim, titulo, gancho: dito(inicio), motivo: 'ideia fechada que fica de pe sozinha', legenda: `Legenda do ${titulo}` })
 
 let d
 const PASTA = 'producao/cortes/teste'
@@ -94,6 +98,9 @@ test('cortar: o corte limpo sai em pe, legendado, a 30 fps e no volume, e passa 
   const l = readFileSync(lista, 'utf8')
   assert.match(l, /## 1\. corte com texto embaixo[\s\S]*- Conferência: ainda não cortado/)
   assert.match(l, /## 2\. corte limpo[\s\S]*- Arquivo: corte-02\/final\/corte-02\.mp4[\s\S]*- Conferência: passou[\s\S]*- Pasta pro \/publicar-social: producao\/cortes\/teste\/corte-02/)
+  // a fala de verdade do trecho, que comeca na palavra 27 e vai ate a ultima
+  const ditas = PALAVRAS.slice(27).map((p) => p.text.trim())
+  assert.ok(l.includes(`\n- Começa: "${ditas.slice(0, 10).join(' ')}..."\n- Termina: "...${ditas.slice(-10).join(' ')}"\n`), l)
 })
 
 test('cortar: corte com texto na faixa de baixo reprova na zona segura e fica na lista com o motivo', () => {
@@ -147,6 +154,63 @@ test('cortar: --so com corte que nao existe recusa', () => {
   assert.throws(() => cortar({ pasta: PASTA, raiz: d, base: d, so: [9], log: () => {} }), /--so cita corte que nao existe na lista: 9/)
 })
 
+test('5.118 cortar: silencio pedido que passa do fim do video recusa antes de cortar, e diz onde o video acaba', () => {
+  // a fala acaba em 15,4 s e o video em 25 s: o aluno pede "deixa ate o fim" e a IA escreve um fim que nao existe. O
+  // ffmpeg cortaria so ate onde ha video, e o corte sairia mais curto do que a lista que o aluno aprovou
+  const pasta = 'producao/cortes/ate-o-fim'
+  const alvo = join(d, ...pasta.split('/'))
+  mkdirSync(alvo, { recursive: true })
+  // so o ffprobe roda de verdade: o passo seguinte, a busca do rosto, acusa que a lista foi aceita
+  const executar = (cmd, args, op) => (cmd === 'ffprobe' ? spawnSync(cmd, args, op) : { status: 1, stdout: 'chegou no rosto', stderr: '' })
+  const tentar = (fim, palavras = PALAVRAS.slice(0, 31)) => {
+    writeFileSync(join(alvo, 'palavras.json'), JSON.stringify(palavras))
+    writeFileSync(join(alvo, 'cortes.json'), JSON.stringify({ video: `${PASTA}/live.mp4`, origem: 'meu', cortes: [corte(0, fim, 'ate o fim')] }))
+    try { cortar({ pasta, raiz: d, base: d, executar, log: () => {} }) } catch (e) { return e.message }
+  }
+  assert.match(tentar(40), /^o corte 1 vai ate 40 s, e o video acaba em 25(\.0\d)? s: acerte o "fim"/)
+  assert.match(tentar(25), /chegou no rosto/, 'canario: ate o fim do video, passa')
+  // sem silencio pedido, a palavra que o transcritor esticou pra depois do fim do video nao trava o corte
+  assert.match(tentar(25.4, [...PALAVRAS.slice(0, 49), { text: ' tchau', startMs: 24500, endMs: 25400 }]), /chegou no rosto/)
+})
+
+test('5.118 cortar: acertar so o gancho nao manda refazer corte bom, nem o que foi feito quando a marca levava o gancho', () => {
+  const pasta = 'producao/cortes/marca'
+  const alvo = join(d, ...pasta.split('/'))
+  mkdirSync(join(alvo, 'corte-02', 'final'), { recursive: true })
+  writeFileSync(join(alvo, 'palavras.json'), JSON.stringify(PALAVRAS))
+  writeFileSync(join(alvo, 'corte-02', 'final', 'corte-02.mp4'), 'pronto')
+  // video em pe de mentira e ffmpeg que falha: o corte 1 falha na hora, e a lista sai com o 2 da rodada anterior
+  const probe = JSON.stringify({ streams: [{ codec_type: 'video', width: 1080, height: 1920 }, { codec_type: 'audio' }], format: { duration: '25' } })
+  const executar = (cmd) => (cmd === 'ffprobe' ? { status: 0, stdout: probe, stderr: '' } : { status: 1, stdout: '', stderr: 'ffmpeg de mentira' })
+  const dados = (extra) => ({ video: `${PASTA}/live.mp4`, origem: 'meu', cortes: [corte(0, 11, 'um'), { ...corte(13.5, 24.9, 'dois'), ...extra }] })
+  const estadoDoDois = (extra = {}) => {
+    writeFileSync(join(alvo, 'cortes.json'), JSON.stringify(dados(extra)))
+    cortar({ pasta, raiz: d, base: d, so: [1], executar, log: () => {} })
+    return /## 2\. [\s\S]*- Conferência: (.*)/.exec(readFileSync(join(alvo, 'lista.md'), 'utf8'))[1]
+  }
+  // a conta da marca ate a 5.117, com o gancho que valia no dia do corte
+  const c = conferirCortes(dados({}), PALAVRAS).cortes[1]
+  const marcaDeAntes = (gancho) => createHash('sha256').update(JSON.stringify([`${PASTA}/live.mp4`, c.inicio, c.fim, c.titulo, gancho, c.legenda])).digest('hex').slice(0, 16)
+  const voltar = (gancho, lista) => {
+    writeFileSync(join(alvo, 'corte-02', 'conferencia.md'), `# Conferência do corte 02\n\nResultado: passou\nAvisos: nenhum\nMarca: ${marcaDeAntes(gancho)}\n\ndetalhe\n`)
+    writeFileSync(join(alvo, 'lista.md'), lista)
+  }
+  // gancho resumido na lista de antes, recusado agora: a IA copia a fala, e o corte que ja existe segue valendo
+  voltar('o segredo que eu resumi', '# Cortes\n\n## 1. um\n\n- Gancho: "outro"\n\n## 2. dois\n\n- Gancho: "o segredo que eu resumi"\n')
+  assert.equal(estadoDoDois(), 'passou')
+  // a lista.md nova nao guarda mais o gancho: na rodada seguinte, e trocando de novo so o gancho, continua valendo
+  assert.doesNotMatch(readFileSync(join(alvo, 'lista.md'), 'utf8'), /Gancho/)
+  assert.equal(estadoDoDois({ gancho: dito(14) }), 'passou')
+  assert.match(readFileSync(join(alvo, 'corte-02', 'conferencia.md'), 'utf8'), /\n\ndetalhe\n$/, 'o resto da conferencia fica como estava')
+  // sem a lista.md de antes, a marca velha vale quando o gancho e o mesmo
+  voltar(c.gancho, '')
+  assert.equal(estadoDoDois(), 'passou')
+  // o que muda o video ou o post continua vencendo o corte, com a marca de antes e com a de agora
+  assert.match(estadoDoDois({ titulo: 'dois novo' }), /^desatualizado: .*refaça com --so 2$/)
+  voltar(c.gancho, '')
+  assert.match(estadoDoDois({ legenda: 'outra legenda' }), /^desatualizado: .*refaça com --so 2$/)
+})
+
 test('fala: a transcricao sai da primeira faixa de audio, a mesma do corte, mesmo com a segunda marcada como padrao', () => {
   // revisao final da 5.102: o transcrever.mjs do motor deixa o ffmpeg escolher a faixa, e o corte fixa a primeira
   const alvo = join(d, 'fala')
@@ -180,7 +244,7 @@ test('fala: a SKILL separa e transcreve num WAV com o nome do corte, que nao dis
   // o transcrever.mjs do motor grava <WHISPER_DIR>/<nome do audio>.16k.wav: nome fixo colidiria entre cortes
   const skill = readFileSync(fileURLToPath(new URL('../SKILL.md', import.meta.url)), 'utf8')
   assert.ok(skill.includes('scripts/fala.mjs <video> producao/cortes/<slug>/<slug>-fala.wav'), 'o fala.mjs grava o <slug>-fala.wav')
-  assert.ok(skill.includes('transcrever.mjs producao/cortes/<slug>/<slug>-fala.wav producao/cortes/<slug>/palavras.json'), 'a transcricao le o <slug>-fala.wav')
+  assert.ok(skill.includes('transcrever.mjs producao/cortes/<slug>/<slug>-fala.wav producao/cortes/<slug>/<slug>-fala.json'), 'a transcricao le o <slug>-fala.wav')
   assert.ok(!skill.includes('/fala.wav'), 'nenhum fala.wav de nome fixo sobrou')
 })
 
@@ -227,8 +291,11 @@ test('cortar: filtros do ffmpeg, medida do loudnorm e lista sem rodar nada', () 
   assert.match(af, /afade=t=out:st=11\.590:d=0\.01/)
   assert.throws(() => lerLoudnorm('{ "input_i" : "-inf", "input_tp" : "-inf", "input_lra" : "0", "input_thresh" : "-70", "target_offset" : "0" }'), /nao tem som/)
   assert.throws(() => lerLoudnorm('sem medida'), /nao devolveu a medida/)
-  const r = { video: 'x/live.mp4', origem: 'autorizado', autorizacao: 'a Ana, por email', cortes: [{ n: 1, inicio: 5, fim: 70, duracao: 65, titulo: 'T', gancho: 'G', motivo: 'M m', legenda: 'L' }] }
+  const r = { video: 'x/live.mp4', origem: 'autorizado', autorizacao: 'a Ana, por email', cortes: [{ n: 1, inicio: 5, fim: 70, duracao: 65, titulo: 'T', gancho: 'cem mil reais', comeca: 'cem reais...', termina: '...e foi isso', motivo: 'M m', legenda: 'L' }] }
   const l = listaMd({ r, dir: join(d, 'vazia'), raiz: d })
   assert.match(l, /^# Cortes de live\.mp4\n\nVídeo: autorizado \(a Ana, por email\)\. 1 cortes/)
   assert.match(l, /- Duração: 65 s \(de 0:05 a 1:10 do vídeo\)/)
+  // 5.118: o gancho digitado podia ter numero que ninguem falou, e a lista entregava ele como fala
+  assert.match(l, /\n- Começa: "cem reais\.\.\."\n- Termina: "\.\.\.e foi isso"\n/)
+  assert.doesNotMatch(l, /cem mil/)
 })

@@ -35,9 +35,9 @@ Conectar o banco:
 
 Criar o acesso, no mesmo site:
 
-4. Abrir o `.env` do projeto no editor, com estas três linhas no fim: `PLUGGY_CLIENT_ID=`,
-   `PLUGGY_CLIENT_SECRET=` e `PLUGGY_ITENS=`. Quem cola os códigos é a pessoa, direto no arquivo, nunca
-   no chat.
+4. Rodar `node .claude/skills/conectar/scripts/chave.mjs abrir PLUGGY_CLIENT_ID PLUGGY_CLIENT_SECRET
+   PLUGGY_ITENS` (uma linha só): abre o arquivo das chaves, o `.env`, com as três linhas prontas. Quem
+   cola os códigos é a pessoa, direto no arquivo, nunca no chat.
 5. Em "Acesso via API", confirmar o CPF se pedir e criar um time pessoal com qualquer nome.
 6. Marcar só a conexão da empresa (a pessoal fica desmarcada) e clicar em "Criar acesso".
 7. Colar o Client ID e o Client Secret nas duas primeiras linhas. O secret só aparece uma vez: colar
@@ -45,7 +45,7 @@ Criar o acesso, no mesmo site:
 8. Em "Conexões na API", esperar o banco mostrar "Disponível na API" e copiar o código que fica embaixo
    do nome dele, o **itemId**. É ele que vai na linha `PLUGGY_ITENS=` (na tela o nome é outro, então
    avisar). Mais de um banco da empresa: um itemId por banco, separados por vírgula.
-9. Salvar o arquivo.
+9. Salvar e fechar o arquivo.
 
 O site também oferece "Conectar seu agente", que deixa o Claude ver as contas na conversa. Serve pra
 pergunta rápida e não substitui os códigos: só com eles o script puxa o extrato e confere o saldo.

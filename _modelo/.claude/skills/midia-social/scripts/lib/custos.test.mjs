@@ -58,6 +58,12 @@ test('falha ao gravar lanca, e a reserva fica aberta', () => {
   } finally { rmSync(raiz, { recursive: true, force: true }) }
 })
 
+test('5.118: token com ponto de milhar conta inteiro, e o dolar de tres casas segue decimal', () => {
+  const ler = (tokens, usd = '0,03') => argumentos(['--servico', 'gemini', '--usd', usd, '--tokens', tokens])
+  assert.deepEqual(['1200', '18.000', '18,000', '1.234.567'].map(t => ler(t).tokens), [1200, 18000, 18000, 1234567])
+  assert.equal(ler('1200', '1.125').usd, 1.125)
+})
+
 test('argumentos da linha de comando, com virgula decimal, area e reserva', () => {
   assert.deepEqual(argumentos(['--servico', 'gemini', '--usd', '0,03', '--tokens', '1200']), { servico: 'gemini', usd: 0.03, tokens: 1200, contexto: '' })
   assert.deepEqual(argumentos(['--servico', 's', '--usd', '1', '--area', 'imagem', '--reserva', 'abc']), { servico: 's', usd: 1, tokens: null, contexto: '', area: 'imagem', reserva: 'abc' })

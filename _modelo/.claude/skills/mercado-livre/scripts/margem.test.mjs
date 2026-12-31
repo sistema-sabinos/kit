@@ -69,7 +69,8 @@ test('margem: virgula decimal, e o imposto da configuracao quando falta --impost
   for (const [s, n] of [['1.200', 1200], ['1.299,90', 1299.9], ['R$ 1.299,90', 1299.9], ['1299.90', 1299.9], ['12.345.678', 12345678], ['0', 0], ['15,5', 15.5]]) {
     assert.equal(argumentos(['--preco', '1', '--custo', s, '--frete', '0', '--categoria', 'MLB1', '--tipo', 'classico']).custo, n, s)
   }
-  for (const s of ['1,299.90', '1.2345', '12.34.56', '1,234', 'abc', '-5']) {
+  // 5.118: milhar nunca comeca com zero, e 0.875 virava R$ 875 calado
+  for (const s of ['1,299.90', '1.2345', '12.34.56', '1,234', 'abc', '-5', '0.875', '0.500', '007.500']) {
     assert.throws(() => argumentos(['--preco', '1', '--custo', s, '--frete', '0', '--categoria', 'MLB1', '--tipo', 'classico']), e3 => e3.codigo === 2, s)
   }
   assert.throws(() => impostoDaConfiguracao(() => { throw new Error('a configuracao esta sem: imposto_pct') }), e2 => e2.codigo === 2 && /--imposto/.test(e2.message))

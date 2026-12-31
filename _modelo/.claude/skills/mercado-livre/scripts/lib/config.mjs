@@ -26,7 +26,10 @@ export function lerConfiguracao(texto) {
     if (valor === '') continue
     if (LISTAS.has(chave)) c[chave] = valor.split(',').map(x => x.trim()).filter(Boolean)
     else if (NUMERICOS.has(chave)) {
-      const n = Number(valor.replace('%', '').replace(',', '.').trim())
+      // 5.118: piso em reais com ponto de milhar ("1.500", "1.500,00") sao mil e quinhentos; porcentagem e dolar sao decimais
+      const limpo = valor.replace('%', '').trim()
+      const milhar = chave.endsWith('_rs') && /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{1,2})?$/.test(limpo)
+      const n = Number((milhar ? limpo.replace(/\./g, '') : limpo).replace(',', '.'))
       if (!Number.isFinite(n)) throw new Error(`o campo ${chave} precisa ser numero, e veio "${valor}"`)
       c[chave] = n
     } else {

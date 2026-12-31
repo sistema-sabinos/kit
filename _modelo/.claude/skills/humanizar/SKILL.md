@@ -104,6 +104,12 @@ número da fonte ou `[PREENCHER]` e a pergunta à pessoa. Na fonte só entra o q
 escrito ou colado, igual; nunca um número pra fazer passar. Código 2: diga que a conferência não
 rodou e confira lendo, número por número.
 
+Lugar por preencher também reprova (código 1), com a linha: `[PREENCHER]`, `[a confirmar]`,
+`{{CAMPO}}` e `R$ XX`. Rascunho com buraco de propósito é caso normal: mostre à pessoa dizendo o que
+falta, pergunte, troque pela resposta e rode de novo. Entregar como pronto, mandar pro cliente ou
+pôr no ar, só com código 0. Colchete que é texto de verdade passa ("[Kit 3]", "[confirmar a medida
+antes de comprar]").
+
 ## Regras
 
 Arquivo do projeto (anúncio, copy, post, resposta salva) só se grava com o sim da pessoa; os

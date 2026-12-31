@@ -2,7 +2,7 @@
 // cada chamada. Cada teste monta um projeto de mentira numa pasta temporaria, apagada no finally.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, utimesSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, statSync, utimesSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { argumentos, montar, enviar, conferir, textoDoResumo } from './publicar-ml.mjs'
@@ -785,6 +785,24 @@ test('5.108 D: enviar recusa payload com palavra proibida no titulo, sem chamar 
     const api = { get: async c => { chamadas.push(c); return {} }, escrever: async (m, c) => { chamadas.push(c); return { ok: true, dado: {} } }, subirImagem: async () => { chamadas.push('imagem'); return {} } }
     await assert.rejects(enviar(SLUG, { api, raiz: p.raiz }), /tem "oferta".*nada foi enviado/s)
     assert.deepEqual(chamadas, [])
+  } finally {
+    rmSync(p.raiz, { recursive: true, force: true })
+  }
+})
+
+// payload montado antes da 5.118 chega no --enviar em dia com o copy.json, sem ter passado pela trava do --montar
+test('5.118: enviar recusa anuncio com lugar por preencher, sem chamar a API', async () => {
+  const p = projeto()
+  try {
+    await montado(p)
+    const descricao = 'Garantia de [PREENCHER: prazo]'
+    writeFileSync(join(p.pasta, 'copy.json'), JSON.stringify({ ...p.ler('copy'), descricao }))
+    writeFileSync(join(p.pasta, 'auditoria.json'), JSON.stringify({ ...p.ler('auditoria'), carimbos: carimbosDoAnuncio(p.pasta) }))
+    const payload = JSON.parse(readFileSync(p.payload, 'utf8'))
+    writeFileSync(p.payload, JSON.stringify({ ...payload, descricao, carimbos: { ...payload.carimbos, copy: statSync(join(p.pasta, 'copy.json')).mtimeMs } }))
+    const api = apiFalsa()
+    await assert.rejects(enviar(SLUG, { api, raiz: p.raiz }), /a descricao tem lugar por preencher \("\[PREENCHER: prazo\]"\).*nada foi enviado/s)
+    assert.deepEqual(api.chamadas, [])
   } finally {
     rmSync(p.raiz, { recursive: true, force: true })
   }

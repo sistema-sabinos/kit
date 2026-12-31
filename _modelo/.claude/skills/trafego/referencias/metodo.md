@@ -11,10 +11,10 @@ cai numa de quatro faixas:
 
 | Faixa | Quando acontece | O que a régua propõe |
 |---|---|---|
-| RONDA | Gastou menos de 1 ticket (o que é um ticket está explicado abaixo), ou ainda não deu pra provar nem reprovar. | Deixar rodar. |
+| RONDA | Gastou menos de 1 ticket (o que é um ticket está explicado abaixo), ou ainda não deu pra provar nem reprovar. | Deixar rodar. Ligado com gasto zero, conferir a entrega (seção "Ligado e sem entregar"). |
 | AVISO | O CTR (quantas pessoas clicaram depois de ver o anúncio) caiu 20% ou mais, com o CPM (custo de mostrar o anúncio pra mil pessoas) variando menos de 15%. Ou, só em negócio local, a frequência (quantas vezes em média a mesma pessoa já viu o anúncio) passou de 3. | Preparar um ângulo novo, sem mexer na verba. |
 | CRÍTICO | Gastou mais de 1 ticket sem nenhum resultado. Ou já gastou mais da metade da fatia diária dele com retorno abaixo do piso de empate, com 5 resultados ou mais (as três proteções da seção seguinte entram antes de qualquer corte). | Pausar. |
-| PASSE | 5 resultados ou mais com retorno acima do ponto de aprovação da régua. | Liberar mais verba. |
+| PASSE | 5 resultados ou mais com retorno acima do ponto de aprovação da régua. | Subir a verba aos poucos (seção "Quanto subir a verba"). |
 
 Se mais de 10 anúncios caírem em CRÍTICO na mesma rodada, a régua não entrega a lista de corte. Ela
 avisa que o ticket provavelmente está errado, porque mais de dez cortes de uma vez numa rodada
@@ -156,6 +156,40 @@ maior pro menor, porque, com a pessoa aprovando item por item, o primeiro sim es
 
 Exemplo com piso 1,00: um anúncio gastou R$ 300 e trouxe R$ 240 de volta, então queimou R$ 60. Outro gastou R$ 100 sem
 venda nenhuma e queimou R$ 100. O segundo vem primeiro na fila, mesmo tendo gastado menos.
+
+## Quanto subir a verba
+
+PASSE quer dizer que o anúncio merece mais verba, e o passo é curto: no máximo 20% por dia, com 2 a 3 dias de espera antes
+de julgar ou subir de novo. Aumento grande de uma vez pode jogar a campanha de volta na fase de aprendizado, e o resultado
+balança. Uma campanha com cem reais por dia sobe pra no máximo cento e vinte, e espera. Quando a verba mora no conjunto, o
+passo é o mesmo e vale pro conjunto daquele anúncio. A espera o script conta pela ata: enquanto ela corre, a linha do PASSE
+diz até quando esperar no lugar de mandar subir.
+
+Só sobe campanha que já gasta a verba inteira do dia. Quando sobra verba, colocar mais não muda nada: o que segura é outra
+coisa, como público pequeno. Quem confere é a pessoa, no Gerenciador de Anúncios, porque o extrato pode ter sido lido no
+meio do dia.
+
+Os números são da própria Meta: https://developers.facebook.com/documentation/games/acquire/click-to-play-ads/budget
+(conferido em 2026-12-30). A página é o guia dela pra anúncio de jogo, e a régua usa o mesmo passo nos outros nichos
+enquanto não tiver medição própria. No código eles moram no `METODO.passe` do `scripts/faixas.mjs`.
+
+## Ligado e sem entregar
+
+Anúncio ligado que não gasta nada fica na RONDA, com menos de 1 ticket gasto, e ninguém olha. Por isso o quadro avisa à
+parte. O aviso pede quatro coisas lidas no extrato: o anúncio ligado, a campanha e o conjunto por cima ligados, 2 dias no ar
+ou mais, e o zero cobrindo pelo menos 2 dias: o extrato de 2 dias, o dia anterior lido com zero (`gasto_ontem`) ou os 7
+dias da `semana`. É o dia anterior que pega o anúncio reprovado ou o cartão recusado no meio da semana, já no dia seguinte.
+De manhã a conta inteira está zerada, e anúncio
+novo passa antes pela análise da Meta, que costuma terminar em 24 horas
+(https://transparency.meta.com/policies/ad-standards/, conferido em 2026-12-30).
+
+Uma dessas coisas lida ao contrário já explica o zero, e o quadro só registra a explicação. Uma que não veio no extrato
+vira pergunta, com o nome do campo. E gasto que não veio nunca conta como zero: sai como "gasto não lido", sem julgamento.
+
+O que olhar, nesta ordem: anúncio reprovado, pagamento da conta recusado, campanha ou conjunto por cima pausado ou já
+terminado. Sem nada disso, a campanha pode estar dando a verba toda pra outro anúncio dela.
+
+Os 2 dias são escolha de partida, ainda sem medição por trás, e no código moram no `METODO.entrega`.
 
 ## Os quatro perfis de nicho
 

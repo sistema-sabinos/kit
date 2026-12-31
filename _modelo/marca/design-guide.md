@@ -66,7 +66,7 @@
 - **Nome:**
 - **Handle:**
 - **Foto:** *(ex: marca/foto-perfil.jpg)*
-- **Badge verificado:** *(sim/não)*
+- **Badge verificado:** *("sim (conta verificada)" só se a sua conta do Instagram tem o selo azul; senão, "não")*
 
 ---
 

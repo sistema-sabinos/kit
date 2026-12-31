@@ -46,6 +46,18 @@ test('com --cambio, o orcamento vem em reais e a saida traz os reais, sem a IA f
   assert.equal(lerOrcamento({ raiz }).usd, 18.18)
 }))
 
+test('5.118: orcamento em reais com ponto de milhar sao mil e quinhentos, e o cambio de tres casas segue decimal', () => {
+  const emReais = (valor, cambio) => comRaiz((raiz) => {
+    const args = DEFINIR.map((x) => (x === '--orcamento-usd' ? '--orcamento-brl' : x === '10' ? valor : x))
+    const r = rodar([...args, '--cambio', cambio], { raiz })
+    assert.equal(r.codigo, 0, JSON.stringify(r.saida))
+    return r.saida.orcamento_mes_usd
+  })
+  assert.equal(emReais('150', '5'), 30, 'canario: sem ponto')
+  for (const escrito of ['1.500', '1.500,00', '1500', '1500,00']) assert.equal(emReais(escrito, '5'), 300, escrito)
+  assert.equal(emReais('1.500', '5.123'), 292.79)
+})
+
 test('definir troca so o bloco, guarda o texto da pessoa e o final de linha do arquivo', () => comRaiz((raiz) => {
   const caminho = join(raiz, '_contexto', 'orcamento.md')
   writeFileSync(caminho, ['# Meu orcamento', 'texto meu', '```orcamento', 'orcamento_mes_usd:', '```', 'depois'].join(CRLF))

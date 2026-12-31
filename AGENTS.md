@@ -26,8 +26,9 @@ Antes de qualquer coisa, listar as pastas desta raiz. Projeto é pasta com
 - Versão nova do kit, zip novo ou atualizar pelo GitHub: skill `atualizar-kit`.
 - Como os projetos se ligam, ou `/conselho`: skill `conselho` (aqui ela só lê os
   projetos e deixa recado neles).
-- "Baixa o projeto <pasta> do GitHub" (segundo computador ou sócio): seção "Outro
-  computador no mesmo projeto" de `_modelo/.claude/skills/syncar/SKILL.md`.
+- "Baixa o projeto <pasta> do GitHub" (segundo computador, ou sócio, que antes
+  aceita o convite do dono): seção "Outro computador no mesmo projeto" de
+  `_modelo/.claude/skills/syncar/SKILL.md`.
 - Existe `.backup-falhou` nesta raiz: ler o arquivo e avisar na primeira resposta,
   em uma linha, o que ele conta. Envio que falhou: "Seu último backup no GitHub
   falhou, o trabalho está só neste computador. Rode `/syncar` pra resolver."

@@ -22,23 +22,34 @@ const NL = String.fromCharCode(10)
 // Fala com acento e cedilha, fogo (U+1F525) e nota musical (U+266A), montada por codigo
 const FALA = `promo${String.fromCharCode(0xe7, 0xe3)}o de ver${String.fromCharCode(0xe3)}o ${String.fromCodePoint(0x1f525)} ${String.fromCodePoint(0x266a)}`
 
+// Como o faster-whisper de verdade (provado com o 1.2.1): com o filtro de fala, o trecho em que ele nao ouve
+// voz fica de fora, o duration_after_vad diz quanto sobrou e o tempo dos outros segue o do video inteiro; sem
+// o filtro sai tudo, ate a frase inventada em cima da musica. Sem trecho nenhum, a lingua e um chute
 const WHISPER = [
   'import json, os',
   'class _Seg:',
   '    def __init__(self, start, end, text):',
   '        self.start, self.end, self.text = start, end, text',
   'class _Info:',
-  '    language = "pt"',
-  '    duration = 5.0',
+  '    def __init__(self, duracao, sobrou, trechos):',
+  '        self.language = "pt" if trechos else "en"',
+  '        self.duration, self.duration_after_vad = duracao, sobrou',
   'class WhisperModel:',
   '    def __init__(self, *a, **k):',
   '        pass',
   '    def transcribe(self, audio, **k):',
   '        if not os.path.exists(audio):',
   '            raise FileNotFoundError(audio)',
+  '        with open(os.environ["FALSO_ESCUTA"], "w", encoding="utf-8") as f:',
+  '            json.dump(k, f)',
   '        with open(os.environ["FALSO_FALA"], encoding="utf-8") as f:',
-  '            fala = f.read()',
-  '        return iter([_Seg(0.0, 2.0, fala)]), _Info()',
+  '            trechos = json.load(f)',
+  '        duracao = sobrou = float(max(t["fim"] for t in trechos))',
+  '        if k.get("vad_filter"):',
+  '            trechos = [t for t in trechos if t["voz"]]',
+  '            sobrou = float(sum(t["fim"] - t["ini"] for t in trechos))',
+  '        trechos = [t for t in trechos if t["texto"]]',
+  '        return iter([_Seg(t["ini"], t["fim"], t["texto"]) for t in trechos]), _Info(duracao, sobrou, trechos)',
 ].join(NL)
 
 // Como o yt-dlp de verdade: link de video dentro de playlist, sem noplaylist, vira a playlist
@@ -63,7 +74,9 @@ const YTDLP = [
   '        return {"id": "vid1", "title": "aula", "duration": 5, "extractor": "youtube", "uploader": "canal"}',
 ].join(NL)
 
+// a fala e um texto so (do comeco ao fim do audio) ou a lista de trechos, cada um com "voz": o filtro ouve ou nao
 function cenario(fala = FALA) {
+  const trechos = typeof fala === 'string' ? [{ ini: 0, fim: 5, texto: fala, voz: true }] : fala
   const d = mkdtempSync(join(tmpdir(), 'transcribe-url-'))
   const stubs = join(d, 'stubs')
   mkdirSync(stubs)
@@ -73,22 +86,24 @@ function cenario(fala = FALA) {
   writeFileSync(join(stubs, 'ffmpeg.exe'), '')
   writeFileSync(join(stubs, 'ffmpeg'), '')
   chmodSync(join(stubs, 'ffmpeg'), 0o755)
-  writeFileSync(join(d, 'fala.txt'), fala)
+  writeFileSync(join(d, 'fala.json'), JSON.stringify(trechos))
   writeFileSync(join(d, 'audio.wav'), '')
   const env = { ...process.env }
   // modo UTF-8 ligado por fora esconderia o defeito do cp1252
   for (const k of ['PYTHONUTF8', 'PYTHONIOENCODING', 'PYTHONLEGACYWINDOWSSTDIO']) delete env[k]
   const chavePath = Object.keys(env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH'
   env[chavePath] = `${stubs}${delimiter}${env[chavePath] ?? ''}`
-  Object.assign(env, { PYTHONPATH: stubs, FALSO_FALA: join(d, 'fala.txt'), FALSO_REGISTRO: join(d, 'registro.jsonl'), FALSO_OPCOES: join(d, 'opcoes.json') })
+  Object.assign(env, { PYTHONPATH: stubs, FALSO_FALA: join(d, 'fala.json'), FALSO_ESCUTA: join(d, 'escuta.json'), FALSO_REGISTRO: join(d, 'registro.jsonl'), FALSO_OPCOES: join(d, 'opcoes.json') })
   const p = python()
-  const rodar = alvo => spawnSync(p.cmd, [...p.base, SCRIPT, alvo], { env, cwd: d, timeout: 60000 })
+  const rodar = (alvo, ...extra) => spawnSync(p.cmd, [...p.base, SCRIPT, alvo, ...extra], { env, cwd: d, timeout: 60000 })
   // roda o script inteiro (como __main__) com o sys.version_info trocado, pra provar a recusa sem
   // ter um Python velho instalado
   const rodarFingindo = (versao, alvo) => spawnSync(p.cmd, [...p.base, '-c', FINGIR_VERSAO, SCRIPT, versao, alvo], { env, cwd: d, timeout: 60000 })
   const registro = () => readFileSync(join(d, 'registro.jsonl'), 'utf8').trim().split(NL).map(l => JSON.parse(l))
   const opcoes = () => JSON.parse(readFileSync(join(d, 'opcoes.json'), 'utf8'))
-  return { d, rodar, rodarFingindo, registro, opcoes, limpar: () => rmSync(d, { recursive: true, force: true }) }
+  // os parametros com que o Whisper foi chamado na ultima rodada
+  const escuta = () => JSON.parse(readFileSync(join(d, 'escuta.json'), 'utf8'))
+  return { d, rodar, rodarFingindo, registro, opcoes, escuta, limpar: () => rmSync(d, { recursive: true, force: true }) }
 }
 
 const FINGIR_VERSAO = 'import runpy, sys; alvo = sys.argv[1]; ' +
@@ -203,4 +218,80 @@ test('a SKILL pede o Python 3.11, instala o "yt-dlp[default]" e a legenda liga o
   const junto = s.replace(/\s+/g, ' ')
   assert.ok(junto.includes('Precisa do Python 3.11 ou mais novo'), 'a SKILL nao pede o Python 3.11')
   assert.ok(junto.includes('rodar o mesmo comando sem o `--js-runtimes node`'), 'falta a volta pro yt-dlp que nao conhece a opcao')
+})
+
+// 5.118: o filtro de fala do transcritor em lote entra aqui. Sem ele, 5 segundos de silencio levaram perto de
+// 7 minutos (ata de 2026-12-15) e a musica voltava como frase que ninguem disse
+const INVENTADA = 'Thanks for watching!'
+const linhas = saida => saida.toString('utf8').split(/\r?\n/).filter(Boolean)
+
+test('o filtro de fala tira o silencio e a musica, e o minuto de cada trecho continua o do video inteiro', () => {
+  const c = cenario([
+    { ini: 0, fim: 10, texto: INVENTADA, voz: false },
+    { ini: 10, fim: 18, texto: 'primeira parte', voz: true },
+    { ini: 18, fim: 58, texto: INVENTADA, voz: false },
+    { ini: 58, fim: 66, texto: 'segunda parte', voz: true },
+    { ini: 66, fim: 76, texto: INVENTADA, voz: false },
+  ])
+  try {
+    const r = c.rodar(join(c.d, 'audio.wav'), '--timestamps')
+    assert.ifError(r.error)
+    const erro = r.stderr.toString('utf8')
+    assert.equal(r.status, 0, erro)
+    assert.deepEqual(c.escuta(), { beam_size: 5, vad_filter: true })
+    // e o minuto que a /aprender-curso cita: contado so na fala que sobrou, seria 0:00 e 0:08
+    assert.deepEqual(linhas(r.stdout), ['--- arquivo local | audio.wav | Unknown | 1:16 ---', '[0:10] primeira parte', '[0:58] segunda parte'])
+    assert.match(erro, /Transcription complete \| 2 segments \| Language: pt ---/)
+    assert.match(erro, /Filtro de fala: 1:00 de 1:16 ficou de fora/)
+  } finally { c.limpar() }
+})
+
+test('fala do comeco ao fim, com menos de um segundo de sobra, sai sem o recado do filtro', () => {
+  const c = cenario([{ ini: 0, fim: 4.5, texto: 'aula um', voz: true }, { ini: 4.5, fim: 5, texto: '', voz: false }])
+  try {
+    const r = c.rodar(join(c.d, 'audio.wav'))
+    assert.ifError(r.error)
+    const erro = r.stderr.toString('utf8')
+    assert.match(erro, /Transcription complete \| 1 segments \| Language: pt ---/, 'canario: a transcricao foi ate o fim')
+    assert.doesNotMatch(erro, /Filtro de fala/)
+  } finally { c.limpar() }
+})
+
+test('video sem fala nenhuma sai "(sem fala)" no lugar de vazio, com codigo 0 e sem lingua chutada', () => {
+  const c = cenario([{ ini: 0, fim: 20, texto: INVENTADA, voz: false }])
+  try {
+    for (const extra of [[], ['--timestamps']]) {
+      const r = c.rodar(join(c.d, 'audio.wav'), ...extra)
+      assert.ifError(r.error)
+      const erro = r.stderr.toString('utf8')
+      assert.equal(r.status, 0, erro)
+      assert.deepEqual(linhas(r.stdout), ['--- arquivo local | audio.wav | Unknown | 0:20 ---', '(sem fala)'])
+      assert.match(erro, /Transcription complete \| 0 segments ---/)
+      assert.match(erro, /Filtro de fala: 0:20 de 0:20 ficou de fora/)
+    }
+  } finally { c.limpar() }
+})
+
+// o filtro toma voz muito baixa por silencio (provado com o 1.2.1: a mesma frase 60 dB abaixo some com ele e
+// sai certa sem ele), e antes da 5.118 ela saia
+test('voz baixa demais pro filtro: o recado manda o --sem-filtro, e com ele a fala sai', () => {
+  const c = cenario([{ ini: 0, fim: 9, texto: 'aula um', voz: false }])
+  try {
+    const com = c.rodar(join(c.d, 'audio.wav'))
+    assert.ifError(com.error)
+    assert.deepEqual(linhas(com.stdout).slice(1), ['(sem fala)'], 'canario: com o filtro a voz baixa some')
+    assert.match(com.stderr.toString('utf8'), /ou voz baixa demais\)\.\s+Se o usuario disser que falta fala, rode de novo com --sem-filtro: .+ pode inventar frase onde ninguem fala/)
+
+    const sem = c.rodar(join(c.d, 'audio.wav'), '--sem-filtro')
+    assert.ifError(sem.error)
+    const erro = sem.stderr.toString('utf8')
+    assert.equal(sem.status, 0, erro)
+    assert.equal(c.escuta().vad_filter, false)
+    assert.deepEqual(linhas(sem.stdout).slice(1), ['aula um'])
+    assert.doesNotMatch(erro, /Filtro de fala/)
+    // a SKILL ensina a saida que o script manda usar, e o que dizer quando nao tem fala
+    const skill = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8')
+    assert.match(skill, /Saiu `\(sem fala\)`: contar[^\n]*Se a pessoa disser que falta fala, rodar de novo com `--sem-filtro`/)
+    assert.match(skill, /^- `--sem-filtro`: /m)
+  } finally { c.limpar() }
 })

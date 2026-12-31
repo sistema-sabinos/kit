@@ -1,6 +1,6 @@
 # SabinOS
 
-Versão 5.90 (2026-12-30)
+Versão 5.91 (2026-12-31)
 
 Um sistema de trabalho com IA pro seu negócio, rodando no Claude Code, pelo VS Code ou pelo app do Claude.
 
@@ -18,9 +18,23 @@ A ideia é simples: em vez de conversar com uma IA que esquece tudo a cada conve
 
 **4. Instale o VS Code ou o app do Claude** (um dos dois basta). VS Code: baixe em [code.visualstudio.com](https://code.visualstudio.com/); depois, no VS Code, abra a aba de extensões (ícone de blocos na lateral), busque "Claude Code", instale e faça login. App do Claude: baixe em [claude.com/download](https://claude.com/download), instale, entre na conta e use a aba Code.
 
-**5. Descompacte este kit** e deixe a pasta `SabinOS-Sistema` dentro de `Documentos`. No Windows, no Extrair Tudo, não mude o caminho que ele sugere (já termina em `SabinOS-Sistema`); mudando pra terminar só em `Documentos`, os arquivos caem soltos lá. No Mac, o duplo clique no `SabinOS-Sistema.zip` cria a pasta. Nos dois, arraste a pasta `SabinOS-Sistema` pra `Documentos`. Não deixe em Downloads nem na Área de Trabalho, que são pastas de passagem e um dia alguém limpa. Também não ponha dentro de uma pasta que já é repositório git (uma pasta que o Git já acompanha, como a de um projeto baixado do GitHub): o backup do SabinOS se misturaria com o dela. Abrindo a pasta, o `COMECE-AQUI.md` aparece logo de cara.
+**5. Descompacte este kit** e leve a pasta `SabinOS-Sistema` pra pasta do seu usuário, aquela que o computador já criou com o seu nome. É lá que ela vai morar. Fique fora de `Documentos` e da Área de Trabalho (no Mac, a Mesa): no Windows, o OneDrive costuma copiar as duas pra nuvem, e essa cópia pode estragar o backup do SabinOS; no Mac, o sistema pode barrar os robôs que você agendar. Downloads é pasta de passagem, e um dia alguém limpa. Também não ponha dentro de uma pasta que já é repositório git (uma pasta que o Git já acompanha, como a de um projeto baixado do GitHub): o backup do SabinOS se misturaria com o dela.
+- **Windows:**
+  1. Clique com o botão direito no `SabinOS-Sistema.zip`, escolha **Extrair Tudo** e clique em **Extrair** sem mudar nada: o caminho que o Windows sugere já termina em `SabinOS-Sistema`. Se mudar, os arquivos caem soltos, misturados com os seus. No WinRAR, a opção é **Extrair para SabinOS-Sistema**.
+  2. Se abrir uma janela com os arquivos, feche ela. Do lado do zip apareceu a pasta `SabinOS-Sistema`: clique uma vez nela e aperte **Ctrl+X**, que recorta.
+  3. Aperte **Windows+E** (a tecla da janelinha junto com o E), que abre o Explorador de Arquivos. Lá em cima, clique na parte vazia da barra de endereço, digite `%userprofile%` e aperte **Enter**: abre a sua pasta, a que tem a pasta Downloads dentro.
+  4. Clique num espaço vazio dela e aperte **Ctrl+V**, que cola. Pronto, a `SabinOS-Sistema` mora ali.
+- **Mac:**
+  1. No Finder (a carinha azul embaixo na tela), clique duas vezes no `SabinOS-Sistema.zip`, quase sempre em Downloads: aparece a pasta `SabinOS-Sistema`. Baixou pelo Safari? Ela costuma já estar lá.
+  2. Clique uma vez na pasta `SabinOS-Sistema` e aperte **Cmd+C**, que copia.
+  3. No menu **Ir**, no alto da tela, escolha **Início** (no macOS 27, **Pasta Pessoal**): abre a sua pasta.
+  4. Aperte **Option+Cmd+V**, as três juntas, que traz a pasta. Pronto, a `SabinOS-Sistema` mora ali.
 
-**6. Abra a pasta no programa que você instalou** e siga o [COMECE-AQUI.md](COMECE-AQUI.md). No VS Code: `Arquivo > Abrir Pasta`. No app do Claude: na aba Code, clique no seletor de pasta e escolha esta pasta; antes da primeira mensagem, confira que o Worktree, na linha embaixo da caixa de mensagem, está desligado.
+**Já tinha extraído?** Comece do 2, com a pasta que você tem. Se o Windows disser que ela está em uso, feche o VS Code (ou o app do Claude) e tente de novo. **O computador perguntou se quer substituir?** Feche a pergunta no X (no Mac, clique em **Parar**): já tem uma `SabinOS-Sistema` ali, com o seu trabalho dentro, e versão nova entra pelo `/atualizar-kit`. No fim, abrindo a pasta, o `COMECE-AQUI.md` aparece logo de cara.
+
+**Já usa o SabinOS em `Documentos`?** Não precisa correr, e mudar é opcional. Vale a pena no Windows quando aparece uma nuvem azul ou um certinho verde do lado do nome da pasta (é o OneDrive copiando ela pra nuvem) e, no Mac, quando você usa os robôs do `/agendar`. Pra mudar, espere o Claude terminar, feche todas as janelas do VS Code (no app do Claude, ícone perto do relógio, botão direito, Sair; no Mac, Cmd+Q) e leve a pasta inteira, do 2 em diante. Depois abra cada projeto no lugar novo e peça: `mudei a pasta de lugar, refaz a ponte do Codex e agenda meus robôs de novo`. Os dois guardam o endereço antigo. A memória do negócio vai junto com a pasta; só a lista de conversas antigas começa vazia.
+
+**6. Abra a pasta no programa que você instalou** e siga o [COMECE-AQUI.md](COMECE-AQUI.md). No VS Code: `Arquivo > Abrir Pasta`. No app do Claude: na aba Code, clique no seletor de pasta e escolha esta pasta; antes da primeira mensagem, confira que o Worktree, na linha embaixo da caixa de mensagem, está desligado. Se a pasta não aparecer na janela de escolher, clique na parte vazia da barra de endereço dali, digite `%userprofile%` e aperte **Enter** (no Mac, **Shift+Cmd+H**).
 
 Quando sair versão nova, `/atualizar-kit` aqui na pasta-mãe traz as melhorias sem mexer nos seus projetos, e dentro de cada projeto `/atualizar-sabinos` puxa a versão nova direto do GitHub.
 
@@ -76,7 +90,7 @@ O kit também funciona com o Codex (CLI da OpenAI, login pela sua conta ChatGPT)
 
 ## Uma regra de ouro
 
-Chave de API vai sempre num arquivo chamado `.env` na raiz da pasta certa. Ele já vem protegido e nunca sobe pro GitHub. Nunca cole chave dentro de outro arquivo ou na conversa. Senha de site também vai no `.env`: a IA lê de lá pra entrar no site por você e nunca mostra a senha na conversa, menos no Mercado Livre, onde o login é sempre seu, na janela. Captcha e código por SMS você resolve na tela.
+Chave de API vai sempre num arquivo chamado `.env` na raiz da pasta certa. Ele já vem protegido e nunca sobe pro GitHub. Nunca cole chave dentro de outro arquivo ou na conversa: a IA abre esse arquivo com a linha pronta, e você só cola, salva e fecha. Senha de site também vai no `.env`: a IA lê de lá pra entrar no site por você e nunca mostra a senha na conversa, menos no Mercado Livre, onde o login é sempre seu, na janela. Captcha e código por SMS você resolve na tela.
 
 ---
 

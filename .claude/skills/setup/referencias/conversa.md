@@ -34,7 +34,9 @@ Com nome: guardar para o Passo 3. Sem nome: seguir, nada muda.
 
 Oferecer as 4 rotas em conversa:
 
-- **URL do site:** ler com WebFetch e mostrar o que saiu antes de preencher o guia.
+- **URL do site:** pedir um print da página inicial, colado aqui na conversa (serve
+  também o do Instagram), e mostrar o que saiu antes de preencher o guia. A leitura
+  do endereço traz só o texto, sem cor nem letra.
   Do site sai só a marca: a cor principal, a cor de fundo, a cor do texto, as
   fontes, o logo e uma linha sobre o clima. Canto arredondado, sombra, jeito do
   botão e montagem da página ficam de fora, a não ser que a pessoa peça com todas

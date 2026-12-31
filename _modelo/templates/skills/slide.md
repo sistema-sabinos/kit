@@ -36,6 +36,13 @@ Criar um arquivo HTML único, com dimensões específicas pro formato pedido:
 - Slide 16:9: 1920x1080px
 - Story 9:16: 1080x1920px
 
+O `<style>` leva sempre as duas linhas da impressão, porque quando a pessoa salva o slide em PDF o navegador tira a cor e a imagem de fundo e corta o que passa da folha:
+```css
+@page { size: 1920px 1080px; margin: 0 }
+@media print { html { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+```
+A medida do `@page` é a do formato: `1080px 1080px` no card, `1920px 1080px` no slide, `1080px 1920px` no story. A segunda linha fica no `html`: só no `body`, o fundo da página continua sumindo.
+
 **O que não pode faltar:**
 - A ideia principal, que se entende em 2 segundos
 - Um destaque só por slide (o número, a frase ou o fluxo)

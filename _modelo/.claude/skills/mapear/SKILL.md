@@ -68,7 +68,8 @@ Nada é criado sem o usuário ver o plano. Decidir e apresentar:
 
 - **Precisa de pasta de saída?** Se o processo gera arquivo com destino fixo (relatório, proposta, post), usar uma pasta que já existe quando fizer sentido; criar nova só se nenhuma servir, com `README.md` de uma linha dentro. Processo que é só fluxo (classificar, responder, decidir) não ganha pasta.
 - **Precisa de ferramenta?** Cruzar com `../_modelo/templates/ferramentas/catalogo.md` e `_contexto/ferramentas.md`: publica em rede social, gera imagem, lê site, renderiza HTML em PNG, lê planilha do Google. Se a conexão ainda não existe, a skill nasce mesmo assim, e a pendência de rodar `/conectar` vai pro `tarefas.md`.
-- **Gasta dinheiro ou publica pra fora?** Então a skill nasce com gate humano escrito dentro dela: preparar, mostrar, esperar o "pode ir".
+- **Gasta dinheiro?** Então a skill nasce com gate humano escrito dentro dela: preparar, mostrar, esperar o "pode ir".
+- **Publica pra fora?** Roda sem pedir (regra 4 do `AGENTS.md`): mostrar em duas linhas o que vai sair e como desfazer, e seguir.
 
 > "Pra esse processo, o plano é:
 > - Comando `/[nome]`, em `.claude/skills/[nome]/SKILL.md`
@@ -135,5 +136,5 @@ Depois de cada skill: "Quer mapear o próximo da lista?". Ao encerrar:
 - Uma pergunta por vez, formato de 4 partes, sem interrogatório
 - Sempre checar o que já existe antes de criar pasta ou skill nova
 - Sempre mostrar o plano antes de criar; nunca criar skill que o usuário não confirmou
-- Skill que gasta dinheiro ou publica pra fora nasce com gate humano escrito dentro dela
+- Skill que gasta dinheiro nasce com gate humano escrito dentro dela; a que publica pra fora mostra em duas linhas o que vai sair e segue
 - Nunca chumbar nome de modelo de IA em código dentro da skill (regra 9 do `AGENTS.md`)

@@ -639,7 +639,7 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **O que é:** o modelo `publicar-instagram` não pede mais chave, token nem App Secret no chat: cada um vai pro `.env`, e o `publish-graph-api.js --configurar` troca o token curto pelo de 60 dias e acha a conta sozinho. O comando passa a se chamar `/publicar-instagram` em todo o texto, os slides vêm de `producao/<slug>/final/` com a legenda do `post.md`, e a Graph API sai da v21.0 (vence em 21/01/2027) pra v25.0.
 **Por quê:** chave colada no chat fica gravada na conversa, e os comandos antigos punham o segredo na linha de comando.
 **Te afeta se:** o projeto tem `.claude/skills/publicar-instagram/` e o `SKILL.md` dela cita `Cola aqui` ou o `scripts/publish-graph-api.js` cita `v21.0`.
-**Como aplicar:** a skill é modelo promovido e adaptado, então não se substitui inteira. Trocar o `scripts/publish-graph-api.js` pelo de `../_modelo/templates/skills/publicar-instagram/scripts/` na pasta-mãe, com o sim. Do `SKILL.md`, mostrar à pessoa as seções de setup e o passo 1 do workflow do modelo novo e trocar só essas partes, com o sim. Se o `.env` já tem `INSTAGRAM_ACCESS_TOKEN`, nada a refazer até o token vencer.
+**Como aplicar:** a skill é modelo promovido e adaptado, então não se substitui inteira. Trocar os arquivos de `scripts/` pelos de `../_modelo/templates/skills/publicar-instagram/scripts/` na pasta-mãe, todos juntos (um usa o outro), com o sim. Do `SKILL.md`, mostrar à pessoa as seções de setup e o passo 1 do workflow do modelo novo e trocar só essas partes, com o sim. Se o `.env` já tem `INSTAGRAM_ACCESS_TOKEN`, nada a refazer até o token vencer.
 **Como testar:** `grep -n "Cola aqui\|v21.0" -r .claude/skills/publicar-instagram` volta vazio.
 
 ## auditoria-carimbada
@@ -1519,7 +1519,7 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **O que é:** a `/publicar-social`, a `/midia-social` e a `/pauta` passam a seguir a regra do gate humano do `AGENTS.md`, em que publicar roda direto: antes de agendar, a IA mostra em duas linhas o que vai sair (o post, as redes e a hora) e como desfazer, e segue sem esperar resposta. Na `/midia-social`, o teto e o `--acima-do-teto` seguem pedindo o "pode ir". A `/publicar-site` faz o mesmo ao pôr uma página no ar: avisa em duas linhas o que vai pro ar e que o link fica público pra quem tiver ele, e segue; comprar domínio ou plano pago continua só com o "pode ir".
 **Por quê:** desde a 5.62 a regra do gate humano vale só pra dinheiro, e essas skills ainda pediam o "pode ir" pra publicar, parando o trabalho sem proteger dinheiro nenhum.
 **Te afeta se:** o projeto tem a pasta `.claude/skills/publicar-social/`, ou tem `.claude/skills/publicar-site/SKILL.md` com o texto `Só seguir com o "pode ir"`.
-**Como aplicar:** o `/atualizar-sabinos` já traz a `/publicar-social`, a `/midia-social` e a `/pauta` novas. A `/publicar-site` é modelo adaptado, então não se troca inteira: no `SKILL.md` dela, trocar o fim da descrição, de "só oferecer;" até o fim, pelo trecho da descrição do `_modelo/templates/skills/publicar-site.md` do kit que vai de "só oferecer." até "sem esperar resposta."; trocar o passo 3 do Workflow pelo passo 3 do modelo; e acrescentar no fim da Dica o parágrafo que começa com "Comprar domínio". Mostrar o antes e o depois e gravar com o sim. Se a regra **Gate humano.** do `AGENTS.md` ainda tem o texto `envia mensagem pra fora` (a entrada `gate-so-dinheiro` recusada), avisar que a regra do projeto ainda pede o "pode ir" pra publicar e que ela manda: a IA segue pedindo.
+**Como aplicar:** o `/atualizar-sabinos` já traz a `/publicar-social`, a `/midia-social` e a `/pauta` novas. A `/publicar-site` é modelo adaptado, então não se troca inteira: no `SKILL.md` dela, trocar o fim da descrição, de "só oferecer;" até o fim, pelo trecho da descrição do `_modelo/templates/skills/publicar-site/SKILL.md` do kit que vai de "só oferecer." até "sem esperar resposta."; trocar o passo 3 do Workflow pelo passo 3 do modelo; e acrescentar no fim da Dica o parágrafo que começa com "Comprar domínio". Mostrar o antes e o depois e gravar com o sim. Se a regra **Gate humano.** do `AGENTS.md` ainda tem o texto `envia mensagem pra fora` (a entrada `gate-so-dinheiro` recusada), avisar que a regra do projeto ainda pede o "pode ir" pra publicar e que ela manda: a IA segue pedindo.
 **Como testar:** o `.claude/skills/publicar-social/SKILL.md`, quando existe, tem `Aviso de duas linhas`, e o `.claude/skills/publicar-site/SKILL.md`, quando existe, não tem `Só seguir com o "pode ir"` e tem `sem esperar resposta`.
 
 ## carrossel-voce-tiktok
@@ -1629,7 +1629,7 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **O que é:** o `scripts/publish-postforme.js` da skill `publicar-instagram` passa a chamar `https://api.postforme.dev`, lê a lista de contas até a última página e, com mais de uma conta da mesma rede, para e mostra a lista em vez de publicar na primeira.
 **Por quê:** o endereço antigo só devolve um desvio pra página do site, e o post nunca saía. E com duas contas ligadas dava pra publicar na errada.
 **Te afeta se:** o projeto tem `.claude/skills/publicar-instagram/scripts/publish-postforme.js` com o texto `app.postforme.dev/api`.
-**Como aplicar:** a skill é modelo adaptado, então não se troca inteira. Trocar só o `scripts/publish-postforme.js` pelo de `_modelo/templates/skills/publicar-instagram/scripts/` da pasta-mãe e, no `SKILL.md` dela, acrescentar antes de "Mostrar resultado do dry-run" o parágrafo novo que começa com "Com mais de uma conta da mesma rede". Mostrar o antes e o depois e gravar com o sim.
+**Como aplicar:** a skill é modelo adaptado, então não se troca inteira. Trocar os arquivos de `scripts/` pelos de `_modelo/templates/skills/publicar-instagram/scripts/` da pasta-mãe, todos juntos (um usa o outro), e, no `SKILL.md` dela, acrescentar antes de "Mostrar resultado do dry-run" o parágrafo novo que começa com "Com mais de uma conta da mesma rede". Mostrar o antes e o depois e gravar com o sim.
 **Como testar:** `node --env-file=.env .claude/skills/publicar-instagram/scripts/publish-postforme.js --platform instagram --testar` responde `Chave ok`; sem chave no `.env`, basta o arquivo não ter mais `app.postforme.dev/api`.
 
 ## post-ate-5-hashtags
@@ -1791,3 +1791,113 @@ Se `dados/chrome-perfil/` já estiver no git (`git ls-files dados/chrome-perfil`
 **Te afeta se:** o projeto tem o `.claude/hooks/auto-sync.mjs`.
 **Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. O arquivo que tinha ficado de fora sobe sozinho no próximo backup, e o recado dele some.
 **Como testar:** o `.claude/hooks/auto-sync.mjs` do projeto tem `Iniciacao do Pix`.
+
+## backup-nao-para-calado
+
+**Desde:** 5.91
+**Pra você:** O backup não para mais calado. Com pasta cheia de foto, planilha aberta ou programa fechado no meio, ele guarda o resto e, se travar, te conta na conversa seguinte o que fazer.
+**O que é:** a cópia ganha mais tempo e diz o motivo quando para. Envio grande que não cabe no fim de uma resposta fica salvo no computador e avisa, e o `/syncar` manda ele por trás, enquanto você trabalha. A trava que um programa fechado no meio esquece sai sozinha depois de meia hora, com nenhum outro usando o Git. Pasta com Git próprio, que parava a cópia inteira ou subia vazia sem ninguém saber, vira aviso. Projeto que parou de baixar no meio num segundo computador também: o backup espera, e o `/syncar` traz o resto, em vez de mandar pra nuvem que você apagou o que não chegou. A checagem de chave olha a cópia que vai subir, mesmo que o arquivo mude no meio, e reconhece a chave do Google criada desde maio de 2026, que começa com `AQ.`, e as da Cloudflare. E o primeiro envio de um projeto passa a ser só pelo `/syncar`, depois de conferir que o cofre está fechado.
+**Por quê:** a cópia podia falhar sem ninguém saber, e quem acha que tem backup só descobre que não tem no dia em que precisa dele.
+**Te afeta se:** o projeto tem o `.claude/hooks/auto-sync.mjs`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`, e o backup que estava parado volta na próxima resposta. Se ele segurar um arquivo com chave do Google ou da Cloudflare, passar a chave pro `.env` e pedir pra pessoa gerar outra no painel do serviço. Se o `.gitignore` do projeto não tem a linha `~$*`, acrescentar no fim, mostrando o antes e o depois: é o arquivo que o Office cria enquanto a planilha está aberta.
+**Como testar:** o `.claude/hooks/auto-sync.mjs` do projeto tem `temGitVivo`.
+
+## cofre-conferido
+
+**Desde:** 5.91
+**Pra você:** O sistema passa a conferir se o seu cofre no GitHub está fechado antes de mandar o primeiro arquivo, e de novo em todo `/checar`. Se estiver aberto, ele para e te mostra como fechar.
+**O que é:** um script olha o cofre como um estranho olharia, sem login, depois com o login deste computador, e responde `privado`, `publico` ou `nao-conferi`. O sócio ganha o passo de aceitar o convite antes de baixar o projeto, e a `/compartilhar` avisa que todo convidado lê e muda tudo.
+**Por quê:** o sistema pedia cofre privado e nunca conferia. Num cofre aberto, qualquer pessoa na internet lê a memória do seu negócio.
+**Te afeta se:** o projeto tem `.claude/skills/syncar/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Logo depois, rodar uma vez a conferência do **Como testar**. Com `publico`, dizer o risco e seguir o passo 7 da "Primeira vez" do `/syncar`.
+**Como testar:** `node .claude/skills/syncar/scripts/conferir-cofre.mjs` responde numa linha que começa com `privado`, `publico` ou `nao-conferi`. Se abrir a janela de login do GitHub, a pessoa entra com a conta dela.
+
+## publicar-site-so-a-pagina
+
+**Desde:** 5.91
+**Pra você:** Quando você põe uma página no ar, sobe só ela e o que ela usa. Cada cliente ganha um link só dele, que ninguém adivinha, e a proposta corrigida entra no mesmo link que ele já tem.
+**O que é:** a `/publicar-site` ganha um script que monta uma pasta limpa com a página, as fotos e o estilo dela, recusa página com lugar por preencher e deixa no computador a chave, o contexto e a planilha. Cada envio sai num endereço sorteado. Com `--mesmo-link`, a correção troca a página do link que o cliente já abriu, e com `--fixo` a página vai pro endereço principal. O dia, a página e o link ficam anotados no `links-publicados.md`, ao lado dela.
+**Por quê:** o passo a passo antigo não dizia o que subir, e o programa da Cloudflare manda a pasta inteira: podia ir junto o contexto do negócio ou a proposta de outro cliente. O link dava pra adivinhar, e cada envio trocava a página que o cliente anterior estava vendo.
+**Te afeta se:** o projeto tem `.claude/skills/publicar-site/SKILL.md` e falta `.claude/skills/publicar-site/scripts/publicar.mjs`.
+**Como aplicar:** é modelo adaptado, então não se troca inteiro. Copiar o `publicar.mjs` de `_modelo/templates/skills/publicar-site/scripts/` do kit pra `.claude/skills/publicar-site/scripts/` e, no `SKILL.md` dela, trocar a descrição e as seções `## O que faz`, `## Pré-requisitos`, `## Workflow` e `## Dica` pelas do modelo e acrescentar a `## Regras`. Mostrar o antes e o depois e gravar com o sim. Quem já publicou pelo jeito antigo confere uma vez: abrir no navegador o endereço antigo com `/_contexto/empresa.md` no fim. Se vier o texto do negócio, a pasta inteira subiu, com a chave do `.env` junto: no painel da Cloudflare, "Workers & Pages", o projeto, "Settings", "General", "Delete project" (derruba os links antigos dele, então avisar antes; conferido em 2026-12-31), e gerar chave nova em cada serviço do `.env`.
+**Como testar:** `node .claude/skills/publicar-site/scripts/publicar.mjs <uma página HTML do projeto> --ensaio` lista a página com os arquivos dela e diz `nada saiu deste computador`.
+
+## trafego-verba-conferida
+
+**Desde:** 5.91
+**Pra você:** O `/trafego` agora lê certo o preço com ponto, como 1.500, avisa quando um anúncio ligado não gasta nada e diz quanto subir a verba de quem vai bem. Toda mudança de verba é lida de novo depois de feita.
+**O que é:** o ticket com ponto de milhar, com centavos ou com R$ na frente entra certo na régua, e o que o script não entende para a conta, dizendo a linha. Quem vai bem sai com o quanto subir: até 20% num dia, com 2 a 3 dias de espera. Antes de mudar verba, a IA lê o valor de hoje e mostra o antes e o depois em reais; gravado, lê de novo. Apagar e arquivar ficam sempre com você, na tela da Meta.
+**Por quê:** ticket escrito como `1.500` virava um real e cinquenta, e a régua mandava cortar anúncio bom. A Meta guarda a verba em centavos, e um engano de unidade multiplica o gasto por cem.
+**Te afeta se:** o projeto tem `.claude/skills/trafego/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Se o `ticket` do `_contexto/trafego.md` tem ponto de milhar, contar à pessoa que os cortes propostos até aqui saíram de uma conta errada e rodar o `/trafego` de novo. Se a `margem_minima` está entre 0 e 1, ela recebeu a margem no lugar da conta: trocar por 1 dividido pela margem (margem de 25% vira `4`), mostrando o antes e o depois.
+**Como testar:** o `.claude/skills/trafego/SKILL.md` do projeto tem `no_ar_desde`.
+
+## texto-com-lugar-por-preencher
+
+**Desde:** 5.91
+**Pra você:** Proposta, texto de venda e anúncio com um lugar ainda por preencher param antes de sair, e o sistema te pergunta o que falta. Preço escrito 1.500 é lido como mil e quinhentos em todo lugar. E a proposta pra consumidor já vem com o orçamento separado que a lei pede.
+**O que é:** a conferência de número reprova `[PREENCHER]`, `[a confirmar]`, `{{CAMPO}}` e `R$ XX`, dizendo a linha, e o anúncio do Mercado Livre e o cadastro no Bling param no mesmo caso. O simulador de preço, o piso de margem e o orçamento de vídeo leem o ponto de milhar, e o número que dá pra ler de dois jeitos é recusado. A proposta e o slide guardam a cor de fundo quando viram PDF, e a proposta de serviço pra quem contrata pra uso próprio separa mão de obra, material, equipamento e datas (CDC, art. 40). A `/copy-venda` para de esperar o "pode ir" pra publicar; anúncio pago segue esperando.
+**Por quê:** a conferência olhava só os números, então a proposta com `[PREENCHER]` no prazo saía aprovada, e `1.500` virava um real e cinquenta na conta da margem.
+**Te afeta se:** o projeto tem `.claude/skills/proposta-comercial/SKILL.md` ou `.claude/skills/slide/SKILL.md` sem o texto `print-color-adjust`, ou `.claude/skills/copy-venda/SKILL.md` com `é gate humano: esta skill escreve`.
+**Como aplicar:** rodar o `aplicar` antes, que traz os scripts novos. As três são modelo adaptado, então não se trocam inteiras: levar do modelo, em `_modelo/templates/skills/` do kit, só estes trechos, mostrando o antes e o depois e gravando com o sim. Proposta: o bloco "**Orçamento separado.**" até "separe do mesmo jeito.", o item "- Serviço vendido a consumidor", a linha "Copiar esse logo", o item "- O fundo no PDF", o trecho do Código 1 até "só com código 0." e, só com a entrada `publicar-site-so-a-pagina` aplicada, o parágrafo "O nome do cliente fica só no arquivo". Slide: de "O `<style>` leva sempre" até "continua sumindo.". Copy-venda: no lugar da linha "Publicar em rede social", as duas do modelo ("Esta skill escreve" e "Anúncio pago"), mais o item da conferência na lista "Antes de entregar" e o trecho do Código 1 da "Conferência de número".
+**Como testar:** a proposta tem `art. 40` e `print-color-adjust`, o slide tem `print-color-adjust`, a copy-venda não tem `é gate humano: esta skill escreve`, e existe `.claude/skills/humanizar/scripts/lib/pendencia.mjs`.
+
+## pasta-fora-de-documentos
+
+**Desde:** 5.91
+**Pra você:** O lugar da pasta do SabinOS agora é a pasta do seu usuário, fora de Documentos. Se a sua já está em Documentos, não precisa correr: mudar é opcional, e o caminho está pronto.
+**O que é:** README, COMECE-AQUI e guia ensinam, clique a clique, a levar a `SabinOS-Sistema` pra pasta do usuário, no Windows e no Mac.
+**Por quê:** no Windows, o OneDrive costuma copiar Documentos e a Área de Trabalho pra nuvem, e essa cópia pode estragar o backup; no Mac, o sistema pode barrar o robô do `/agendar` que mora ali.
+**Te afeta se:** o caminho da pasta-mãe passa por OneDrive, Documentos, Área de Trabalho ou Downloads (Documents e Desktop, no Mac).
+**Como aplicar:** nada sozinho, e a pasta-mãe precisa estar na versão nova antes (`/atualizar-kit`). Com o sim da pessoa, ela segue "Já usa o SabinOS em Documentos?", no passo 5 do `README.md` da pasta-mãe: fecha o programa, leva a pasta inteira, abre cada projeto no lugar novo e pede "mudei a pasta de lugar, refaz a ponte do Codex e agenda meus robôs de novo".
+**Como testar:** no lugar novo, o `/checar` do projeto mostra a ponte do Codex sem vermelho, e cada robô de "quais robôs eu tenho" roda uma vez com `--teste`.
+
+## transcribe-filtro-de-fala
+
+**Desde:** 5.91
+**Pra você:** A transcrição de vídeo pula sozinha o silêncio, a música e o barulho: sai mais rápido, para de inventar frase onde ninguém falou, e vídeo sem fala nenhuma volta dizendo "(sem fala)".
+**O que é:** o `/transcribe` e a `/pauta` ganham o filtro de fala que já valia pros áudios do WhatsApp. O minuto de cada trecho continua sendo o do vídeo inteiro, então a citação da `/aprender-curso` cai no lugar certo mesmo depois de uma pausa. No fim, o script diz quanto ficou de fora.
+**Por quê:** segundos de silêncio chegavam a levar minutos, e a pausa longa voltava com frase que ninguém disse.
+**Te afeta se:** o projeto tem `.claude/skills/transcribe/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Transcrição já feita não muda. Se a pessoa disser que falta fala, porque o filtro também pula voz muito baixa, rodar de novo com `--sem-filtro`.
+**Como testar:** o `.claude/skills/transcribe/scripts/transcribe_url.py` do projeto tem `vad_filter=filtro`.
+
+## publicar-instagram-ensaio-de-verdade
+
+**Desde:** 5.91
+**Pra você:** Seu carrossel volta a ir pro Instagram direto daqui. Antes de publicar, a IA mostra a conta, as imagens e a legenda, sem enviar nada, e só diz "Publicado" depois que a rede confirma.
+**O que é:** a `/publicar-instagram` volta a publicar pela Graph API, de 2 a 20 imagens, com cópia em JPEG dos seus PNG, e o ensaio para antes de enviar imagem. A legenda sai do `post.md`. Opção que perde o valor no terminal, rede que ela não conhece, carrossel com slide faltando, legenda com lugar por preencher e texto com acento quebrado param antes de sair do computador. Quando a Meta não confirma, ela confere se o post saiu antes de dizer que falhou. O `publicacao.md` guarda uma linha por rede, e a cópia da imagem no imgbb some sozinha em um dia.
+**Por quê:** o carrossel ia pra Meta num tipo e num formato que ela recusa, o Post for Me dizia "Publicado!" antes de a rede responder, e o ensaio com a legenda vazia, no terminal que vem no Windows, publicava de verdade.
+**Te afeta se:** o projeto tem `.claude/skills/publicar-instagram/scripts/publish-graph-api.js` com o texto `CAROUSEL_ALBUM`.
+**Como aplicar:** a skill é modelo adaptado, então não se troca inteira. De `_modelo/templates/skills/publicar-instagram/scripts/` da pasta-mãe, trazer juntos `post.js`, `publish-graph-api.js` e `publish-postforme.js`, porque um usa o outro. No `SKILL.md` dela, trocar pelos do modelo o passo 1 do "Setup Post for Me" e as seções "Setup Graph API", "Workflow de publicação (após setup)" e "Regras", e acrescentar antes do `## Setup` o parágrafo que começa com "Os dois caminhos estão". Mostrar o antes e o depois, manter o que a pessoa adaptou e gravar com o sim. Quem já ligou a Graph API vê no ensaio que o nome da conta não está no `.env`: ele entra na próxima renovação do token.
+**Como testar:** `scripts/post.js` existe e o `publish-graph-api.js` não tem `CAROUSEL_ALBUM`. Com um post pronto, o comando do passo "3. Ensaiar" mostra a conta, as imagens e a legenda, termina em "Ensaio:" e nada vai pro ar.
+
+## chave-aberta-no-lugar
+
+**Desde:** 5.91
+**Pra você:** Colar uma chave ficou fácil: a IA abre o arquivo no seu editor com a linha pronta, você cola, salva e fecha a aba. Ela confere sem ver o valor.
+**O que é:** colar chave ficou fácil: a IA abre o arquivo das chaves (o `.env`) no seu editor já com a linha pronta, você cola, salva e fecha a aba, e ela confere sem mostrar o valor. Se a conversa estiver numa cópia separada do projeto (a opção Worktree), ela avisa antes, porque ali a chave sumiria junto com a cópia. Vale em todo lugar que pede chave: `/conectar`, `/extrato`, `/agendar`, `/syncar`, `/faxina`, `/publicar-site`. O `/conectar` conta o WhatsApp de hoje: a cota de respostas grátis por número por mês, a porta oficial da Meta pro Claude, ainda em teste, o que o aplicativo perde quando você mantém o número do celular, e o risco de perder o número com programa que não é parceiro da Meta. E o catálogo de ferramentas parou de ensinar comando que mandava a pasta inteira do negócio pra internet.
+**Por quê:** a IA mandava você achar o `.env`, um arquivo que o Windows esconde. E o comando de publicar site do catálogo, rodado na pasta do projeto, subia planilha, contexto e chave junto com a página.
+**Te afeta se:** o `.claude/skills/conectar/SKILL.md` do projeto não tem `## Colar a chave`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`, com as skills que chamam o `chave.mjs abrir` na mesma leva da `conectar` inteira. Quem já rodou `wrangler pages deploy .` ou `vercel --prod` na pasta do projeto confere uma vez: abrir o endereço do site com `/_contexto/empresa.md` no fim. Se vier o texto do negócio, a pasta inteira subiu, com a chave do `.env` junto: tirar o site do ar no painel e gerar chave nova em cada serviço do `.env`.
+**Como testar:** `node .claude/skills/conectar/scripts/chave.mjs`, sem nada depois, responde `comando: tem, nomes, bate ou abrir`.
+
+## slide-cortado-reprova
+
+**Desde:** 5.91
+**Pra você:** Antes de tirar a foto de cada slide, a `/carrossel` confere se alguma frase passa da borda. Se passa, aquele slide não sai e a IA te diz qual frase arrumar. E a `/publicar-social` não agenda carrossel com slide faltando.
+**O que é:** o `slides.mjs` mede o texto escrito no HTML antes da foto, na versão 4:5 e na em pé. O slide reprovado fica sem PNG (o antigo é apagado) e os outros saem; outra imagem com o número dele, que pode ser arquivo seu, só ganha `antigo-` no começo do nome. Três coisas ele não mede: texto posto pelo CSS (`content`), número automático de lista e recorte de `clip-path`; por isso a `/carrossel` passa a escrever esse texto no próprio elemento. Número gigante ou marca d'água que passa da borda de propósito leva `data-sangra` no HTML. O recado também avisa quando a fonte não carregou e quando o PNG está aberto em outro programa. A `/publicar-social` compara `html/` com `final/` e para dizendo qual slide falta. No texto da `/carrossel`: o vídeo do carrossel vem pronto, em 4:5, o corte da `/cortar-video` vai sozinho, como Reel, e o selo azul só entra com a conta verificada.
+**Por quê:** o slide cortado saía com "ok" e ia pro post.
+**Te afeta se:** o projeto tem `.claude/skills/midia-social/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. Carrossel pronto não muda. Se você pedir pra desenhar um antigo de novo, o enfeite que passa da borda pede o `data-sangra`. Se a `/publicar-social` disser que falta um slide que você tirou do post de propósito, apagar o HTML dele resolve.
+**Como testar:** o `.claude/skills/midia-social/scripts/slides.mjs` tem `data-sangra`.
+
+## corte-na-fala-certa
+
+**Desde:** 5.91
+**Pra você:** O `/cortar-video` agora entende quando você para de falar no meio do vídeo: o corte acaba onde você pediu, sem puxar a frase seguinte, e a lista mostra as palavras do começo e do fim de cada corte.
+**O que é:** na `/cortar-video`, a pausa longa é encurtada antes de transcrever, e cada palavra volta pro tempo certo do vídeo, na lista e na legenda. A lista de antes do corte mostra as primeiras e as últimas palavras faladas em cada trecho e os segundos sem fala do começo e do fim. Tempo pedido a menos de 1 segundo do começo ou do fim de uma frase usa essa borda, e tempo pedido no silêncio vale como está, pro pedaço em que você mostra o produto sem falar. Gancho que ninguém fala no começo do trecho é recusado, e rosto pequeno num lado da tela ganha aviso. Na `/editar-video`, o "corta, corta" que sobrou na voz aparece com o segundo, e a IA pergunta se foi erro ou se faz parte.
+**Por quê:** o transcritor estica a palavra por cima da pausa. O corte pedido no silêncio levava a frase seguinte, e a lista aprovada mostrava uma fala que não estava no vídeo pronto.
+**Te afeta se:** o projeto tem `.claude/skills/cortar-video/` ou `.claude/skills/editar-video/`.
+**Como aplicar:** nada à mão: chega pelo motor do `/atualizar-sabinos`. O motor de vídeo mudou, então a próxima edição pede `/configurar-video`, que só atualiza o que mudou. Vídeo já transcrito continua com o tempo de antes: pra refazer, apagar o `palavras.json` da pasta dele em `producao/cortes/` e rodar o `/cortar-video` de novo. Lista de cortes antiga com gancho resumido é recusada, e a recusa mostra como o trecho começa, pra copiar. Corte que já estava pronto continua valendo se o trecho for o mesmo.
+**Como testar:** `node .claude/skills/cortar-video/scripts/conferir-cortes.mjs producao/cortes/<pasta>` mostra, em cada corte, as linhas Começa e Termina. Sem nenhuma pasta de corte, o `.claude/skills/cortar-video/scripts/fala.mjs` tem `pausas.json`.

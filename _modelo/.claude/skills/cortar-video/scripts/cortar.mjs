@@ -4,7 +4,7 @@
 //   <pasta>/corte-NN/post.md              legenda do post e titulo do Short, no molde da /pauta
 //   <pasta>/corte-NN/conferencia.md       resultado da zona segura e do volume, com o conserto sugerido, e a marca
 //                                         do que foi cortado (a lista diz "desatualizado" quando o cortes.json muda)
-//   <pasta>/lista.md                      todos os cortes, com titulo, duracao, gancho, motivo e legenda
+//   <pasta>/lista.md                      todos os cortes, com titulo, duracao, como comecam e terminam, motivo e legenda
 // Cada corte: recorte 9:16 no rosto (rosto.py + enquadrar.mjs), legenda ASS (legenda.mjs) queimada pelo filtro
 // subtitles com a Fredoka da gerar-imagens, volume pelo loudnorm em duas passadas (mede, depois aplica linear)
 // e conferencia pelo zona-segura.py (nivel duro) e pelo loudness.py do motor. Corte que reprova fica na lista
@@ -25,7 +25,7 @@ import { parseArgs } from 'node:util'
 import { RAIZ } from '../../conectar/scripts/lib/raiz.mjs'
 import { pastaVideo } from '../../configurar-video/scripts/lib/pasta-video.mjs'
 import { rodarPython } from '../../configurar-video/scripts/lib/plataforma.mjs'
-import { conferirCortes, lerPasta, resumo } from './conferir-cortes.mjs'
+import { conferirCortes, FOLGA_DEPOIS, lerPasta, resumo } from './conferir-cortes.mjs'
 import { lerPalavras, relogio } from './frases.mjs'
 import { enquadrar } from './enquadrar.mjs'
 import { FONTE, montarAss } from './legenda.mjs'
@@ -111,10 +111,25 @@ export function postMd(c) {
   return [`# Post: ${c.titulo}`, '', 'ia: nao', '', '## Legenda', c.legenda, '', '## YouTube titulo', c.titulo, '', '## YouTube descricao', c.legenda, ''].join('\n')
 }
 
+const marcar = (...campos) => createHash('sha256').update(JSON.stringify(campos)).digest('hex').slice(0, 16)
+
 // Marca do que foi cortado: o corte-NN/ de uma rodada anterior so vale pra lista enquanto o cortes.json de agora
-// pede o mesmo trecho com os mesmos textos (o --so refaz uns e deixa os outros como estavam).
+// pede o mesmo trecho com os mesmos textos (o --so refaz uns e deixa os outros como estavam). O gancho fica de fora: ele
+// nao entra no video nem no post.md.
 export function marcaDoCorte(c, video) {
-  return createHash('sha256').update(JSON.stringify([String(video), c.inicio, c.fim, c.titulo, c.gancho, c.legenda])).digest('hex').slice(0, 16)
+  return marcar(String(video), c.inicio, c.fim, c.titulo, c.legenda)
+}
+
+// Ate a 5.117 a marca levava o gancho, e acertar so ele mandava refazer um corte bom. A marca daquele tempo vale com o gancho
+// de agora ou com o que a lista.md de entao guardou, e o corte que segue valendo ganha a marca nova.
+function trocarMarcasAntigas(r, dir) {
+  const arqLista = join(dir, 'lista.md'), secoes = existsSync(arqLista) ? readFileSync(arqLista, 'utf8').split(/^## /m) : []
+  for (const c of r.cortes) {
+    const arq = join(dir, `corte-${doisDigitos(c.n)}`, 'conferencia.md'), marca = lerConferencia(arq)?.marca
+    const daLista = /^- Gancho: "(.*)"\r?$/m.exec(secoes.find((s) => s.startsWith(`${c.n}. `)))?.[1]
+    const antiga = [c.gancho, daLista].some((g) => marca === marcar(String(r.video), c.inicio, c.fim, c.titulo, g, c.legenda))
+    if (antiga) writeFileSync(arq, readFileSync(arq, 'utf8').replace(`Marca: ${marca}`, `Marca: ${marcaDoCorte(c, r.video)}`))
+  }
 }
 
 export function conferenciaMd(n, { resultado, avisos = [], detalhe = '', marca = '' }) {
@@ -147,7 +162,8 @@ export function listaMd({ r, dir, raiz }) {
     linhas.push('', `## ${c.n}. ${c.titulo}`, '',
       `- Arquivo: ${!pronto ? 'ainda não existe' : atual ? `${nome}/final/${nome}.mp4` : `${nome}/final/${nome}.mp4 (de antes da mudança no cortes.json)`}`,
       `- Duração: ${Math.round(c.duracao)} s (de ${relogio(c.inicio)} a ${relogio(c.fim)} do vídeo)`,
-      `- Gancho: "${c.gancho}"`,
+      `- Começa: "${c.comeca}"`,
+      `- Termina: "${c.termina}"`,
       `- Por que esse trecho: ${c.motivo}`,
       `- Legenda do post: ${c.legenda}`,
       `- Conferência: ${estado}`)
@@ -216,12 +232,16 @@ export function cortar({ pasta, raiz = RAIZ, base, motorKit = MOTOR_KIT, so, exe
   if (!r.ok) throw new Error(resumo(r))
   const video = isAbsolute(r.video) ? r.video : resolve(raiz, r.video)
   if (!existsSync(video)) throw new Error(`nao achei o video ${video} (campo "video" do cortes.json)`)
+  trocarMarcasAntigas(r, dir)
   const escolhidos = so ? r.cortes.filter((c) => so.includes(c.n)) : r.cortes
   const fora = (so || []).filter((n) => !r.cortes.some((c) => c.n === n))
   if (fora.length) throw new Error(`--so cita corte que nao existe na lista: ${fora.join(', ')}`)
   const bas = base ?? pastaVideo({ raiz })
   const sonda = sondar(video, executar)
   if (!sonda.audio) throw new Error('o video nao tem som: sem a fala nao ha legenda nem volume pra acertar')
+  // o fim pedido no silencio pode passar do fim do video, e o corte sairia mais curto do que a lista disse
+  const alem = sonda.duracao && r.cortes.find((c) => c.mudo.fim > FOLGA_DEPOIS && c.fim > sonda.duracao + 0.1)
+  if (alem) throw new Error(`o corte ${alem.n} vai ate ${alem.fim} s, e o video acaba em ${Math.round(sonda.duracao * 100) / 100} s: acerte o "fim" dele no cortes.json, confira a lista e mostre pro aluno de novo`)
   const zscale = HDR[sonda.trc] ? temZscale(executar) : true
   const palavras = lerPalavras(lista)
   const tmp = mkdtempSync(join(tmpdir(), 'cortar-video-'))

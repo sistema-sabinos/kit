@@ -77,6 +77,25 @@ test('teto invalido: texto, zero, negativo, moeda, periodo e partes faltando', (
   }
 })
 
+test('5.118: teto e por_vez com tres casas nao viram palpite: a area cai e o recado mostra os dois jeitos de escrever', () => {
+  const ler = (teto, porVez) => lerAutonomia(bloco('area: verba-meta', 'pode: gastar', `teto: ${teto} BRL mes`, ...(porVez ? [`por_vez: ${porVez}`] : [])))
+  assert.equal(ler('1500').areas['verba-meta'].teto.valor, 1500, 'canario: escrito sem ponto vale')
+  for (const [escrito, cheio, centavos] of [['1.500', '1500', '1.50'], ['1,500', '1500', '1.50'], ['12.345', '12345', '12.35']]) {
+    const r = ler(escrito)
+    assert.equal(r.areas['verba-meta'], undefined, escrito)
+    assert.equal(r.problemas[0].codigo, 'teto-invalido')
+    assert.ok(r.problemas[0].mensagem.includes(`"${escrito}" da pra ler de dois jeitos: escreva ${cheio} ou ${centavos}`), r.problemas[0].mensagem)
+  }
+  const v = ler('2000', '1.500')
+  assert.equal(v.areas['verba-meta'], undefined)
+  assert.equal(v.problemas[0].codigo, 'por-vez-invalido')
+  assert.match(v.problemas[0].mensagem, /escreva 1500 ou 1\.50/)
+  // centavo de dolar tem tres casas de verdade, e o recado comum nao fala de dois jeitos
+  const g = lerAutonomia(bloco('area: gasto-ia', 'pode: gastar', 'teto: 20 USD mes', 'por_vez: 0.035'))
+  assert.equal(g.areas['gasto-ia'].por_vez, 0.035)
+  assert.doesNotMatch(ler('abc').problemas[0].mensagem, /dois jeitos/)
+})
+
 test('por_vez invalido derruba a area; teto e por_vez fora de area de dinheiro tambem', () => {
   let r = lerAutonomia(bloco('area: verba-meta', 'pode: gastar', 'teto: 10 BRL mes', 'por_vez: dois'))
   assert.equal(r.areas['verba-meta'], undefined)

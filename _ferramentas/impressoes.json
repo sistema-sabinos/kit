@@ -1,5 +1,5 @@
 {
- "versao": "5.90",
+ "versao": "5.91",
  "arquivos": {
   ".claude/agents/auditor.md": {
    "bafe5e60cb6f0183": "anterior-3.6"
@@ -28,6 +28,7 @@
    "0de5e38e1939ac20": "3.8",
    "0e34533ea7bf6cbe": "anterior-5.77",
    "0f5b257e90de22bb": "5.12",
+   "15bfc59765758a9c": "5.91",
    "195e77530f13f057": "5.18",
    "19b89027b7127854": "anterior-3.6",
    "2770dfd40c4832a2": "5.7",
@@ -118,6 +119,7 @@
    "5c9f23b0ee26c871": "5.41",
    "7279a4d3dc0f4e34": "5.60",
    "788e0deb6119d03d": "5.62",
+   "9716df5c472a524b": "5.91",
    "a207d0ca0847e383": "anterior-5.41",
    "a50d4bbc6d7e3829": "5.42",
    "ac4ccca8f230e2f3": "anterior-5.42",
@@ -135,6 +137,7 @@
   },
   ".claude/hooks/auto-sync.mjs": {
    "0450007a06f7dec4": "5.43",
+   "050c209db3554ed2": "5.91",
    "09401b8676bf9295": "anterior-5.25",
    "119598901ea91797": "5.89",
    "1231ca4b25e57810": "anterior-5.77",
@@ -142,24 +145,31 @@
    "1e0805d7d692041b": "5.48",
    "32ebf9db113bfb62": "anterior-5.43",
    "366ebb77ab7292bf": "4.3",
+   "385b53de17ee5e0b": "5.91",
+   "456185d1424a7ee6": "5.91",
    "548511aeb83dce6e": "5.41",
    "5784f1463410b8e7": "anterior-5.25",
+   "7ce7d1d08d64de35": "5.91",
    "9955824a168a4b1a": "anterior-5.89",
    "9c6f23a6ca72e04e": "4.4",
+   "9ed419a0ccc3113a": "5.91",
    "a5faabfa06f2bc47": "anterior-5.89",
    "b194f8c86cb57ee2": "5.20",
+   "b70cc2a2de7d7c50": "5.91",
    "c1cb0cf4c0092add": "5.76",
    "c1e38b59640cbe6d": "anterior-5.43",
    "c2791bfe9eb52918": "anterior-5.89",
    "cf57c49f21230af1": "5.25",
    "d295cbc0be0aff2a": "5.77",
+   "d95b28c5ba74cc22": "5.91",
    "dd71c594aab6fed3": "anterior-4.3",
    "e8c34202348717e9": "4.5",
    "e9dcd6225d754881": "5.90",
    "ecffeb632e233c63": "anterior-4.5",
    "f1255b08f322be18": "anterior-5.43",
    "f7d1e9ee8bd51155": "anterior-5.48",
-   "f9f6b2fc27cef282": "5.7"
+   "f9f6b2fc27cef282": "5.7",
+   "fbca19c0522be5c2": "5.91"
   },
   ".claude/hooks/aviso-fechamento.mjs": {
    "202f5c11da2bd1a6": "5.43",
@@ -357,6 +367,7 @@
    "45894983c58e5aab": "anterior-5.41",
    "4c10e977e5c3cc50": "5.26",
    "5c2b406782b75d73": "anterior-3.7",
+   "6af45cdd65c1542e": "5.91",
    "79227bee42fd2e48": "5.70",
    "8ea9a7822d373a2d": "anterior-5.61",
    "92e723442ae70545": "5.83",
@@ -634,6 +645,7 @@
    "b258724594361941": "5.25",
    "d2e371fe68f6e467": "anterior-5.4",
    "d60a1047241069c5": "5.14",
+   "efabf5ba35eabe14": "5.91",
    "f78e63186bbddd67": "anterior-5.25"
   },
   ".claude/skills/app-testar/SKILL.md": {
@@ -708,6 +720,7 @@
    "9fc795d70cb29f38": "5.68",
    "a1eae2489d4d088a": "5.5",
    "a5e573e52013fe61": "anterior-5.5",
+   "b1e7ba90db1923a9": "5.91",
    "cbc315174b1f8491": "anterior-5.5",
    "d21c1a28dcd5ef82": "5.22",
    "d3d1bf0fc4d8b430": "5.70",
@@ -855,7 +868,8 @@
    "678663dcb4625ecc": "4.6"
   },
   ".claude/skills/atendimento/referencias/whatsapp-exportado.md": {
-   "705fd320c8ce63a2": "5.77"
+   "705fd320c8ce63a2": "5.77",
+   "beb798c4fb8f679d": "5.91"
   },
   ".claude/skills/atendimento/scripts/atendimento.mjs": {
    "2db33ebe8c929d73": "anterior-4.6",
@@ -1027,6 +1041,7 @@
    "687ca83ce1b51841": "3.7",
    "716c4332751ba383": "3.6",
    "8be333520a8f5d99": "anterior-5.7",
+   "b89b396f897f0d54": "5.91",
    "d4402882805dba6b": "3.11",
    "e151da239726cdc0": "anterior-3.6"
   },
@@ -1055,6 +1070,7 @@
    "94d029075dce891e": "3.6",
    "984b72947ed504fb": "anterior-5.7",
    "a54dc34e5aa7dacb": "anterior-3.6",
+   "cde77869b64351ac": "5.91",
    "d82a0f43327c7789": "anterior-3.7",
    "ebed669fcccb9f15": "5.83",
    "ecad833713ac8c67": "5.12",
@@ -1109,6 +1125,7 @@
    "6b88682b8c97ccf5": "5.81",
    "796502016bbffbf2": "anterior-5.79",
    "84903021f526ed4d": "5.45",
+   "9226bfdd837c603e": "5.91",
    "9396dccaf56109fe": "5.79",
    "b5c7fd625a4f4759": "5.41",
    "b6772eb3c30d4985": "5.36",
@@ -1126,6 +1143,7 @@
   },
   ".claude/skills/carrossel/references/design-elaborado.md": {
    "41be3818568473e1": "5.7",
+   "58f474ef490b154f": "5.91",
    "eeb1a9662b210a6a": "5.77"
   },
   ".claude/skills/carrossel/references/design-minimalista.md": {
@@ -1158,6 +1176,7 @@
    "5561de102ca7da80": "anterior-5.45",
    "5b5d50f71694804e": "anterior-5.70",
    "5e04e8a533fa510d": "anterior-5.46",
+   "5e345b0433e6d715": "5.91",
    "60c1997c522d802c": "anterior-5.46",
    "655b5b0c2e0d0a22": "5.42",
    "6778eecd23dad6c6": "3.0",
@@ -1173,6 +1192,7 @@
    "8a2c9c37c9045884": "anterior-5.48",
    "8f4a6c02af777da0": "anterior-5.25",
    "973227ebd8cd3b57": "3.1",
+   "992ed93c61cc35aa": "5.91",
    "9c2720e50f41d4ac": "5.41",
    "9f7f3bc224aff3a0": "5.62",
    "a0bb7d4415245c54": "anterior-5.45",
@@ -1465,6 +1485,7 @@
    "37b95bc89f243468": "anterior-4.4",
    "394eac2710868678": "5.25",
    "4e5d9cde4e09d3e6": "5.45",
+   "60e3d23cb10afbb8": "5.91",
    "6f31562549b4be0f": "anterior-4.3",
    "70b02416a2ef3c1f": "anterior-5.70",
    "79da263ebdbc8789": "anterior-4.3",
@@ -1476,6 +1497,7 @@
    "aab0de264ef9832f": "anterior-4.3",
    "b8fa1b723633b83d": "5.46",
    "bc5cb9a44ac568b7": "5.70",
+   "f311f7b56bc4f0dc": "5.91",
    "fb82a7610bcbf39c": "4.4"
   },
   ".claude/skills/compartilhar/scripts/compartilhar.mjs": {
@@ -1553,6 +1575,7 @@
    "1e457a7066457aab": "anterior-5.45",
    "1f83a3038cdff7d8": "anterior-5.72",
    "29765200f4f1cb63": "5.15",
+   "37a00138b9e2f918": "5.91",
    "39c204fac7b9470f": "5.43",
    "4117a1453c2eed41": "5.18",
    "4f1fc59cb82d1817": "5.25",
@@ -1586,6 +1609,8 @@
    "ed46f6d4ed840b4e": "5.32",
    "edb935dd12dc6bba": "anterior-5.7",
    "efe7a9ebdef10214": "anterior-5.72",
+   "f4c6761604dafc73": "5.91",
+   "f502aa2f46d112b6": "5.91",
    "fa890774ab90ac09": "5.7",
    "fc3a0106b310c3e7": "5.61"
   },
@@ -1611,6 +1636,7 @@
    "26f02d077e384ccf": "5.72",
    "4d6afac369829f89": "5.31",
    "67ea99aabbffdf42": "5.26",
+   "6981d7256594510a": "5.91",
    "754f71382e420983": "anterior-5.72",
    "acadf28817d95933": "5.43",
    "b1a948f5ba9cacae": "anterior-5.26",
@@ -1641,22 +1667,30 @@
    "0b67d49999ebbc48": "5.25",
    "16dd5099223de9db": "anterior-5.25",
    "3b54e6b0ba1ae972": "anterior-5.25",
+   "4e9c8c69248acb9e": "5.91",
    "5e5e8d84e3c9ba2f": "anterior-5.25",
    "86da608988b1f0f4": "anterior-5.25",
    "b88b1722f3523355": "5.41",
    "c21ddf3df90ce30b": "5.72",
    "d1ebc71b04989e2d": "anterior-5.25",
+   "d5737d67e483794e": "5.91",
    "ea45e20c6dead573": "anterior-5.25",
+   "eec4f7f7928b5ea1": "5.91",
+   "fd52b7391cf09010": "5.91",
    "fd61c881492c505c": "anterior-5.25"
   },
   ".claude/skills/conectar/scripts/lib/autonomia.mjs": {
    "30fcb9ff6fab929f": "5.74",
+   "32374e2df96c1f7e": "5.91",
    "3d8621c7cc1c4648": "5.42",
    "3e32fb5f0bae6756": "5.66",
    "64d88ab2a376509b": "anterior-5.42",
    "a45f25cd8eb0647e": "anterior-5.42",
    "bb1c6c3d3f318041": "5.46",
    "e53f0114e7c8132f": "anterior-5.42"
+  },
+  ".claude/skills/conectar/scripts/lib/editor.mjs": {
+   "7104df624c1e146b": "5.91"
   },
   ".claude/skills/conectar/scripts/lib/env.mjs": {
    "3b6843c89acf5a72": "5.33"
@@ -1870,6 +1904,7 @@
   ".claude/skills/configurar-video/scripts/orcamento.mjs": {
    "379c88c53c846c8f": "5.36",
    "56fbae7d3b892178": "anterior-5.33",
+   "6dfa31a98c3a6324": "5.91",
    "d33f39feaf0b698f": "5.33"
   },
   ".claude/skills/configurar-video/scripts/sincronizar-motor.mjs": {
@@ -2002,27 +2037,33 @@
   ".claude/skills/cortar-video/SKILL.md": {
    "0d8800d82374e68f": "anterior-5.78",
    "45f1e2974b8f4e53": "anterior-5.78",
-   "6a3cd2383b86af3d": "5.78"
+   "6a3cd2383b86af3d": "5.78",
+   "bae2380e4a9dcc31": "5.91"
   },
   ".claude/skills/cortar-video/scripts/conferir-cortes.mjs": {
+   "0113d3a17ba27b5c": "5.91",
    "8e0c7ba81ec240a2": "5.78"
   },
   ".claude/skills/cortar-video/scripts/cortar.mjs": {
+   "24c1e297e52352d0": "5.91",
    "77552386dabb55df": "anterior-5.78",
    "7dd1b98092959e48": "anterior-5.78",
    "8c09fd439544947e": "5.78",
    "dcd3adbc7fb55b7c": "5.86"
   },
   ".claude/skills/cortar-video/scripts/enquadrar.mjs": {
+   "077c1109887d6189": "5.91",
    "942573976f32a3b5": "5.78",
    "abc74c970c8a7ed0": "anterior-5.78"
   },
   ".claude/skills/cortar-video/scripts/fala.mjs": {
    "1078d59be2487634": "anterior-5.78",
+   "4449d3d3a78706b8": "5.91",
    "6c72be6aab233bc5": "5.78"
   },
   ".claude/skills/cortar-video/scripts/frases.mjs": {
-   "a8bf84f7a8207843": "5.78"
+   "a8bf84f7a8207843": "5.78",
+   "f2a76e4b1f740f55": "5.91"
   },
   ".claude/skills/cortar-video/scripts/legenda.mjs": {
    "fd5ea80a861aef2d": "5.78"
@@ -2198,6 +2239,7 @@
   ".claude/skills/editar-video/motor/scripts/alinhar.py": {
    "2c2905f46d452b3f": "anterior-5.18",
    "95a9d2b48fc12534": "anterior-4.1",
+   "aac5faf7318ef60f": "5.91",
    "c33e6cf4672f6e13": "4.1",
    "fe284cca349f6711": "5.18"
   },
@@ -2243,6 +2285,9 @@
    "866abb4060fe20fc": "anterior-5.47",
    "c3d2291b32948bca": "anterior-5.47"
   },
+  ".claude/skills/editar-video/motor/scripts/corta_corta.py": {
+   "fec33a8c6b7b28ef": "5.91"
+  },
   ".claude/skills/editar-video/motor/scripts/emendas.py": {
    "b330ae375e8fd6e7": "5.40"
   },
@@ -2260,6 +2305,7 @@
    "7b600056cf4b2441": "anterior-4.1",
    "932bffc59b8eaaec": "anterior-5.42",
    "968752482627dd35": "5.17",
+   "c909de476e3eca99": "5.91",
    "e62124f59dbe498b": "anterior-4.1",
    "eef4b11468e80c54": "anterior-4.1"
   },
@@ -2346,6 +2392,7 @@
    "b2c742716dfbf1b3": "4.1"
   },
   ".claude/skills/editar-video/motor/scripts/verificar-video.py": {
+   "00274b6c73e95049": "5.91",
    "0f6b68809632ba57": "anterior-5.51",
    "15869062e4da6c2b": "anterior-5.47",
    "1ca34705f21eeacd": "5.51",
@@ -2676,6 +2723,7 @@
    "5047bbb2910d7a40": "5.33",
    "559a1233a63e7e78": "anterior-5.12",
    "57288592bbe90698": "anterior-5.72",
+   "67522fdd08ed9bb0": "5.91",
    "69004ec1c5eb2d73": "anterior-3.7",
    "696925452d05899a": "anterior-5.7",
    "77635594e3a74ff2": "anterior-5.20",
@@ -2717,6 +2765,7 @@
    "7de6f8d64c0539b0": "anterior-5.87",
    "95d7069297eda45b": "5.76",
    "cab3346d628b6c3e": "anterior-5.76",
+   "d37a7e4d254c22cb": "5.91",
    "e51ab615f1334b06": "anterior-5.76"
   },
   ".claude/skills/extrato/scripts/extrato.mjs": {
@@ -2772,6 +2821,7 @@
    "50c496df3bce1b2d": "anterior-4.3",
    "519445c2314b6833": "anterior-4.3",
    "5d2d757a790d36d4": "4.3",
+   "66f29c514d991d02": "5.91",
    "69daa56b5fc0eac6": "4.4",
    "78c6b2fdb4fad2b5": "anterior-5.70",
    "79c5dff3bccaba21": "4.5",
@@ -3005,12 +3055,14 @@
    "a97965cfc800107b": "5.3",
    "d679f324ade7c2df": "anterior-5.77",
    "deab01f0c4914ad8": "anterior-5.70",
-   "e7723846360c511f": "anterior-5.3"
+   "e7723846360c511f": "anterior-5.3",
+   "f6f7daef1969b655": "5.91"
   },
   ".claude/skills/humanizar/referencias/padroes.md": {
    "5527f99031d34fce": "5.3"
   },
   ".claude/skills/humanizar/scripts/conferir-fonte.mjs": {
+   "02d02e3c357bab21": "5.91",
    "6e93ee3412ab09d8": "5.77",
    "8fac31df30da9513": "anterior-5.77",
    "ad7979308d59b3d9": "anterior-5.77"
@@ -3075,6 +3127,9 @@
   ".claude/skills/humanizar/scripts/fixture/sujo-10.txt": {
    "0a9c6eaec96efc05": "anterior-5.3"
   },
+  ".claude/skills/humanizar/scripts/lib/pendencia.mjs": {
+   "ab1ccce798d1e475": "5.91"
+  },
   ".claude/skills/humanizar/scripts/varrer.mjs": {
    "07e0612ff67d2ad8": "anterior-5.3",
    "546f4d19cad81057": "anterior-5.3",
@@ -3118,7 +3173,8 @@
    "e51d6dcb94ed19e3": "anterior-3.0",
    "e5d4f045eef169c3": "4.3",
    "f04d308f5895aa64": "4.8",
-   "f3014dab4a373500": "anterior-4.4"
+   "f3014dab4a373500": "anterior-4.4",
+   "ff4ce87991c98610": "5.91"
   },
   ".claude/skills/ler-avaliacoes/LICENSE-app.txt": {
    "8e858cf2bff50a7d": "5.1"
@@ -3170,6 +3226,7 @@
    "622a4f69f5200a0d": "5.1"
   },
   ".claude/skills/mapear/SKILL.md": {
+   "10d8cfffab7988c6": "5.91",
    "130e79c182798363": "5.1",
    "17ce6c5443631525": "anterior-5.7",
    "195d9042cd960fe6": "anterior-4.4",
@@ -3420,6 +3477,9 @@
   ".claude/skills/mercado-livre/scripts/lib/bling-api.mjs": {
    "7653ca76a96e6be6": "3.6"
   },
+  ".claude/skills/mercado-livre/scripts/lib/buracos.mjs": {
+   "05a4aae52236968a": "5.91"
+  },
   ".claude/skills/mercado-livre/scripts/lib/chrome.mjs": {
    "0493364b7f0b30fa": "5.45",
    "16f445e5578a13cb": "5.26",
@@ -3446,6 +3506,7 @@
    "13f1de5dc1610a5b": "anterior-3.6",
    "1baa437aaf3dfcfd": "3.6",
    "1c581e65e4598972": "4.1",
+   "433ca8e0b0207585": "5.91",
    "9da71ca02fa8098e": "4.9",
    "adb8631840fd05c4": "5.33",
    "baba727d9455c966": "3.8"
@@ -3507,7 +3568,8 @@
   ".claude/skills/mercado-livre/scripts/margem.mjs": {
    "08a0d356feea2ce4": "5.55",
    "0b56a0b0e341d0db": "anterior-5.55",
-   "360b9d74fab66c30": "anterior-5.55"
+   "360b9d74fab66c30": "anterior-5.55",
+   "54fa95ed05d79127": "5.91"
   },
   ".claude/skills/mercado-livre/scripts/responder-ml.mjs": {
    "18554406b287faac": "anterior-5.46",
@@ -3588,6 +3650,8 @@
    "273d1308ead39295": "5.11",
    "2c85ad9dc3714c5d": "5.26",
    "44c61d223007a738": "5.18",
+   "628897de013718b9": "5.91",
+   "8d2fcbf5c9ac0b12": "5.91",
    "9f2167b0570ce525": "anterior-4.1",
    "ab0f0f7fb2897718": "5.41",
    "b0379d28a0efdb24": "5.83",
@@ -3644,6 +3708,7 @@
    "45bf4d7a7092891c": "5.36",
    "9fd5b725f8de29ce": "5.20",
    "9fe851b919e5fdbc": "anterior-4.1",
+   "d7e51c7556c7594e": "5.91",
    "deb9fc4eac992106": "4.1"
   },
   ".claude/skills/midia-social/scripts/lib/deposito.mjs": {
@@ -3661,9 +3726,15 @@
   },
   ".claude/skills/midia-social/scripts/slides.mjs": {
    "187c8bb31b1d1a44": "5.79",
+   "3c3a6e2765c856a7": "5.91",
    "3fd88a9a349b988d": "5.20",
    "419ccda3b633dc97": "anterior-5.7",
-   "6e9e93c82212ba19": "5.7"
+   "6e9e93c82212ba19": "5.7",
+   "7cd29c6bb8526abd": "5.91",
+   "b9214f1198963a5a": "5.91",
+   "bf9278d4865f35a1": "5.91",
+   "e0e6b042c3e6cd83": "5.91",
+   "ece1db4525a90687": "5.91"
   },
   ".claude/skills/montar-anuncio/SKILL.md": {
    "02807594f55cc682": "5.14",
@@ -3685,6 +3756,7 @@
    "d5082377528436fb": "3.9",
    "dbf1834308f847d6": "anterior-5.77",
    "e058583e7c189ede": "5.18",
+   "e964beb0492b5893": "5.91",
    "eabc7e78382f3971": "5.12",
    "eef8e6b6842d0656": "anterior-3.6",
    "f98d322b55db3d0f": "5.3",
@@ -3707,6 +3779,7 @@
    "030c62f3cae20154": "anterior-3.6",
    "10a8c8b96a1b07c9": "anterior-3.6",
    "1bcd93a0f396b395": "3.6",
+   "2b350ce8a03411a0": "5.91",
    "3488e1a9b0ff8591": "anterior-3.6",
    "384a4a182a4945dd": "anterior-3.6",
    "57e28302bcf3ae39": "anterior-3.6",
@@ -3914,6 +3987,7 @@
   },
   ".claude/skills/pauta/scripts/transcrever.py": {
    "04307b398641fd4d": "5.20",
+   "4ae0b758ebba9822": "5.91",
    "8e238e2ebb4c31e4": "anterior-4.1",
    "9ee5da349b52d9f1": "4.1",
    "ed7c3d964dee1955": "5.11"
@@ -4035,6 +4109,7 @@
    "7fa28e2b220c8f05": "anterior-3.11",
    "818e6de91dc09926": "5.66",
    "854b264b1be8d8ec": "5.7",
+   "93411e42e25471c7": "5.91",
    "9c8907cca79f042e": "anterior-3.11",
    "a632448656a0338c": "anterior-3.6",
    "a8ab146dd8c6d1a7": "anterior-3.6",
@@ -4055,6 +4130,7 @@
    "394d7c3d258bb77b": "anterior-5.77",
    "402a0ecce161e0d4": "5.7",
    "4c7a6893a5520f71": "5.77",
+   "5b614a8b67a3ae6a": "5.91",
    "a7b6a738183a99d0": "anterior-5.77",
    "b281dd2ac95aba15": "5.83",
    "bdf8b3d80d976f94": "5.12",
@@ -4070,6 +4146,7 @@
    "92693ee6057928f3": "5.12",
    "a23228daee6d771f": "anterior-3.11",
    "a4a0e00f5311735f": "anterior-3.11",
+   "aafec60da54d4b35": "5.91",
    "c22ff41e8a0682f9": "anterior-5.12",
    "db18bfbea61e82cc": "5.46",
    "dbc9fcdd40929e2f": "anterior-5.46",
@@ -4088,6 +4165,7 @@
   ".claude/skills/publicar-social/scripts/plano.mjs": {
    "075ce17d5f7536f5": "4.1",
    "12dbd54868651ab8": "4.8",
+   "16d671bc11b85e53": "5.91",
    "29934eddcd0984fb": "anterior-5.79",
    "6342b02dbcddd9c8": "5.79",
    "67257faf1688e0b7": "anterior-4.1",
@@ -4145,6 +4223,7 @@
   },
   ".claude/skills/syncar/SKILL.md": {
    "049518da4c5c2be4": "5.48",
+   "08e4e111da91e96b": "5.91",
    "13c5310db4b9de72": "5.69",
    "1542dc3d412b7095": "anterior-3.0",
    "17900feef39d7058": "4.1",
@@ -4153,23 +4232,32 @@
    "4450bb0ee38cec10": "5.26",
    "47d47eb565e4afb3": "anterior-4.5",
    "4881cfc3b8ec163c": "5.70",
+   "52979c9fd4dacb9f": "5.91",
    "53e4ee6c218f6bca": "5.7",
    "6061d6e44c7c0ffb": "4.4",
    "66b7a79ad2babf6a": "anterior-4.3",
+   "6d65b60f556b04bb": "5.91",
    "73840c11b3d55710": "anterior-5.69",
    "7850ced48d6e21f3": "anterior-5.48",
    "86b64c4871176bc4": "anterior-5.70",
    "86f40936e95bbd71": "anterior-5.41",
+   "8e12df4d2673a480": "5.91",
    "9071ff69bcaed336": "anterior-4.3",
    "91d4fcd0b560377b": "anterior-5.48",
+   "958428066ed7618a": "5.91",
    "a4574f4d881069eb": "anterior-5.48",
    "a7455357749c4ec4": "4.3",
    "a8d21b735d511160": "5.41",
    "b0dd8cdaf8588885": "5.25",
    "b4f4899d262b2d67": "3.0",
+   "b619044a4d57109e": "5.91",
    "c80e0ebfe8292c61": "5.45",
    "d6a92431f9ddac38": "4.5",
    "e4337cd04ab48577": "5.11"
+  },
+  ".claude/skills/syncar/scripts/conferir-cofre.mjs": {
+   "9316dc57be58732e": "5.91",
+   "9ce034e297a1acd9": "5.91"
   },
   ".claude/skills/trafego/SKILL.md": {
    "005b40a303cb1be0": "anterior-3.3",
@@ -4179,6 +4267,7 @@
    "4d9996c8838d4dc4": "5.7",
    "50413b066ef97809": "5.42",
    "54e3839a913aeb43": "5.46",
+   "99b1af2c9eb53bad": "5.91",
    "9c65fd43e2cae2d7": "anterior-5.78",
    "a0eaf0558ac80d40": "4.2",
    "b90f6427ed8440f1": "anterior-5.70",
@@ -4188,11 +4277,13 @@
    "e60e3f1eb09e9bfa": "4.1"
   },
   ".claude/skills/trafego/referencias/fatos.md": {
+   "04dc534667063406": "5.91",
    "3368d3fb7cf42d26": "anterior-5.78",
    "9be96dd3572613f0": "anterior-5.78",
    "ebd88e30912644fe": "5.78"
   },
   ".claude/skills/trafego/referencias/metodo.md": {
+   "78a5ab04d5a8bba3": "5.91",
    "a0e427b53bb7416f": "5.78",
    "a256242c8415f80f": "anterior-3.3",
    "b1d65dea6e21fcc8": "anterior-3.3",
@@ -4203,16 +4294,20 @@
   ".claude/skills/trafego/referencias/regua-exemplo.md": {
    "43af2666a4ad7f64": "3.3",
    "60b85ae417d41b9b": "anterior-3.3",
+   "ccabb61c1b3eb067": "5.91",
    "f2e4bbf8055f922d": "anterior-3.3"
   },
   ".claude/skills/trafego/scripts/ata.mjs": {
    "9a426bbd661ac93b": "anterior-5.79",
+   "b074d44bf8bf7a27": "5.91",
    "c9df23b4e9a34030": "5.79"
   },
   ".claude/skills/trafego/scripts/faixas.mjs": {
    "071d10d0944aa62a": "anterior-3.3",
    "081ecbe50f8dba31": "anterior-3.3",
+   "16f497754be1d3f1": "5.91",
    "20d7eeab0c2e43a1": "anterior-3.3",
+   "22806d375b251410": "5.91",
    "35d911eb759cdd97": "anterior-3.3",
    "48f48781b3f152db": "anterior-3.3",
    "9b5ac01f10be2f99": "5.78",
@@ -4227,6 +4322,7 @@
    "6a7a4befd66155fd": "5.79",
    "9853ac2566e1eef3": "5.20",
    "bd6403aec0598b94": "5.14",
+   "e122fc96a015bc1e": "5.91",
    "e68d2823910a6889": "anterior-3.3",
    "eafc1138d6aba0f9": "5.78"
   },
@@ -4236,6 +4332,7 @@
    "3d4f79d56c0f3f62": "5.11",
    "7e84cf7c401d30d6": "5.14",
    "858b393aabaf733f": "anterior-3.0",
+   "a045f662747b5e5d": "5.91",
    "c8012e174103f15c": "5.7"
   },
   ".claude/skills/transcribe/SKILL.md": {
@@ -4253,6 +4350,7 @@
    "67dd3c18fe98cf55": "5.7",
    "7cbd23084ecd9524": "5.20",
    "8287f5468d2884d6": "5.45",
+   "8d86ba7da0584008": "5.91",
    "a41b9b80b91528ff": "4.2",
    "baa0f385168918f9": "5.11",
    "e654755b03fd5636": "5.43",
@@ -4266,7 +4364,8 @@
    "338c30119514d99f": "3.0",
    "727743ed8efd09da": "5.11",
    "77c77e911bf69fb0": "4.1",
-   "ab2afa8b6d8918b1": "5.20"
+   "ab2afa8b6d8918b1": "5.20",
+   "f7d23ed12bf55890": "5.91"
   },
   ".claude/skills/video-produto/SKILL.md": {
    "02fb219913829fd2": "5.70",
@@ -4459,6 +4558,7 @@
    "eb00f685a71b54f3": "5.76",
    "edc024fbeeba44b5": "anterior-5.72",
    "f0e20c8796531208": "anterior-5.77",
+   "f0ebdcb33a2a2b33": "5.91",
    "f2ba1dc9e702151c": "5.5",
    "f49597db35c37e39": "5.1",
    "f55a864d8d473607": "anterior-3.0",
@@ -4625,6 +4725,7 @@
   },
   "marca/design-guide.md": {
    "76ae402a0b96f7d8": "5.48",
+   "905c89fe0305a708": "5.91",
    "a631ffd3876ece59": "3.9",
    "c381351cd2e0c78f": "5.79",
    "de8e57f6a84df931": "5.52",
@@ -4685,6 +4786,7 @@
    "f386e848807e3017": "5.7",
    "f4f60101183c9048": "5.70",
    "f96e37bc398ac8f5": "5.48",
+   "f99baac77504915c": "5.91",
    "fa385b945950f7ad": "5.54"
   },
   ".claude/skills/conselho/SKILL.md": {
@@ -4822,7 +4924,8 @@
   ".claude/skills/novo-projeto/referencias/copiar.md": {
    "045378126dbf4b48": "5.71",
    "8fcee08c00b739bc": "5.80",
-   "9ea325ab8f5d7b9a": "5.70"
+   "9ea325ab8f5d7b9a": "5.70",
+   "c484d549ca6c200c": "5.91"
   },
   ".claude/skills/novo-projeto/referencias/rota-leve.md": {
    "14cf4e58dd927b75": "5.70"
@@ -4899,10 +5002,12 @@
    "8a7243c0988411b9": "5.70"
   },
   ".claude/skills/setup/referencias/conversa.md": {
+   "0e2f9d149fd94610": "5.91",
    "48b58241ab7b584f": "5.70"
   },
   ".claude/skills/setup/referencias/copiar.md": {
    "91d21abf1c7b7846": "5.71",
+   "990c50ac24536220": "5.91",
    "bdc223fc8451da6a": "5.70",
    "eb5712c80d787f5f": "5.80"
   },
@@ -4952,6 +5057,7 @@
    "4cf4b1e81c65532b": "5.25",
    "685f324a6da8a845": "5.69",
    "7b1c58a5e7a1b2dd": "5.7",
+   "83e6442f36fb36a4": "5.91",
    "9e8f4a28d2c09437": "5.48",
    "b4f4899d262b2d67": "3.0",
    "b7a579bc8556bbc4": "5.11",
@@ -4965,6 +5071,7 @@
    "399018fe369611a8": "4.1",
    "5636bea6f42b1e8f": "3.1",
    "6a81d1027cb4fd41": "5.7",
+   "6db6deea2d9364fb": "5.91",
    "6e1b9d80a4715093": "5.43",
    "79c4739042e1bf0b": "5.56",
    "79e61a08d31ffbc3": "5.54",
@@ -4990,6 +5097,7 @@
   },
   "COMECE-AQUI.md": {
    "22412cd2734b8f83": "4.3",
+   "2e167241d6f9e12b": "5.91",
    "4403116d43981db5": "5.64",
    "450e92fce0419739": "4.6",
    "68de8006dcb630cf": "5.0",
@@ -5083,6 +5191,7 @@
    "a788920a3ca475e0": "5.84",
    "ace586edfd72fb38": "5.77",
    "afb45b01a0601b35": "3.0",
+   "b2922545b95a4c52": "5.91",
    "b2d614a9498d9e3a": "5.81",
    "b3b430d1dda04f2f": "5.19",
    "b5f5c9e202b5c68a": "5.46",
@@ -5177,6 +5286,7 @@
    "6b2583310c3ccd48": "5.36",
    "6ed271a448812df5": "5.31",
    "7174dd9d4bcfc73f": "5.21",
+   "72d2c5d8f267671f": "5.91",
    "7305da44d8122e07": "5.27",
    "762ed1c320c03c12": "5.16",
    "7a41a41354ab8049": "3.10",
@@ -5410,6 +5520,7 @@
    "704042b811351430": "5.28",
    "78293e8eaa246253": "5.22",
    "79d8117d1ca6b9dd": "4.1",
+   "7a6d3b604643ad28": "5.91",
    "824a0b61421c7233": "5.53",
    "84f282b5b3900f8e": "5.29",
    "86c440dcc6855de0": "5.31",
@@ -5558,11 +5669,21 @@
    "fb11754f9c8f5295": "5.10",
    "fce08a524b75bae3": "3.3"
   },
+  "_modelo/.claude/hooks/auto-sync-metade.test.mjs": {
+   "56e7bb10044afbb1": "5.91"
+  },
+  "_modelo/.claude/hooks/auto-sync-parou.test.mjs": {
+   "81bafe7632e3f68c": "5.91"
+  },
+  "_modelo/.claude/hooks/auto-sync-segurou.test.mjs": {
+   "55742e1edaa9eee2": "5.91"
+  },
   "_modelo/.claude/hooks/auto-sync.test.mjs": {
    "103bebb70ef5bef3": "5.89",
    "1e70f94be8602637": "5.7",
    "424e7525777cbd6e": "5.87",
    "4721245a830fb07c": "4.4",
+   "510d547eed3cec46": "5.91",
    "5a4c577a960f72cf": "5.41",
    "78b10ed5d03c2b51": "5.76",
    "7b259839347325b2": "4.3",
@@ -5787,6 +5908,7 @@
   },
   "_modelo/.claude/skills/cadastrar-bling/scripts/cadastrar.test.mjs": {
    "19e76134b018c05c": "3.6",
+   "71b5156a2b14d294": "5.91",
    "b3341b579e6f6177": "5.83",
    "c0b7a7f0b28e78e6": "5.14",
    "c26bd0e1bdff3c1e": "3.7",
@@ -5887,11 +6009,16 @@
   },
   "_modelo/.claude/skills/conectar/scripts/chave.test.mjs": {
    "393ee43601817646": "5.72",
-   "6fd2a6909cb6f298": "5.25"
+   "6fd2a6909cb6f298": "5.25",
+   "7948036ff5cd1d2a": "5.91"
   },
   "_modelo/.claude/skills/conectar/scripts/lib/autonomia.test.mjs": {
+   "afb7cc5f5e2decc6": "5.91",
    "f8bd7ea98069ebfe": "5.42",
    "f8fcfb5637db0cb2": "5.46"
+  },
+  "_modelo/.claude/skills/conectar/scripts/lib/editor.test.mjs": {
+   "3d34562e3dab130f": "5.91"
   },
   "_modelo/.claude/skills/conectar/scripts/lib/env.test.mjs": {
    "c3d6ef3829e29529": "5.33"
@@ -5979,7 +6106,8 @@
   "_modelo/.claude/skills/configurar-video/scripts/orcamento.test.mjs": {
    "4bd41d098540d4ee": "5.33",
    "93b3b15f74bfde21": "5.36",
-   "b65dea0917226efe": "5.68"
+   "b65dea0917226efe": "5.68",
+   "ea63da2880191e00": "5.91"
   },
   "_modelo/.claude/skills/configurar-video/scripts/sincronizar-motor.test.mjs": {
    "9fea5a93a0d3a076": "4.1"
@@ -5999,17 +6127,24 @@
    "80ff2e48661fb46b": "5.89"
   },
   "_modelo/.claude/skills/cortar-video/scripts/conferir-cortes.test.mjs": {
-   "a1045566c598dc36": "5.78"
+   "a1045566c598dc36": "5.78",
+   "fd7c61e554a21d19": "5.91"
   },
   "_modelo/.claude/skills/cortar-video/scripts/cortar.test.mjs": {
+   "03e7754ae9be64d5": "5.91",
    "485a4cba7dd70405": "5.78",
    "8e0f4f8114c3a83e": "5.86"
   },
   "_modelo/.claude/skills/cortar-video/scripts/enquadrar.test.mjs": {
-   "18ff2504fef27400": "5.78"
+   "18ff2504fef27400": "5.78",
+   "3f934bdf3549941b": "5.91"
+  },
+  "_modelo/.claude/skills/cortar-video/scripts/fala.test.mjs": {
+   "a4ef0d2a46d99a77": "5.91"
   },
   "_modelo/.claude/skills/cortar-video/scripts/frases.test.mjs": {
-   "c1434dc626419f66": "5.78"
+   "c1434dc626419f66": "5.78",
+   "f04768b64cfa9f13": "5.91"
   },
   "_modelo/.claude/skills/cortar-video/scripts/legenda.test.mjs": {
    "1b16ba3f73796af9": "5.78"
@@ -6028,6 +6163,7 @@
    "f93cf6a73f54af8f": "5.79"
   },
   "_modelo/.claude/skills/editar-video/motor/scripts/cadeia.test.mjs": {
+   "0c7a088926bc566d": "5.91",
    "0e84e8261795fb13": "5.17",
    "1630a2356015a116": "5.85",
    "163eaacf6965de99": "5.42",
@@ -6042,6 +6178,9 @@
    "b78d1cb276581fee": "5.15",
    "bd35ed4647d656df": "5.14",
    "f2f013fc39328aee": "5.18"
+  },
+  "_modelo/.claude/skills/editar-video/motor/scripts/corta-corta.test.mjs": {
+   "7da195db0eadeecc": "5.91"
   },
   "_modelo/.claude/skills/editar-video/motor/scripts/instalar-whisper.test.mjs": {
    "3658a3cd507d3169": "5.14",
@@ -6147,6 +6286,7 @@
    "3d3c159ebbf09d2f": "5.72",
    "437b7847ff4d32ad": "5.2",
    "5294ad611065c8a3": "5.12",
+   "56ef864dd3237df8": "5.91",
    "737c3e6e9f74cc5a": "4.1",
    "7d888c7dd756de98": "5.33",
    "bb88ec6272f35b03": "3.6",
@@ -6244,7 +6384,11 @@
    "e65befe23d6e38b2": "4.1"
   },
   "_modelo/.claude/skills/humanizar/scripts/conferir-fonte.test.mjs": {
+   "078d2997c23a6d9e": "5.91",
    "25f40e0951f513aa": "5.77"
+  },
+  "_modelo/.claude/skills/humanizar/scripts/lib/pendencia.test.mjs": {
+   "23c6859f2a3866e4": "5.91"
   },
   "_modelo/.claude/skills/humanizar/scripts/padroes.test.mjs": {
    "cf85a108694a6d7f": "5.3"
@@ -6317,6 +6461,7 @@
   "_modelo/.claude/skills/mercado-livre/scripts/lib/config.test.mjs": {
    "03ed91737c48bb26": "4.1",
    "428252b9083fbd2b": "3.6",
+   "cb37792e4625eb00": "5.91",
    "d727ec3a879ff7a1": "3.8"
   },
   "_modelo/.claude/skills/mercado-livre/scripts/lib/decisoes.test.mjs": {
@@ -6353,6 +6498,7 @@
   },
   "_modelo/.claude/skills/mercado-livre/scripts/margem.test.mjs": {
    "0ae9ddc278e9d1d0": "5.72",
+   "639b85533b843f8a": "5.91",
    "820cbf10d8af9d35": "5.55"
   },
   "_modelo/.claude/skills/mercado-livre/scripts/responder-ml.test.mjs": {
@@ -6379,6 +6525,7 @@
    "fc05739fda2ec194": "4.1"
   },
   "_modelo/.claude/skills/midia-social/scripts/lib/custos.test.mjs": {
+   "23a76c71d4b2dec2": "5.91",
    "983a9ec3044001e4": "4.1",
    "ec540003f3b0ec2b": "5.36"
   },
@@ -6392,10 +6539,12 @@
    "993fc35c4659b94c": "5.79"
   },
   "_modelo/.claude/skills/midia-social/scripts/slides.test.mjs": {
+   "2abcab58fbf46f05": "5.91",
    "5e33fdc845a6538c": "5.7",
    "68756441b3898972": "5.79"
   },
   "_modelo/.claude/skills/montar-anuncio/scripts/simular.test.mjs": {
+   "635cfadab61e4896": "5.91",
    "6c6069b670c5a736": "5.15",
    "6d93dc5ca98d93ef": "3.8",
    "b64400d63a7d0895": "3.6"
@@ -6426,7 +6575,8 @@
    "e2d3796eae5c5eab": "4.1"
   },
   "_modelo/.claude/skills/pauta/scripts/transcrever.test.mjs": {
-   "3bad6d305a40422d": "5.20"
+   "3bad6d305a40422d": "5.20",
+   "9a9adbfee43db401": "5.91"
   },
   "_modelo/.claude/skills/pesquisar-tendencia/scripts/coletar-cdp.test.mjs": {
    "5cbbe39f0164bb05": "3.7",
@@ -6467,6 +6617,7 @@
   "_modelo/.claude/skills/publicar-marketplace/scripts/lib/montar-item.test.mjs": {
    "06c63f6ac396c650": "5.12",
    "370024c8539e04cd": "5.83",
+   "385fcc67d1873349": "5.91",
    "535616cad80f91d9": "5.77",
    "7d348a972eb65d00": "3.11",
    "a86ba08626e4dac6": "5.7"
@@ -6477,13 +6628,15 @@
    "451dc38e1d3e2936": "5.7",
    "621b09e18fb4d2fb": "5.46",
    "afd796ffd5c6c6cb": "3.11",
-   "c5973797ff26ec6d": "5.83"
+   "c5973797ff26ec6d": "5.83",
+   "fa75598a64868f57": "5.91"
   },
   "_modelo/.claude/skills/publicar-social/scripts/plano.test.mjs": {
    "04b48a1068069f2d": "5.20",
    "74ca3327dbac1a47": "4.1",
    "945f4a2726d27378": "5.79",
    "cad70dbaa5713803": "5.18",
+   "ee560baef3ff382b": "5.91",
    "fa276a19914fb793": "5.14"
   },
   "_modelo/.claude/skills/publicar-social/scripts/publicar-social.test.mjs": {
@@ -6499,15 +6652,21 @@
    "7200637df370b721": "5.74",
    "85fec90a6dda394e": "5.77"
   },
+  "_modelo/.claude/skills/syncar/scripts/conferir-cofre.test.mjs": {
+   "7a9248e8ec4922fd": "5.91"
+  },
   "_modelo/.claude/skills/trafego/scripts/ata.test.mjs": {
-   "774e62eab00d05cd": "5.79"
+   "774e62eab00d05cd": "5.79",
+   "c4e9b37f3ad9ff0a": "5.91"
   },
   "_modelo/.claude/skills/trafego/scripts/faixas.test.mjs": {
    "3dbe9f306083b6ff": "5.78",
    "cce9ef8f7c8a5912": "3.3",
+   "d0e47a15db0efb4c": "5.91",
    "ec146ad3c023a64f": "5.14"
   },
   "_modelo/.claude/skills/trafego/scripts/regua.test.mjs": {
+   "4c9af962c75bc28b": "5.91",
    "6b98b688da54730d": "5.14",
    "a38f9fdbf3c9d3e0": "5.78",
    "acec51b1b6489cba": "5.79",
@@ -6519,6 +6678,7 @@
   "_modelo/.claude/skills/transcribe/scripts/transcribe_url.test.mjs": {
    "590f0ba7ed2347e7": "5.22",
    "c2a4580e60705f80": "5.77",
+   "c9f15791260db917": "5.91",
    "ca749491f4bb5d53": "5.81",
    "f9c4c8926fce8213": "5.20"
   },
@@ -6624,6 +6784,7 @@
    "93059b8b5b0f146b": "5.78",
    "a058475105352be7": "3.0",
    "b078012c4f4b5a39": "5.77",
+   "d194ae0c0351dfc9": "5.91",
    "db38a74ca3b3d2e0": "5.72",
    "f17beff63c9b6d44": "5.81"
   },
@@ -6691,6 +6852,7 @@
   },
   "_modelo/templates/skills/catalogo.md": {
    "0c9ae0cfffef8ede": "5.45",
+   "167b9d042b3c55ee": "5.91",
    "4a2f12a23d3b8793": "3.0",
    "8107e8f3d202c305": "3.3",
    "c253bcf2ee2519a9": "5.7",
@@ -6703,6 +6865,7 @@
    "015a802190324fdb": "5.54",
    "269156e9c8a4dc1c": "5.3",
    "74f5900cc950e2c7": "5.79",
+   "7aa13019a99615a1": "5.91",
    "7e0ce9109e907ef7": "3.0",
    "8406dc5074fe1c9c": "5.77",
    "adeba91ec27797a7": "4.4",
@@ -6720,12 +6883,14 @@
   },
   "_modelo/templates/skills/proposta-comercial.md": {
    "4f1b9f1c54fa30d6": "5.77",
+   "aa85058e42bcaf5c": "5.91",
    "b4f321d76168efdb": "4.4",
    "c7f16fd4b23bda45": "3.0",
    "d23aecf3a63ca26b": "5.48"
   },
   "_modelo/templates/skills/publicar-instagram/SKILL.md": {
    "0d281404dfbc6bd1": "5.81",
+   "13c30ada1946361b": "5.91",
    "15df5f66d4bb124c": "5.41",
    "176abe5faa972077": "5.70",
    "2ddbe1fedff8703b": "5.77",
@@ -6737,13 +6902,21 @@
    "7e7847e415b6f957": "5.25",
    "c1e2a94fe49133d3": "4.4"
   },
+  "_modelo/templates/skills/publicar-instagram/scripts/post.js": {
+   "3c840b05d1512c2e": "5.91"
+  },
+  "_modelo/templates/skills/publicar-instagram/scripts/post.test.mjs": {
+   "d039240014465610": "5.91"
+  },
   "_modelo/templates/skills/publicar-instagram/scripts/publish-graph-api.js": {
    "3d673d8d8c5c1de3": "5.7",
+   "7f9e708ad4450a42": "5.91",
    "a93f13498bcbb5cc": "3.0",
    "b538b652f64becda": "5.20",
    "c45a880b8b22860e": "4.4"
   },
   "_modelo/templates/skills/publicar-instagram/scripts/publish-graph-api.test.mjs": {
+   "18ad3b6ef4c24a92": "5.91",
    "611cda4bda5ea9af": "5.7"
   },
   "_modelo/templates/skills/publicar-instagram/scripts/publish-postforme.js": {
@@ -6752,10 +6925,12 @@
    "1837e06f641f4abb": "3.0",
    "502007bd19cedc1a": "5.81",
    "60f4094953a4f322": "5.20",
-   "652a3a2e620d4753": "5.12"
+   "652a3a2e620d4753": "5.12",
+   "d0dcea21f1b26b08": "5.91"
   },
   "_modelo/templates/skills/publicar-instagram/scripts/publish-postforme.test.mjs": {
-   "5b9ea1c485296e4b": "5.81"
+   "5b9ea1c485296e4b": "5.81",
+   "d4a07bedc05e873c": "5.91"
   },
   "_modelo/templates/skills/publicar-site.md": {
    "4485ec4f5e398859": "5.41",
@@ -6763,6 +6938,15 @@
    "4b0d0a73bc8c7ced": "4.1",
    "67b98ac0d2d2f1a7": "5.77",
    "b6e0c556ff498bc0": "5.25"
+  },
+  "_modelo/templates/skills/publicar-site/SKILL.md": {
+   "6919824a3b3def02": "5.91"
+  },
+  "_modelo/templates/skills/publicar-site/scripts/publicar.mjs": {
+   "b5fd070fa75f5867": "5.91"
+  },
+  "_modelo/templates/skills/publicar-site/scripts/publicar.test.mjs": {
+   "2dd34cc531298270": "5.91"
   },
   "_modelo/templates/skills/roteiro-post.md": {
    "00d59e6de6a93467": "3.0",
@@ -6777,6 +6961,7 @@
    "b4e28e1ef5c907ce": "4.4"
   },
   "_modelo/templates/skills/slide.md": {
+   "6bf946116fd3078c": "5.91",
    "7795d1dbe3116b30": "3.0",
    "9069f86f381e476c": "5.48",
    "d1a58dbfdab33c37": "4.4"
@@ -6792,6 +6977,7 @@
    "182f4c66d6298ad2": "3.0",
    "271bd4a2aca39785": "5.41",
    "4bca841c5dd27807": "5.15",
+   "5423e3388885f1d0": "5.91",
    "5a7819998220433a": "3.7",
    "6ec747b0b803bddd": "4.1",
    "719646fbe911bbc2": "4.2",

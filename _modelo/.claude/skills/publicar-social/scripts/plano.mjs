@@ -65,6 +65,13 @@ const ordenar = lista => lista.filter(f => /^slide-\d+\.(png|jpe?g)$/i.test(f)).
 const SLIDE = /^slide-(\d+)\.(png|jpe?g|mp4)$/i
 const SLIDE_VIDEO_OUTRO = /^slide-\d+\.(mov|m4v|webm|avi|mkv)$/i
 const tipoDoSlide = f => /\.mp4$/i.test(f) ? 'video' : 'imagem'
+// Slide que o slides.mjs reprovou por texto cortado fica com o HTML e sem imagem, e o carrossel sairia sem ele, calado
+// (5.118). O nome aqui e o que o slides.mjs desenha: outro html da pasta nao vira slide
+const semImagem = (htmls, slides) => {
+  const tem = slides.map(f => Number(SLIDE.exec(f)[1]))
+  return htmls.map(f => /^slide-(\d{2})\.html$/.exec(f)?.[1]).filter(n => n && !tem.includes(Number(n))).sort()
+}
+const pararSeFalta = (pasta, faltam) => { if (faltam.length) throw new Error(`falta imagem em ${pasta}/: ${faltam.map(n => `slide-${n}`).join(', ')}. O HTML existe e a imagem nao saiu. Arrumar pela /carrossel antes de agendar, ou apagar o HTML se o slide saiu do post de proposito`) }
 
 export function acharMidia(dirFinal, { ls = d => { try { return readdirSync(d) } catch { return [] } }, mtime = f => statSync(f).mtimeMs } = {}) {
   const nomes = ls(dirFinal)
@@ -80,9 +87,10 @@ export function acharMidia(dirFinal, { ls = d => { try { return readdirSync(d) }
   const numeros = nomesSlides.map(f => Number(SLIDE.exec(f)[1]))
   const repetido = numeros.find((n, i) => numeros.indexOf(n) !== i)
   if (repetido !== undefined) throw new Error(`${dirFinal} tem dois slides com o numero ${String(repetido).padStart(2, '0')}: deixar so um`)
+  pararSeFalta('final', semImagem(ls(join(dirFinal, '..', 'html')), nomesSlides))
   const itens = nomesSlides.map(f => ({ arquivo: join(dirFinal, f), tipo: tipoDoSlide(f) }))
-  const dir916 = dirFinal + '-916'
-  return { tipo: 'carrossel', slides, itens, slides916: ordenar(ls(dir916)).map(f => join(dir916, f)) }
+  const dir916 = dirFinal + '-916', nomes916 = ordenar(ls(dir916))
+  return { tipo: 'carrossel', slides, itens, slides916: nomes916.map(f => join(dir916, f)), faltam916: semImagem(ls(join(dirFinal, '..', 'html-916')), nomes916) }
 }
 
 // Largura, altura (como a tela mostra) e duracao pelo ffprobe, que vem com o ffmpeg. O mesmo jeito da
@@ -114,7 +122,7 @@ export function conferirVideos(itens, medir = medirMidia) {
     const nome = v.arquivo.split(/[\\/]/).pop()
     if (v.tipo === 'video') {
       if (!(m.duracao > 0)) throw new Error(`nao deu pra ler a duracao de ${nome}: conferir se o video abre`)
-      if (m.duracao > VIDEO_SLIDE_MAX_S) throw new Error(`${nome} tem ${Math.round(m.duracao)} s: video no carrossel vai ate ${VIDEO_SLIDE_MAX_S} s. Cortar antes (a /cortar-video corta)`)
+      if (m.duracao > VIDEO_SLIDE_MAX_S) throw new Error(`${nome} tem ${Math.round(m.duracao)} s: video no carrossel vai ate ${VIDEO_SLIDE_MAX_S} s. Pedir pra pessoa uma versao mais curta, na medida dos slides`)
     }
     if (k === 0) return
     if (Math.abs(prop(m) - prop(primeiro)) > 0.01 * prop(primeiro)) throw new Error(`${nome} esta em ${m.largura}x${m.altura} e o primeiro slide em ${primeiro.largura}x${primeiro.altura}: o Instagram corta todos pela proporcao do primeiro. Deixar todos os slides, video e imagem, na mesma proporcao (4:5, 1080x1350, como os slides)`)
@@ -165,6 +173,7 @@ export function montarPlano({ dir, quando, capa, redes, config, agora = new Date
   // final-916/ e so do TikTok (final do Codex na 5.103): com ele fora, nem confere nem sobe. Senao a versao em pe
   // antiga de um carrossel ampliado acima de 10 travava o Instagram num "remontar" que o slides.mjs --916 recusa
   if (!escolhidas.includes('tiktok')) slides916 = []
+  else pararSeFalta('final-916', midia.faltam916)
   if (slides916.length && slides916.length !== slides.length) throw new Error(`final/ tem ${slides.length} slides e final-916/ tem ${slides916.length}: remontar os dois`)
   if (!escolhidas.length) throw new Error(`nenhuma rede sobrou pra este carrossel${avisos.length ? ` (${avisos.join('; ')})` : ''}`)
   for (const rede of escolhidas) {

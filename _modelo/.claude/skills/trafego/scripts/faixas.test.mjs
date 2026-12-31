@@ -28,7 +28,7 @@ test('gastou menos de 1 ticket, ninguém julga quem ainda não falou', () => {
 test('5 resultados acima do meio da faixa viram PASSE', () => {
   const v = faixaDoAnuncio({ id: 'a', gasto: 100, resultados: 5, receita: 200 }, ctxBase);
   assert.equal(v.faixa, 'PASSE');
-  assert.equal(v.acao, 'liberar verba');
+  assert.match(v.acao, /^subir a verba da campanha/);
 });
 
 test('retorno 0,7948 sobre 3 resultados não condena: pouco volume é variância', () => {
@@ -150,7 +150,7 @@ test('anúncio exatamente no empate declarado não vira PASSE', () => {
   const v = faixaDoAnuncio({ id: 'a', gasto: 600, resultados: 13, receita: 780 },
     { ...ctxBase, empate: e, fatia: 800 });
   assert.notEqual(v.faixa, 'PASSE');
-  assert.notEqual(v.acao, 'liberar verba');
+  assert.doesNotMatch(v.acao, /verba/);
 });
 
 test('CTR caindo 20% com CPM estável é criativo cansando', () => {
@@ -575,4 +575,170 @@ test('teto batido não deixa fila nem valor queimado', () => {
   assert.equal(r.teto_batido, true);
   assert.deepEqual(r.fila_critica, []);
   assert.equal(r.quadro.filter((x) => 'queimado' in x).length, 0);
+});
+
+// 5.118 (tarefa 4): o PASSE dizia só "liberar verba", sem o quanto.
+test('5.118 PASSE diz quanto subir: até 20% num dia, com o teto em reais quando o extrato traz o orçamento', () => {
+  const ad = { id: 'a', gasto: 100, resultados: 5, receita: 200 };
+  const com = faixaDoAnuncio({ ...ad, orcamento_dia_campanha: 100 }, ctxBase);
+  assert.equal(com.faixa, 'PASSE');
+  assert.ok(com.acao.includes('em até 20% num dia (de R$ 100,00 pra no máximo R$ 120,00 por dia)'), com.acao);
+  assert.ok(com.acao.includes('só se ela já gasta a verba inteira'), com.acao);
+  assert.ok(com.acao.includes('esperar de 2 a 3 dias'), com.acao);
+  const sem = faixaDoAnuncio(ad, ctxBase);
+  assert.ok(sem.acao.includes('em até 20% num dia, só se'), sem.acao);
+  assert.doesNotMatch(sem.acao, /R\$|NaN/);
+});
+
+// A verba é da campanha: subir por causa de anúncio parado dá o dinheiro pros outros dela.
+test('5.118 PASSE de anúncio pausado manda decidir se liga de novo, em vez de subir verba', () => {
+  const ad = { id: 'a', gasto: 100, resultados: 5, receita: 200, campanha: 'c1', orcamento_dia_campanha: 100 };
+  const com = (muda) => quadroDe(extrato([{ ...ad, ativo: true, ...muda }]), reguaCompra).quadro[0];
+  assert.match(com({}).acao, /^subir a verba/, 'canário: ligado, ele pede verba');
+  for (const muda of [{ ativo: false }, { campanha_ativa: false }]) {
+    const pausado = com(muda);
+    assert.equal(pausado.faixa, 'PASSE');
+    assert.match(pausado.acao, /liga de novo/);
+    assert.doesNotMatch(pausado.acao, /subir a verba/);
+  }
+});
+
+// 1 dividido pela margem nunca dá menos que 1. Quem escreveu 0,40 pôs a margem no lugar da conta,
+// o piso ficava em 1,00 calado, e o anúncio que empata em 2,50 saía aprovado pra receber verba.
+test('5.118 margem mínima em fração: o quadro avisa que ela não mudou nada, antes de subir verba', () => {
+  const ad = { id: 'a', gasto: 100, resultados: 5, receita: 200, campanha: 'c1', orcamento_dia_campanha: 400, ativo: true };
+  const com = (margem_minima) => quadroDe(extrato([ad]), { ...reguaCompra, margem_minima });
+  assert.equal(com(0.4).quadro[0].faixa, 'PASSE', 'canário: com a fração no lugar do retorno, ele sai aprovado');
+  assert.equal(com(2.5).quadro[0].faixa, 'RONDA', 'canário: com o retorno certo, não sai');
+  assert.equal(com(0.4).alertas.length, 1);
+  assert.ok(com(0.4).alertas[0].startsWith('margem mínima sem efeito: a linha `margem_minima` está em 0,4,'), com(0.4).alertas[0]);
+  assert.match(com(0.4).alertas[0], /1 dividido pela margem: margem de 40% dá 2,5/);
+  for (const certa of [0, 1, 2.5]) assert.deepEqual(com(certa).alertas, [], String(certa));
+});
+
+// Anúncio ligado com gasto zero caía na RONDA com "gastou R$ 0,00", e ninguém ficava sabendo.
+// O PARADO tem tudo o que prova a falta de entrega; cada teste tira ou muda uma coisa só.
+const PARADO = { id: 'z', nome: 'zerado', gasto: 0, resultados: 0, ativo: true, campanha_ativa: true, no_ar_desde: '2026-12-01', semana: { gasto: 0, resultados: 0 } };
+const deUmDia = (anuncio) => quadroDe(extratoConector([anuncio], { fonte: 'export' }), reguaCompra);
+
+test('5.118 ligado e sem entregar: gasto zero lido vira alerta, com o que olhar', () => {
+  const r = deUmDia(PARADO);
+  assert.equal(r.quadro[0].faixa, 'RONDA');
+  assert.equal(r.quadro[0].motivo, 'ligado e sem entregar: nenhum gasto nos últimos 7 dias');
+  assert.equal(r.alertas.length, 1);
+  assert.ok(r.alertas[0].startsWith('ligado e sem entregar: 1 anúncio(s)') && r.alertas[0].includes('zerado'), r.alertas[0]);
+  for (const olhar of ['a Meta reprovou', 'o pagamento da conta falhou', 'a campanha ou o conjunto por cima está pausado']) assert.ok(r.alertas[0].includes(olhar), olhar);
+  // dois dias lidos com zero também provam, mesmo com gasto no começo da semana
+  const parou = quadroDe(extratoConector([{ ...PARADO, semana: { gasto: 80, resultados: 1 } }], { fonte: 'export', de: '2026-12-14' }), reguaCompra);
+  assert.equal(parou.quadro[0].motivo, 'ligado e sem entregar: nenhum gasto de 2026-12-14 a 2026-12-15');
+  assert.match(parou.alertas.join(' '), /^ligado e sem entregar: 1 /);
+  // canário: gastou, saiu do alerta
+  assert.deepEqual(deUmDia({ ...PARADO, gasto: 1 }).alertas, []);
+});
+
+test('5.118 gasto que não veio nunca conta como zero: fica sem julgamento e vira pergunta', () => {
+  for (const gasto of [undefined, null, '', '1.500,00']) {
+    const r = deUmDia({ ...PARADO, gasto });
+    assert.equal(r.quadro[0].faixa, 'RONDA', String(gasto));
+    assert.equal(r.quadro[0].protegido_por, 'sem_leitura', String(gasto));
+    assert.match(r.quadro[0].motivo, /o gasto não foi lido/, String(gasto));
+    assert.equal(r.alertas.length, 1, String(gasto));
+    assert.ok(r.alertas[0].startsWith('gasto não lido: 1 anúncio(s)') && r.alertas[0].includes('zerado'), r.alertas[0]);
+  }
+  // o que já está pausado não vira pergunta
+  assert.deepEqual(deUmDia({ ...PARADO, gasto: undefined, ativo: false }).alertas, []);
+});
+
+test('5.118 gasto zero com explicação fica em silêncio, e o quadro diz qual', () => {
+  for (const [caso, muda, motivo] of [
+    ['no ar desde ontem', { no_ar_desde: '2026-12-14' }, 'a data de entrada no ar é 2026-12-14: com menos de 2 dias no ar'],
+    ['começo marcado pra frente', { no_ar_desde: '2026-12-20' }, 'o começo está marcado pra 2026-12-20'],
+    ['campanha pausada', { campanha_ativa: false }, 'a campanha ou o conjunto por cima está pausado'],
+    ['só hoje sem gasto', { gasto_ontem: 80, semana: { gasto: 80, resultados: 1 } }, 'gastou R$ 80,00 no dia anterior'],
+    ['anúncio pausado', { ativo: false }, 'menos de 1 ticket'],
+  ]) {
+    const r = deUmDia({ ...PARADO, ...muda });
+    assert.deepEqual(r.alertas, [], caso);
+    assert.equal(r.quadro[0].faixa, 'RONDA', caso);
+    assert.ok(r.quadro[0].motivo.includes(motivo), `${caso}: ${r.quadro[0].motivo}`);
+  }
+  // a borda: com dois dias no ar ele já devia ter gastado (a data vale também do jeito que a Meta devolve, com a hora)
+  assert.match(deUmDia({ ...PARADO, no_ar_desde: '2026-12-13T09:30:00-0300' }).alertas.join(' '), /^ligado e sem entregar: 1 /);
+});
+
+test('5.118 gasto zero sem o dado que explica vira pergunta com o nome do campo', () => {
+  // sem a semana zerada, quem prova o segundo dia é o gasto do dia anterior
+  for (const [tirado, pedido] of [['ativo', 'ativo'], ['campanha_ativa', 'campanha_ativa'], ['no_ar_desde', 'no_ar_desde'], ['semana', 'gasto_ontem']]) {
+    const { [tirado]: _, ...sem } = PARADO;
+    const r = deUmDia(sem);
+    assert.equal(r.alertas.length, 1, tirado);
+    assert.ok(r.alertas[0].startsWith(`ligado e sem entregar, a conferir: zerado (falta ${pedido})`), r.alertas[0]);
+    assert.ok(r.quadro[0].motivo.includes(`o extrato não traz ${pedido}`), r.quadro[0].motivo);
+  }
+  // o extrato mais curto que existe: ligado, zero escrito e mais nada
+  const curto = deUmDia({ id: 'z', nome: 'zerado', gasto: 0, resultados: 0, ativo: true });
+  assert.ok(curto.alertas[0].includes('(falta campanha_ativa, no_ar_desde, gasto_ontem)'), curto.alertas[0]);
+  // extrato sem data nenhuma pede a data, e nunca o no_ar_desde que já veio
+  const semData = quadroDe({ fonte: 'export', anuncios: [PARADO] }, reguaCompra);
+  assert.ok(semData.alertas[0].includes('(falta hoje)'), semData.alertas[0]);
+});
+
+// O extrato do dia é de um dia só: quem gastava e parou no meio da semana (reprovado, cartão recusado) ficava em
+// silêncio até a semana inteira zerar, seis dias depois.
+test('5.118 anúncio que gastava e parou: o dia anterior zerado vira alerta, e sem ele o quadro pergunta', () => {
+  const PAROU = { ...PARADO, semana: { gasto: 360, resultados: 6 } };
+  const parou = deUmDia({ ...PAROU, gasto_ontem: 0 });
+  assert.equal(parou.quadro[0].motivo, 'ligado e sem entregar: nenhum gasto no período lido nem no dia anterior, e gastou R$ 360,00 nos últimos 7 dias');
+  assert.match(parou.alertas.join(' '), /^ligado e sem entregar: 1 anúncio/);
+  assert.ok(deUmDia(PAROU).alertas[0].startsWith('ligado e sem entregar, a conferir: zerado (falta gasto_ontem)'), deUmDia(PAROU).alertas[0]);
+  assert.deepEqual(deUmDia({ ...PAROU, gasto_ontem: 60 }).alertas, [], 'canário: ontem gastou, então hoje pode ser só a manhã');
+});
+
+// O perfil de alto ticket põe a verba no conjunto. Com a soma no campo da campanha, o PASSE mandava pôr cem reais a
+// mais num conjunto de cem.
+test('5.118 verba que mora no conjunto: a fatia e o quanto subir saem da verba dele', () => {
+  const ad = (id, muda) => ({ id, campanha: 'c1', conjunto: `s-${id}`, orcamento_dia_conjunto: 100, ativo: true, gasto: 45, resultados: 5, receita: 30, ...muda });
+  const r = quadroDe(extrato([ad('a', { gasto: 100, receita: 500 }), ad('b'), ad('c', { gasto: 60 }), ad('d'), ad('e')]), reguaCompra);
+  assert.equal(r.quadro[0].faixa, 'PASSE');
+  assert.match(r.quadro[0].acao, /^subir a verba do conjunto dele em até 20% num dia \(de R\$ 100,00 pra no máximo R\$ 120,00 por dia\), só se ele já gasta/);
+  // cada conjunto tem um anúncio, então a fatia é a verba inteira: 45 fica abaixo da metade e 60 passa
+  assert.deepEqual(r.quadro.slice(1).map((x) => x.faixa), ['RONDA', 'CRITICO', 'RONDA', 'RONDA']);
+  assert.equal(r.cego_por_orcamento, false);
+  // dois no mesmo conjunto dividem a verba dele, e os mesmos 45 passam da metade de cinquenta
+  const dois = quadroDe(extrato([ad('b', { conjunto: 's' }), ad('d', { conjunto: 's' })]), reguaCompra);
+  assert.deepEqual(dois.quadro.map((x) => x.faixa), ['CRITICO', 'CRITICO']);
+});
+
+test('5.118 margem mínima sem efeito segura a verba também na linha do PASSE', () => {
+  const ad = { id: 'a', gasto: 100, resultados: 5, receita: 200, campanha: 'c1', orcamento_dia_campanha: 400, ativo: true };
+  const com = (margem_minima) => quadroDe(extrato([ad]), { ...reguaCompra, margem_minima }).quadro[0];
+  assert.match(com(0).acao, /^subir a verba/, 'canário: sem o alerta, ele pede verba');
+  assert.equal(com(0.4).acao, 'acertar a margem mínima antes de mexer na verba');
+});
+
+// A Meta guarda verba em centavos. Copiada sem dividir, cem reais viram dez mil, a fatia cresce cem vezes e o corte por
+// retorno desliga calado.
+test('5.118 verba em centavos no extrato: o quadro estranha o tamanho e segura o PASSE', () => {
+  const ad = (id, muda) => ({ id, campanha: 'c1', ativo: true, gasto: 100, resultados: 5, receita: 200, semana: { gasto: 350, resultados: 20, receita: 900 }, ...muda });
+  const com = (verba, muda) => quadroDe(extrato([ad('a', { orcamento_dia_campanha: verba, ...muda }), ad('b', { orcamento_dia_campanha: verba, ...muda })]), reguaCompra);
+  assert.deepEqual(com(100).alertas, [], 'canário: a verba certa não estranha');
+  const r = com(10000);
+  assert.equal(r.alertas.length, 1);
+  assert.ok(r.alertas[0].startsWith('verba fora do tamanho: a campanha c1 está com R$ 10000,00 por dia no extrato, e gastou em média R$ 100,00 por dia na semana'), r.alertas[0]);
+  // Codex final: ele dizia que o corte ficava desligado, e o mesmo quadro podia trazer um corte por retorno na fila
+  assert.ok(r.alertas[0].endsWith('Com a verba errada, anúncio que dá prejuízo pode escapar do corte.'), r.alertas[0]);
+  assert.match(r.alertas[0], /divida por 100/);
+  assert.equal(r.quadro[0].acao, 'conferir a verba do extrato antes de subir');
+  // sem a semana não há com o que comparar, e com a semana de um só a conta sairia pela metade
+  assert.deepEqual(com(10000, { semana: undefined }).alertas, []);
+  const metade = [ad('a', { orcamento_dia_campanha: 100, semana: { gasto: 10, resultados: 0 } }), ad('b', { orcamento_dia_campanha: 100, semana: undefined })];
+  assert.deepEqual(quadroDe(extrato(metade), reguaCompra).alertas, []);
+});
+
+test('5.118 verba que subiu há pouco: o PASSE manda esperar até o dia, em vez de subir de novo', () => {
+  const ad = (campanha) => ({ id: campanha, campanha, orcamento_dia_campanha: 120, gasto: 100, resultados: 5, receita: 200, ativo: true });
+  const aumentos = new Map([['campanha c1', { data: '2026-09-17', ate: '2026-09-19', de: 100, pra: 120 }]]);
+  const r = quadroDe(extrato([ad('c1'), ad('c2')]), reguaCompra, { aumentos });
+  assert.equal(r.quadro[0].acao, 'esperar até 2026-09-19: a verba da campanha subiu de R$ 100,00 pra R$ 120,00 em 2026-09-17');
+  assert.match(r.quadro[1].acao, /^subir a verba da campanha/, 'a outra campanha segue livre');
 });

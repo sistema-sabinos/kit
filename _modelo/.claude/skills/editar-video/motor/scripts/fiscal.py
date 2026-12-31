@@ -5,7 +5,8 @@ Roda os gates que ja existiam e acrescenta o que so se ve quadro a quadro:
   1. gates antigos: loudness.py (mix), zona-segura.py (posicao), verificar-video.py (boca na voz, travada, duracao)
   2. respiro: 40 px entre camadas (atras, frente, legenda, interface, moldura), em todo quadro
   3. rosto coberto por cartao, legenda, interface ou moldura (rosto pelo YuNet, a cada quadro)
-  4. fala sem legenda: cada palavra dita no video final (whisper local) tem legenda na tela em pelo menos 60% do tempo
+  4. fala sem legenda: cada palavra dita no video final (whisper local) tem legenda na tela em pelo menos 60% do tempo.
+     O "corta, corta" (a palavra combinada de erro) que ficou na voz so vira aviso, com o segundo
   5. grafico sem som: todo grafico que entra tem efeito sonoro a ate 0,17 s (5 quadros). Vira um aviso so em dois
      casos: com --midia e a biblioteca/sfx/ sem som, ou com o pedido do aluno anotado em "pedidoSemEfeito" nas
      --props-base e nenhum efeito no video inteiro. Fora deles, grafico sem efeito reprova.
@@ -386,6 +387,9 @@ for seg, texto in soltos_som:
     falha("gráfico sem som", seg, texto, "som")
 if aviso_som:
     avisos.append({"tipo": "gráfico sem som", "seg": 0, "texto": aviso_som, "etapa": ETAPA["som"]})
+# a palavra combinada de erro que passou do corte e ficou na voz: só avisa, porque numa receita pode ser fala boa
+import corta_corta   # aqui, e não no topo: o --so-olho-final roda sem os outros arquivos do motor
+avisos += [{"tipo": "corta, corta", "seg": seg, "texto": corta_corta.aviso(seg), "etapa": ETAPA["montagem"]} for seg in corta_corta.segundos(palavras)]
 
 # fala sem legenda, palavra por palavra
 ruins = []

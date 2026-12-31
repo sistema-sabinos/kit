@@ -78,7 +78,7 @@ Skills externas prontas pra instalar. Use como referencia ao criar skills com o 
 
 ## Trafego pago e analytics
 
-> A rota do SabinOS pra anuncios e em duas camadas: a skill `/trafego` (regua do negocio, ponto de empate e auditoria com metodo, gate humano em tudo que gasta), condicional, instalada no projeto pelo `/setup` quando o negocio anuncia, por cima, e um plugin ou conector oficial por baixo, fazendo a leitura e a alteracao nas contas. Nome e comando de plugin mudam: VERIFICAR AO VIVO no `/plugins` antes de instalar.
+> A rota do SabinOS pra anuncios e em duas camadas. Por cima, a skill `/trafego` cuida so da Meta, que e Instagram e Facebook (regua do negocio, ponto de empate e auditoria com metodo, gate humano em tudo que gasta): condicional, instalada no projeto pelo `/setup` quando o negocio anuncia. Por baixo, o conector oficial da Meta faz a leitura e a alteracao na conta (o passo esta no `/conectar`, item 5). Google Ads e GA4 vao pelo plugin ou pelo conector das fichas abaixo. Nome, comando e preco mudam: VERIFICAR AO VIVO antes de instalar.
 
 ### Plugin de anuncios do marketplace oficial
 **O que faz:** Auditoria e criacao de campanha em Meta, Google, YouTube, TikTok e outras plataformas, com agentes especialistas (rastreamento, criativo, orcamento, compliance).
@@ -89,14 +89,14 @@ Skills externas prontas pra instalar. Use como referencia ao criar skills com o 
 ### Conector MCP de Google Ads e Meta Ads (ex: NotFair)
 **O que faz:** Liga o Claude direto nas contas de anuncio: le campanhas, roda consultas (GAQL no Google), pesquisa palavra-chave, cria e pausa campanha, audita.
 **Bom pra:** Quem toca anuncio toda semana e quer o Claude operando a conta com aprovacao a cada mudanca
-**Precisa de:** Conta de anuncio ativa e autorizacao OAuth da plataforma (o `/conectar` guia)
+**Precisa de:** Conta de anuncio ativa e autorizacao OAuth da plataforma (o `/conectar` guia). O NotFair tem um gratis com limite e cobra pra passar dele (preco na hora em https://notfair.co/pricing)
 **Como instalar:** Pelo `/plugins` (se estiver no marketplace) ou pela documentacao do conector; conferir ao vivo
 **Fonte:** Terceiro, conector MCP
 
 ### Google Analytics 4
 **O que faz:** Le trafego do site: sessoes, fontes, landing pages, conversoes, tempo real.
 **Bom pra:** Relatorio semanal de trafego, analise de campanha por UTM
-**Como instalar:** Conector oficial via claude.ai (Configuracoes > Conectores) quando disponivel pra conta; senao, service account + Data API numa skill propria criada pelo `/mapear` (o catalogo de ferramentas explica)
+**Como instalar:** Plugin de ads do marketplace oficial (`/plugins`) que leia GA4. O conector oficial do Google roda no computador e pede outros programas instalados. Sem nenhum dos dois, service account + Data API numa skill propria criada pelo `/mapear` (a ficha do GA4 em `../ferramentas/catalogo.md` explica os tres)
 **Fonte:** Google, via conector ou API oficial
 
 ---

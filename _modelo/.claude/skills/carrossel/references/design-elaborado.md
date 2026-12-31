@@ -101,7 +101,7 @@ Usar pelo menos 3 layouts diferentes. Escolher os que fazem sentido pro conteúd
 
 Usar com intenção pra criar profundidade:
 
-- **Números de fundo:** tamanho 300-600px, opacity 3-8%, como textura. Pode vazar da safe area
+- **Números de fundo:** tamanho 300-600px, opacity 3-8%, como textura. Pode vazar da safe area; se passar da borda do slide, o elemento leva `data-sangra`
 - **Stripes/linhas diagonais:** linhas finas da cor de destaque cruzando o slide (opacity 0.1-0.3)
 - **Glow:** radial-gradient sutil da cor de destaque atrás do conteúdo principal (opacity 0.1)
 - **Barra de progresso:** 2-3px no rodapé, fill proporcional. Cor de destaque em claros, branco em escuros

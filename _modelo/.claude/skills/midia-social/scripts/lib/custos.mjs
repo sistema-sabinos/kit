@@ -12,12 +12,14 @@ import { RAIZ } from './raiz.mjs'
 import { registrarCusto as registrarComum, fecharReserva, AREAS } from '../../../conectar/scripts/lib/orcamento.mjs'
 
 const numero = v => Number(String(v).replace(',', '.'))
+// 5.118: token e contagem, entao o ponto separa o milhar ("18.000"); dolar tem tres casas de verdade
+const contagem = v => numero(/^\d{1,3}(?:[.,]\d{3})+$/.test(String(v).trim()) ? String(v).replace(/[.,]/g, '') : v)
 
 export function registrarCusto({ servico, tokens = null, usd, contexto = '', area = 'outros', reserva = null }, { raiz = RAIZ, agora = new Date() } = {}) {
   const custo = numero(usd)
   if (!Number.isFinite(custo)) throw new Error(`usd precisa ser numero, veio "${usd}"`)
   if (!AREAS.includes(area)) throw new Error(`area precisa ser uma de ${AREAS.join(', ')}, veio "${area}"`)
-  const linha = { servico, usd: custo, contexto, area, tokens: tokens == null ? null : numero(tokens), reserva }
+  const linha = { servico, usd: custo, contexto, area, tokens: tokens == null ? null : contagem(tokens), reserva }
   let motivo = ''
   if (!registrarComum(linha, { raiz, agora: () => agora, avisar: (m) => { motivo = m } })) throw new Error(motivo || 'a linha nao foi gravada em dados/custos.jsonl; anote a mao')
   // a cobranca ja virou linha: o que a reserva nao gastou volta pro saldo
@@ -30,7 +32,7 @@ export function argumentos(v) {
   for (let i = 0; i < v.length; i++) {
     if (v[i] === '--servico') a.servico = v[++i]
     else if (v[i] === '--usd') a.usd = numero(v[++i])
-    else if (v[i] === '--tokens') a.tokens = numero(v[++i])
+    else if (v[i] === '--tokens') a.tokens = contagem(v[++i])
     else if (v[i] === '--contexto') a.contexto = v[++i]
     else if (v[i] === '--area') a.area = v[++i]
     else if (v[i] === '--reserva') a.reserva = v[++i]

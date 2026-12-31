@@ -80,7 +80,9 @@ Os comandos rodam da raiz do projeto.
    - Saiu com código 0: mostrar o resumo inteiro à pessoa e seguir pro
      envio, sem esperar resposta. Categoria errada: montar de novo com `--categoria MLB123`.
    - Código 1: o resumo lista o que falta resolver (campo da ficha,
-     medidas da embalagem com `--embalagem CxLxA --peso-g N`, título longo).
+     medidas da embalagem com `--embalagem CxLxA --peso-g N`, título longo,
+     lugar que ficou `[PREENCHER]`, `[a confirmar]` ou `{{CAMPO}}`: perguntar
+     o dado à pessoa, nunca inventar).
      Resolver no copy, auditar de novo pelo ml-auditor e montar de novo. Nada
      foi enviado.
    - Código 2: PLANO B. Seguir pelo checklist do painel (seção "Fluxo").
@@ -126,8 +128,9 @@ campos do Bling) estão datadas em `regras-ml.md`, `precificacao.md` e
 Com Bling: ler o produto por API (`GET /produtos/{id}`, com o token que se
 renova sozinho) e validar nome, SKU, preço maior que zero, custo, NCM, peso e
 dimensões, condição "Novo", estoque maior que zero no depósito da
-configuração, fornecedor vinculado. Faltou algo: parar e listar, com o
-caminho pra resolver. Produto incompleto não se publica.
+configuração, fornecedor vinculado. Faltou algo, ou sobrou `[PREENCHER]` no
+nome, na ficha ou na descrição: parar e listar, com o caminho pra resolver.
+Produto incompleto não se publica.
 
 Sem ERP, no plano B: conferir `copy.json` sem `[PREENCHER]` e `imagens.json` aprovado.
 

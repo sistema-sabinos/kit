@@ -162,7 +162,7 @@ Vale pro fluxo completo (o modo rápido tem a conferência dele, ver mais abaixo
 - [ ] Zero travessão e zero "não é X, é Y"
 - [ ] Nada que não veio do usuário ou da memória; o que faltou ficou `[PREENCHER]`
 - [ ] Número, preço, prazo, medida e marca iguais aos da fonte
-- [ ] A conferência de número rodou e saiu com código 0 (ver "Conferência de número", logo abaixo)
+- [ ] A conferência de número rodou e saiu com código 0 (ver "Conferência de número", logo abaixo); com lugar por preencher ela sai 1, e o texto vai pro usuário como rascunho, dizendo o que falta
 - [ ] Reescrita de texto que já existia: o que estava limpo ficou igual, em no máximo 2 passadas
 - [ ] Apontar cara de IA nunca virou licença pra reescrever o que o usuário não pediu
 - [ ] Com a /humanizar no projeto, o varredor dela rodou no texto como aviso: o que ele marcar se olha, sem reprovar
@@ -172,7 +172,7 @@ Vale pro fluxo completo (o modo rápido tem a conferência dele, ver mais abaixo
 
 Vale pro fluxo completo e, quando a resposta tiver número, pro modo rápido também. Antes de entregar, o texto pronto (as duas versões juntas) vai pra `dados/humanizar/texto.txt`, ou fica no arquivo onde foi salvo, e o que a pessoa contou (as respostas, o preço, o prazo, a prova), copiado igual, vai pra `dados/privado/humanizar/fonte.txt`. Crie a pasta se faltar; a cada texto o arquivo começa do zero. Depois rodar:
 `node .claude/skills/humanizar/scripts/conferir-fonte.mjs --texto dados/humanizar/texto.txt --fonte dados/privado/humanizar/fonte.txt --fonte _contexto/empresa.md`
-Junte um `--fonte` pra cada outro arquivo de onde saiu número (ficha do produto, tabela de preço; PDF ou planilha, converta antes pra `.txt` ou CSV). O `marca/voz-do-cliente.md` fica fora do `--fonte`: ele empresta palavra do cliente, nunca número, porque avaliação (inclusive de concorrente) não prova preço nem prazo seu. Código 0: pode entregar. Código 1: ela lista cada preço, porcentagem, prazo ou quantidade do texto que não está na fonte; volte ao texto, troque pelo número da fonte ou por `[PREENCHER]` com a pergunta à pessoa, e rode de novo. Nunca acrescente na fonte o que a pessoa não disse. Código 2, ou sem `node`: diga que a conferência não rodou e confira lendo, número por número.
+Junte um `--fonte` pra cada outro arquivo de onde saiu número (ficha do produto, tabela de preço; PDF ou planilha, converta antes pra `.txt` ou CSV). O `marca/voz-do-cliente.md` fica fora do `--fonte`: ele empresta palavra do cliente, nunca número, porque avaliação (inclusive de concorrente) não prova preço nem prazo seu. Código 0: pode entregar. Código 1: ela lista cada preço, porcentagem, prazo ou quantidade do texto que não está na fonte e cada lugar que ficou por preencher (`[PREENCHER]`, `[a confirmar]`, `{{CAMPO}}`); volte ao texto, troque pelo número da fonte ou por `[PREENCHER]` com a pergunta à pessoa, e rode de novo. Enquanto sobrar lugar por preencher, o texto é rascunho: mostre à pessoa dizendo o que falta. Pro cliente ou pro ar, só com código 0. Nunca acrescente na fonte o que a pessoa não disse. Código 2, ou sem `node`: diga que a conferência não rodou e confira lendo, número por número.
 
 ## Modo rápido: resposta a objeção
 
@@ -192,5 +192,6 @@ Resposta com número (preço, parcela, prazo, desconto) passa pela "Conferência
 
 - Nunca prometer resultado que o negócio não garante; ramo regulado tem lista do proibido lida antes de escrever
 - Prova só se for verdadeira e o usuário confirmar; nunca inventar número ou depoimento
-- Publicar em rede social, marketplace ou anúncio é gate humano: esta skill escreve, o usuário aprova e publica (ou aciona a skill de publicação com aprovação explícita)
+- Esta skill escreve; quem publica é o usuário ou a skill de publicação do projeto, com as travas dela. Publicar roda sem pedir (regra 4 do `AGENTS.md`): quando o usuário manda publicar, mostrar em duas linhas o que vai sair e como desfazer, e seguir
+- Anúncio pago gasta dinheiro: esse espera o "pode ir" do usuário naquele momento
 - Copy que o usuário corrigiu duas vezes na mesma direção vira linha na voz da marca, ou no `_contexto/preferencias.md` se for proibição de escrita (pedir antes de salvar)

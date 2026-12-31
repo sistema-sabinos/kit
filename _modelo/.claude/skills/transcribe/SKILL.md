@@ -167,7 +167,7 @@ python3 <skill_path>/scripts/transcribe_url.py "<url>" [--timestamps]
 
 No lugar de `"<url>"` pode ir o caminho do arquivo no computador, também entre aspas. Acrescentar `--timestamps` se o usuário disse sim.
 
-4. Mostrar a transcrição pro usuário. O script escreve o texto direto na saída do terminal.
+4. Mostrar a transcrição pro usuário. O script escreve o texto direto na saída do terminal. Ele pula o trecho em que não ouve voz (silêncio, música, barulho) e diz no fim quanto ficou de fora. Saiu `(sem fala)`: contar que não achou ninguém falando no vídeo. Se a pessoa disser que falta fala, rodar de novo com `--sem-filtro`.
 
 ## Quando o download falha
 
@@ -198,3 +198,4 @@ brew install ffmpeg  # macOS
 
 - `--model <tamanho>`: tamanho do modelo do Whisper (padrão: `medium`). `small` é mais rápido e erra mais; `large-v3` é o mais preciso e o mais lento.
 - `--timestamps`: põe a marcação de tempo `[M:SS]` na frente de cada trecho.
+- `--sem-filtro`: escuta o áudio inteiro, até o trecho em que o script não ouviu voz. Só quando a pessoa disser que falta fala (voz muito baixa): demora mais e pode inventar frase onde ninguém fala.

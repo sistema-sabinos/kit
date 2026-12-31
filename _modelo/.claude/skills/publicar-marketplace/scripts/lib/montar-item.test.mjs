@@ -105,6 +105,23 @@ test('embalagem sem dado vira pendencia, com virgula decimal aceita', () => {
   assert.equal(embalagem({ linha: { dimensoes_cm: '10,2x5x5', peso_g: '99,5' } }).atributos[0].value_name, '11 cm')
 })
 
+test('5.118: peso com ponto de milhar sao gramas inteiras, nunca 1,5, e o decimal continua', () => {
+  const peso = p => embalagem({ linha, pesoFlag: p }).atributos[3]?.value_name
+  assert.deepEqual(['1200', '99,5', '400.5'].map(peso), ['1200 g', '100 g', '401 g'], 'canario: inteiro e decimal seguem iguais')
+  assert.deepEqual(['1.500', '1,500', '12.500'].map(peso), ['1500 g', '1500 g', '12500 g'])
+  assert.equal(embalagem({ linha: { dimensoes_cm: '30x20x10', peso_g: '1.050' } }).atributos[3].value_name, '1050 g', 'o peso do catalogo tambem')
+})
+
+test('5.118: medida da embalagem com tres casas nao vira chute: pendencia com o que foi escrito', () => {
+  assert.equal(embalagem({ linha, embalagemFlag: '18.5x10,25x10' }).pendencia, null, 'canario: medida com decimal passa')
+  for (const medida of ['1.500x30x20', '3.175x5x5', '1,500x0,300x0,200']) {
+    const r = embalagem({ linha, embalagemFlag: medida })
+    assert.deepEqual(r.atributos, [], medida)
+    assert.ok(r.pendencia.includes(`"${medida}"`), r.pendencia)
+    assert.match(r.pendencia, /em cm, com no maximo 2 casas no decimal.*--embalagem/)
+  }
+})
+
 test('casarFicha casa pelo nome sem acento, usa value_id quando o valor existe na lista', () => {
   const r = casarFicha(copy.ficha, ATRIBUTOS)
   assert.deepEqual(r.atributos, [
@@ -395,6 +412,37 @@ test('a barrada de contato diz o trecho, o porque e o que fazer', () => {
   assert.ok(b[0].includes(`("${EMAIL}")`), b[0])
   assert.match(b[0], /o Mercado Livre proibe contato no anuncio e pausa o anuncio que tiver/)
   assert.match(b[0], /Tire do copy\.json, rode o ml-auditor de novo e monte outra vez/)
+})
+
+// 5.118: a casa manda escrever [PREENCHER] quando falta o dado, e o anuncio ia pra API com a marca no meio
+const buracos = troca => montarItem({ ...base, copy: { ...copy, ...troca } }).pendencias.filter(p => /por preencher/.test(p))
+
+test('5.118: lugar por preencher no titulo, na descricao, na ficha, no SKU ou no GTIN vira pendencia, com o campo e o trecho', () => {
+  assert.deepEqual(buracos({}), [], 'canario: o anuncio completo passa')
+  const ficha = troca => ({ ficha: { ...copy.ficha, ...troca } })
+  const casos = [
+    [{ titulo: 'Moedor Acme [PREENCHER]' }, 'o titulo', '[PREENCHER]'],
+    [{ descricao: 'Moedor bom de usar. Garantia de [PREENCHER: prazo].' }, 'a descricao', '[PREENCHER: prazo]'],
+    [{ descricao: 'Moedor bom de usar. Peso: XX g.' }, 'a descricao', 'XX g'],
+    [ficha({ Modelo: '[preencher]' }), 'a ficha, em "Modelo",', '[preencher]'],
+    [ficha({ SKU: '{{SKU}}' }), 'a ficha, em "SKU",', '{{SKU}}'],
+    [{ gtin: '[A CONFIRMAR]' }, 'o GTIN', '[A CONFIRMAR]'],
+  ]
+  for (const [troca, campo, trecho] of casos) {
+    const b = buracos(troca)
+    assert.equal(b.length, 1, `${campo}: ${b.join(' | ')}`)
+    assert.ok(b[0].startsWith(`${campo} tem lugar por preencher ("${trecho}")`), b[0])
+    assert.match(b[0], /Pergunte a pessoa, troque no copy\.json, rode o ml-auditor de novo e monte outra vez/)
+  }
+  // um campo com dois buracos e uma linha so; dois campos, duas linhas
+  assert.deepEqual(buracos({ descricao: 'Prazo [PREENCHER], garantia [a confirmar], peso [PREENCHER].', gtin: '[PREENCHER]' }).map(p => p.split(':')[0]),
+    ['a descricao tem lugar por preencher ("[PREENCHER]", "[a confirmar]")', 'o GTIN tem lugar por preencher ("[PREENCHER]")'])
+})
+
+test('5.118: colchete comum, tamanho de roupa e instrucao ao comprador passam', () => {
+  assert.equal(buracos({ titulo: 'Moedor Acme [PREENCHER]' }).length, 1, 'canario: a marca de controle barra')
+  const troca = { titulo: 'Camiseta Acme Tamanho XX', descricao: 'Vem com [2 unidades]. [Confirmar a medida antes de comprar]. Tamanhos G GG XX.', ficha: { ...copy.ficha, Tamanho: 'XX' } }
+  assert.deepEqual(buracos(troca), [])
 })
 
 test('5.108 D: palavra proibida no titulo vira pendencia; na descricao, nao', () => {

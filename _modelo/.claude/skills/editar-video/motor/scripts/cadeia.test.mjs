@@ -1644,6 +1644,7 @@ test('5.58: o verificar-video inteiro com a pessoa fora do zero passa sincroniza
   ff('-i', base, '-c', 'copy', final)
   assert.ok(carimbosDe(join(pub, 'pessoa.mp4'))[0] > 9.9, 'canario: a pessoa comeca em 10 s')
   writeFileSync(join(pub, 'props.json'), JSON.stringify({ pessoa: 'pessoa.mp4', voz: 'voz.wav', duracaoSeg: 5, segmentos: [], sfx: [] }))
+  writeFileSync(join(pub, 'voz.legendas.json'), JSON.stringify([800, 1200].map((startMs) => ({ text: ' corta', startMs, endMs: startMs + 400 }))))
   const harness = join(d, 'rosto.py')
   writeFileSync(harness, [
     'import runpy, sys, numpy as np',
@@ -1670,6 +1671,8 @@ test('5.58: o verificar-video inteiro com a pessoa fora do zero passa sincroniza
   assert.doesNotMatch(ok.saida, /Traceback|nao achei rosto/, ok.saida)
   assert.equal(ok.r.status, 0, ok.saida)
   assert.match(ok.saida, /PASSOU/)
+  // 5.118: o "corta, corta" que sobrou na voz so avisa, e o video segue aprovado
+  assert.match(ok.saida, /aviso: a voz diz "corta, corta" aos 0[.]8 s/)
   const torto = rodar(1.8)
   assert.equal(torto.r.status, 1, torto.saida)
   // a pessoa copiada comeca o formato no audio (priming do aac), 22 ms antes do video: a imagem sai 22 ms antes

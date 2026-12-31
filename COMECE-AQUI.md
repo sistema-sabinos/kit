@@ -8,6 +8,13 @@ o Git ou o Node, o Claude confere na primeira conversa, avisa e instala.
 
 ## 1. Abra esta pasta no VS Code ou no app do Claude
 
+Antes, confira onde esta pasta está. O lugar dela é a pasta do seu usuário,
+aquela que o computador já criou com o seu nome, e o passo 5 do `README.md`
+mostra como levar, clique a clique. Se ela ficou em Downloads, em Documentos ou
+na Área de Trabalho (no Mac, a Mesa), leve agora, antes da primeira conversa.
+Já trabalha com ela em Documentos? Aí mudar é opcional, e o mesmo passo diz
+como.
+
 No VS Code: clique em `Arquivo > Abrir Pasta` (no Mac: `File > Open Folder`) e
 escolha a pasta onde este arquivo está. Se aparecer uma pergunta sobre confiar
 nos autores da pasta (às vezes em inglês, "Do you trust..."), responda que sim:
@@ -19,6 +26,10 @@ Worktree, na linha embaixo da caixa de mensagem, está desligado (ligado, o
 trabalho vai pra uma cópia à parte). Pra fechar o app de vez, use o ícone
 perto do relógio, botão direito, Sair (no Mac, Cmd+Q): o X da janela deixa ele
 rodando escondido.
+
+Nos dois, se a pasta não aparecer na janela de escolher, clique na parte vazia
+da barra de endereço dali, digite `%userprofile%` e aperte Enter (no Mac,
+Shift+Cmd+H).
 
 Nos dois, o Claude pode perguntar na primeira conversa se você confia na pasta;
 mesma resposta.

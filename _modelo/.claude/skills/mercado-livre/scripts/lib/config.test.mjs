@@ -30,6 +30,17 @@ test('numero com virgula e com porcentagem entra como numero', () => {
   assert.equal(c.margem_minima_pct, 15)
 })
 
+test('5.118: piso de margem em reais com ponto de milhar sao mil e quinhentos, e porcentagem e dolar seguem decimais', () => {
+  const ler = linha => lerConfiguracao('```mercado-livre\n' + linha + '\n```\n')
+  for (const [escrito, n] of [['1.500', 1500], ['1.500,00', 1500], ['12.345,60', 12345.6], ['8', 8], ['8,50', 8.5], ['8.50', 8.5]]) {
+    assert.equal(ler(`margem_minima_rs: ${escrito}`).margem_minima_rs, n, escrito)
+    assert.equal(ler(`margem_minima_kit_rs: ${escrito}`).margem_minima_kit_rs, n, 'kit ' + escrito)
+  }
+  // aliquota do Simples pode ter tres casas, e dolar de servico tambem
+  assert.equal(ler('imposto_pct: 7.302%').imposto_pct, 7.302)
+  assert.equal(ler('limite_gasto_usd: 1.125').limite_gasto_usd, 1.125)
+})
+
 test('numero que nao e numero explica o campo', () => {
   assert.throws(() => lerConfiguracao('```mercado-livre\nimposto_pct: seis\n```\n'), /imposto_pct.*"seis"/)
 })

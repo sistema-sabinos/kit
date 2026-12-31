@@ -183,6 +183,12 @@ test('avaliacoesDaPagina converte a pagina em nota, data e texto, e descarta lin
   assert.equal(r.avaliacoes[0].texto, 'Parou de moer em duas semanas.')
 })
 
+test('5.118: curtida com ponto de milhar conta inteira, nunca um e meio', () => {
+  const curtidas = c => avaliacoesDaPagina({ rotulo: null, comentarios: [{ estrelas_cheias: 5, texto: 'bom', curtidas: c }] }).avaliacoes[0].curtidas
+  assert.deepEqual(['12', '0', null, 'É útil 7'].map(curtidas), [12, 0, 0, 7], 'canario: a contagem simples segue igual')
+  assert.deepEqual(['1.500', '12.345', '1.234.567'].map(curtidas), [1500, 12345, 1234567])
+})
+
 test('avaliacoesDaPagina para em 100 e sem pagina devolve lista vazia', () => {
   const muitas = { rotulo: null, comentarios: Array.from({ length: 130 }, (_, i) => ({ estrelas_cheias: 4, texto: 't' + i })) }
   assert.equal(avaliacoesDaPagina(muitas).avaliacoes.length, 100)

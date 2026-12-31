@@ -335,7 +335,8 @@ export function dataRelativa(texto, hoje) {
   return dt.toISOString().slice(0, 10)
 }
 
-const numeroDe = s => { const m = String(s ?? '').match(/\d+(?:[.,]\d+)?/); return m ? Number(m[0].replace(',', '.')) : null }
+// curtida e contagem: o ponto separa o milhar ("1.500"), nunca o decimal
+const contagem = s => { const m = String(s ?? '').match(/\d+(?:[.,]\d{3})*/); return m ? Number(m[0].replace(/[.,]/g, '')) : 0 }
 
 // Converte o que lerAvaliacoesDaPagina devolveu no formato do bruto (contrato no topo).
 // Nota sai do rotulo ("Avaliação 4 de 5") ou, sem ele, da contagem de estrelas cheias;
@@ -353,7 +354,7 @@ export function avaliacoesDaPagina(bruto, { maximo = 100, hoje = null } = {}) {
     const nota = r ? Number(r[1]) : cheias >= 1 && cheias <= 5 ? cheias : null
     const exata = dataDaPagina(c.data)
     const aprox = exata ? null : dataRelativa(c.data, hoje)
-    avaliacoes.push({ nota, titulo: '', texto, data: exata || aprox, ...(aprox ? { data_texto: String(c.data).trim(), data_aproximada: true } : {}), curtidas: Math.round(numeroDe(c.curtidas) ?? 0) })
+    avaliacoes.push({ nota, titulo: '', texto, data: exata || aprox, ...(aprox ? { data_texto: String(c.data).trim(), data_aproximada: true } : {}), curtidas: contagem(c.curtidas) })
   }
   return {
     fonte: 'pagina',

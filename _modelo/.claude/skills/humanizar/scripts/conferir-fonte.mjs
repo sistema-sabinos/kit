@@ -34,16 +34,20 @@
 // numeram a estrutura do texto. Numero dentro de destaque ("<strong>50</strong> fotos") e fato e conta.
 // HTML (com doctype, <html> ou <body>) confere so o texto que aparece na tela: estilo, script, svg,
 // comentario e atributo de tag saem, e a linha continua a do arquivo.
+// Lugar por preencher tambem reprova, com ou sem numero no texto: "[PREENCHER]", "[a confirmar]", "{{CAMPO}}" e
+// "R$ XX" (a leitura mora no lib/pendencia.mjs). No HTML, vale ainda o de dentro do svg e o do endereco do botao.
 // PDF, Word, planilha e apresentacao saem 2 com o recado de converter pra texto; arquivo que nao e
 // UTF-8 se le como Latin-1; o marca/voz-do-cliente.md nao entra como fonte (empresta palavra, nunca numero).
 // Limite conhecido, fora da trava: ela ve se o numero esta na fonte, nunca se esta no mesmo lugar nem
 // com o mesmo sentido ("R$ 1.500 de entrada" contra "R$ 1.500 no total" passa). Isso fica pra leitura.
-// Saida: 0 todo numero do texto esta na fonte (ou o texto nao tem numero); 1 lista, item por item, o
-// que nao esta; 2 erro de uso, arquivo que nao deu pra ler ou biblioteca de texto ausente.
+// Saida: 0 todo numero do texto esta na fonte (ou o texto nao tem numero) e nada ficou por preencher; 1 lista,
+// item por item, o que nao esta na fonte e o que falta preencher; 2 erro de uso, arquivo que nao deu pra ler ou
+// biblioteca de texto ausente.
 import { readFileSync, realpathSync } from 'node:fs'
 import { resolve, basename, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fatos, normalizar, decodificar } from './varrer.mjs'
+import { pendencias, camposAbertos } from './lib/pendencia.mjs'
 
 const LF = String.fromCharCode(10)
 const TAB = String.fromCharCode(9)
@@ -130,6 +134,23 @@ function tirarEstrutura(t) {
   const u = t.split('')
   for (const m of dobra(t).matchAll(RX_ESTRUTURA)) apagar(u, m.indices[1][0], m.indices[1][1])
   return u.join('')
+}
+
+// ---------- lugar por preencher ----------
+
+// com a linha do arquivo. No HTML: o texto da tela, com o do svg junto (ele aparece), e o de dentro da tag, onde
+// mora o endereco do botao ("https://wa.me/[PREENCHER]")
+function porPreencher(texto) {
+  const t = String(texto ?? '')
+  const naLinha = (base, achados) => {
+    const linha = linhador(base)
+    return achados.map(p => ({ texto: p.trecho, linha: linha(p.indice) }))
+  }
+  if (!RX_HTML.test(t)) return naLinha(t, pendencias(t))
+  const tela = textoVisivel(t.replace(/<\/?svg\b[^>]*>/gi, soQuebras))
+  const semCodigo = t.replace(RX_FORA_DA_TELA, soQuebras)
+  const nasTags = [...semCodigo.matchAll(RX_TAG)].flatMap(m => camposAbertos(m[0]).map(p => ({ ...p, indice: m.index + p.indice })))
+  return [...naLinha(tela, pendencias(tela)), ...naLinha(semCodigo, nasTags)].sort((a, b) => a.linha - b.linha)
 }
 
 // ---------- data, 24/7 e fracao ----------
@@ -424,7 +445,7 @@ export function conferir(texto, fonte, { hoje = new Date() } = {}) {
     ...T.ids.map(i => ({ tipo: i.tipo, texto: i.texto, linha: i.linha, ok: idNaFonte(i, base) })),
   ].sort((a, b) => a.linha - b.linha)
   const vazias = F.map((f, i) => (f.texto.trim() ? -1 : i)).filter(i => i >= 0)
-  return { itens, fora: itens.filter(i => !i.ok), fonteVazia: vazias.length === F.length, vazias }
+  return { itens, fora: itens.filter(i => !i.ok), pendencias: porPreencher(texto), fonteVazia: vazias.length === F.length, vazias }
 }
 
 // ---------- saida ----------
@@ -441,6 +462,11 @@ export function mostrar(r, nomes = []) {
     const k = r.fora.length
     out.push(`Conferencia contra a fonte: ${k} ${k === 1 ? 'numero do texto nao esta' : 'numeros do texto nao estao'} na fonte. Volte ao texto: troque pelo que a fonte diz, ou por [PREENCHER] com a pergunta a pessoa, e rode de novo. Nunca acrescente na fonte o que a pessoa nao disse.`)
     for (const i of r.fora) out.push(`linha ${i.linha}, ${i.tipo}: ${i.texto}`)
+  }
+  const p = r.pendencias.length
+  if (p) {
+    out.push(`Pendencia: ${p} ${p === 1 ? 'lugar do texto ainda esta' : 'lugares do texto ainda estao'} por preencher. Pergunte a pessoa, troque pela resposta e rode de novo. Ate la e rascunho: mostre a ela dizendo o que falta, e nada vai pro cliente nem pro ar. Se for texto de verdade, escreva sem o colchete.`)
+    for (const i of r.pendencias) out.push(`linha ${i.linha}, por preencher: ${i.texto}`)
   }
   return out.join(LF)
 }
@@ -494,7 +520,7 @@ export function principal(argv, escrever = console.log, avisar = console.error, 
     const a = lerArgv(argv)
     const r = conferir(ler(cwd, a.texto), a.fontes.map(f => ler(cwd, f)), { hoje })
     escrever(mostrar(r, a.fontes))
-    return r.fora.length ? 1 : 0
+    return r.fora.length || r.pendencias.length ? 1 : 0
   } catch (e) {
     avisar(`conferir-fonte: ${e.message}`)
     return 2

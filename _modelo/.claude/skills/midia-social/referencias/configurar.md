@@ -7,8 +7,10 @@
 
 ## Buffer
 
-conferido em 2026-10-04. Fontes: https://support.buffer.com/article/859-does-buffer-have-an-api e
-https://marcandrews.com/buffer-free-plan-limits-2026-exactly-what-you-get/
+conferido em 2026-10-04, e a chave em 2026-12-31. Fontes: https://support.buffer.com/article/859-does-buffer-have-an-api,
+https://marcandrews.com/buffer-free-plan-limits-2026-exactly-what-you-get/,
+https://support.buffer.com/articles/how-to-create-your-buffer-api-key-ShIgYVwM6j e
+https://developers.buffer.com/guides/authentication.html
 
 O Buffer e o programa que agenda o post e publica na hora marcada, mesmo com o computador desligado.
 O plano gratis serve pra comecar: 3 redes ligadas, 10 posts esperando na fila de cada rede, e a
@@ -17,18 +19,25 @@ API (o caminho que o SabinOS usa pra falar com ele) liberada, com 3.000 pedidos 
 1. Criar a conta em https://buffer.com (plano gratis).
 2. Ligar as redes, uma por vez: Instagram (precisa ser conta profissional, ver a secao Instagram),
    TikTok e YouTube.
-3. Criar a chave da API: no Buffer, menu da conta, opcao de API (o Claude guia clique a clique se o
-   menu tiver mudado de nome).
-4. Abrir o arquivo `.env` na raiz do projeto e colar numa linha nova: `BUFFER_API_KEY=sua-chave`
-   (trocando `sua-chave` pela chave copiada).
-5. Salvar o `.env` e avisar no chat. O Claude roda `node .claude/skills/midia-social/scripts/canais.mjs`
+3. Criar a chave da API: no Buffer, menu da conta, opcao de API, "+ New Key" (o Claude guia clique a
+   clique se o menu tiver mudado de nome). Em "Permissions", deixar tudo marcado, como ja vem, e conferir
+   as duas de arquivo: `assets:read` (ler) e `assets:write` (enviar). O Buffer para de aceitar midia por
+   link em 2027-04-14, e dali em diante so entra arquivo enviado com elas. Na validade, escolher "1 year"
+   (um ano), a maior: vencida, a chave para, e nada mais se agenda ate criar outra.
+   Permissao nova so vale em chave nova: a criada antes de 2026-12-03 nao tem essas duas, entao criar outra
+   e trocar no `.env`. Se o plano nao deixar ter mais uma, refazer a antiga: ela para na hora, e a nova
+   entra no lugar dela no `.env`.
+4. O Claude roda `node .claude/skills/conectar/scripts/chave.mjs abrir BUFFER_API_KEY`: o arquivo `.env`
+   abre com a linha pronta. Colar a chave ali, salvar e fechar.
+5. Avisar no chat. O Claude roda `node .claude/skills/midia-social/scripts/canais.mjs`
    e mostra as redes que achou.
 6. Se estiver certo, o Claude roda de novo com `--gravar`. Pronto: os ids das redes ficam no
    `_contexto/midia-social.md`.
 
 ## Deposito do video
 
-conferido em 2026-10-04, e a parte do Buffer em 2026-12-24. Fontes: https://developers.buffer.com/guides/hosting-media.html,
+conferido em 2026-10-04, e a parte do Buffer em 2026-12-31. Fontes: https://developers.buffer.com/guides/hosting-media.html,
+https://buffer.com/resources/api-media-uploads/,
 https://cloudinary.com/documentation/developer_onboarding_faq_free_plan,
 https://community.cloudflare.com/t/why-using-r2-free-tier-involves-giving-card-info/945179 e
 https://developers.cloudflare.com/r2/buckets/public-buckets/
@@ -36,7 +45,7 @@ https://developers.cloudflare.com/r2/buckets/public-buckets/
 O sistema manda pro Buffer um link do video, e o Buffer busca o arquivo nesse link na hora de postar.
 Por isso o video mora antes num "deposito" na internet: o Cloudinary ou o R2 da Cloudflare. O Buffer
 passou a aceitar o arquivo direto, ate 100 MB por envio, mas nao diz se isso vale no plano gratis, entao o
-sistema segue pelo deposito, que funciona nos dois.
+sistema segue pelo deposito, que funciona nos dois ate 2027-04-14, quando o Buffer para de aceitar link.
 
 ### Cloudinary (comece por este)
 
@@ -45,9 +54,9 @@ fica bem abaixo disso).
 
 1. Criar a conta em https://cloudinary.com (plano gratis).
 2. No painel, achar o "Cloud name", a "API Key" e o "API Secret".
-3. No `.env`, tres linhas novas:
-   `CLOUDINARY_CLOUD_NAME=seu-cloud-name`, `CLOUDINARY_API_KEY=sua-chave` e
-   `CLOUDINARY_API_SECRET=sua-chave-secreta`.
+3. O Claude roda `node .claude/skills/conectar/scripts/chave.mjs abrir CLOUDINARY_CLOUD_NAME
+   CLOUDINARY_API_KEY CLOUDINARY_API_SECRET` (uma linha so): o `.env` abre com as tres linhas prontas.
+   Colar cada valor na sua, salvar e fechar.
 4. No `_contexto/midia-social.md`, a linha `deposito: cloudinary` (ja vem assim).
 
 ### R2 da Cloudflare (se o Cloudinary nao servir)
@@ -65,9 +74,10 @@ usa na operacao dele.
    pra teste; pra o volume de uma loja (alguns posts por semana) ele serve. Se um dia o post falhar
    por limite, o Claude ajuda a ligar um dominio proprio.
 4. Criar a chave da API do R2 (permissao de leitura e escrita no bucket).
-5. No `.env`, cinco linhas novas: `R2_ACCESS_KEY_ID=`, `R2_SECRET_ACCESS_KEY=`,
-   `CLOUDFLARE_ACCOUNT_ID=`, `R2_BUCKET=` (o nome do bucket) e `R2_URL_PUBLICA=` (o endereco do
-   passo 3), cada uma com o seu valor depois do sinal de igual.
+5. O Claude roda `node .claude/skills/conectar/scripts/chave.mjs abrir R2_ACCESS_KEY_ID
+   R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID R2_BUCKET R2_URL_PUBLICA` (uma linha so): o `.env` abre com
+   as cinco linhas prontas. `R2_BUCKET` e o nome do bucket, e `R2_URL_PUBLICA` e o endereco do passo 3.
+   Colar cada valor na sua, salvar e fechar.
 6. No `_contexto/midia-social.md`, trocar a linha pra `deposito: r2`.
 
 ## Instagram
@@ -84,19 +94,21 @@ pelo Buffer, que tem a propria ligacao.
    pelo Instagram (Instagram Login). Pra ler so a sua propria conta, o acesso padrao basta: nao
    precisa de analise da Meta.
 3. No painel do app, gerar o token da sua conta. Ele vale 60 dias.
-4. No `.env`, duas linhas novas: `IG_ACCESS_TOKEN=seu-token` e `IG_TOKEN_VENCE_EM=AAAA-MM-DD`
-   (a data de hoje mais 60 dias).
+4. O Claude roda `node .claude/skills/conectar/scripts/chave.mjs abrir IG_ACCESS_TOKEN IG_TOKEN_VENCE_EM`:
+   o `.env` abre com as duas linhas prontas. Na primeira vai o token; na segunda, a data de hoje mais 60
+   dias, no formato AAAA-MM-DD. Salvar e fechar.
 5. A cada 60 dias, antes de vencer, rodar `/auditar-instagram --renovar`. O proprio comando avisa
    quando faltarem 7 dias. Se vencer, voltar ao passo 3.
 
 ## YouTube
 
-conferido em 2026-10-04. Fontes: https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits,
-https://www.getphyllo.com/post/youtube-api-limits-how-to-calculate-api-usage-cost-and-fix-exceeded-api-quota e
+conferido em 2026-10-04, e a cota em 2026-12-31. Fontes: https://developers.google.com/youtube/v3/determine_quota_cost,
+https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits e
 https://dev.to/ko-hi/googles-oauth-testing-mode-expires-refresh-tokens-in-7-days-publish-the-consent-screen-before-24hm
 
 Serve pro /gerenciar-youtube ler o canal e trocar titulo e descricao. Postar o Short e pelo Buffer.
-E gratis: o Google da 10.000 "unidades" por dia, e uma consulta comum gasta 1 (uma busca gasta 100).
+E gratis: o Google da 10.000 "unidades" por dia, e uma consulta comum gasta 1. A busca tem conta
+separada, de 100 por dia.
 
 1. Entrar em https://console.cloud.google.com com a conta do canal e criar um projeto.
 2. Em "APIs e servicos", ligar a "YouTube Data API v3" e a "YouTube Analytics API".

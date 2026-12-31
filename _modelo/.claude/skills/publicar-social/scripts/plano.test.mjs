@@ -1,6 +1,7 @@
 // Testes do plano de publicacao. Sem rede e sem disco: ls, mtime e leitura injetados.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { relative } from 'node:path'
 import { brasiliaParaUTC, utcDeBrasilia, lerTextoDoPost, acharMidia, montarPlano, idsValidosAgora, linhasValidas, gravarPublicacao, tirarIds } from './plano.mjs'
 
 const agora = new Date('2026-10-04T12:00:00Z')
@@ -165,7 +166,7 @@ test('5.103 D4: video com proporcao diferente da do primeiro slide recusa, tambe
 
 test('5.103 D4: video de 61 s recusa', () => {
   const ls = d => d.endsWith('916') ? [] : MISTO
-  assert.throws(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-02.mp4': { largura: 1080, altura: 1350, duracao: 61 } }) }), /61 s: video no carrossel vai ate 60 s/)
+  assert.throws(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-02.mp4': { largura: 1080, altura: 1350, duracao: 61 } }) }), /61 s: video no carrossel vai ate 60 s\. Pedir pra pessoa uma versao mais curta, na medida dos slides$/)
   assert.throws(() => montarPlano({ ...base, ls, medir: medidas({ 'slide-02.mp4': { largura: 1080, altura: 1350, duracao: 0 } }) }), /duracao/)
 })
 
@@ -199,6 +200,45 @@ test('5.103 D3: final-916 antigo de carrossel ampliado acima de 10 nao trava o I
   assert.deepEqual(p.slides916, [])
   assert.equal(p.arquivos.length, 11, 'so os slides do Instagram sobem')
   assert.ok(p.avisos.some(a => /^TikTok fora: .*11 slides/.test(a)), p.avisos.join(' | '))
+})
+
+// 5.118: o slides.mjs nao grava a imagem do slide com texto cortado, e o HTML dele segue em html/. As pastas entram pelo
+// caminho a partir do post, pra prender tambem onde o plano procura
+const pastas = p => d => p[relative(base.dir, d)] || []
+const htmls = n => nSlides(n, 'html')
+const semOs = (n, ...fora) => nSlides(n).filter(f => !fora.includes(f.slice(6, 8)))
+
+test('5.118: slide com HTML e sem imagem para o plano e diz qual: capa, meio, fim ou mais de um', () => {
+  // html/ de tras pra frente: nem todo disco devolve os nomes em ordem, e o recado sai em ordem
+  const plano = final => montarPlano({ ...base, ls: pastas({ html: htmls(6).reverse(), final }) })
+  assert.equal(plano(nSlides(6)).slides.length, 6, 'canario: o carrossel inteiro segue')
+  for (const [faltam, diz] of [[['01'], 'slide-01'], [['03'], 'slide-03'], [['06'], 'slide-06'], [['02', '05'], 'slide-02, slide-05']]) {
+    assert.throws(() => plano(semOs(6, ...faltam)), e => {
+      assert.ok(e.message.startsWith(`falta imagem em final/: ${diz}. `), e.message)
+      assert.match(e.message, /Arrumar pela \/carrossel antes de agendar/)
+      // a pessoa pode ter tirado o slide do post, e o recado diz a saida
+      assert.match(e.message, /apagar o HTML/)
+      return true
+    })
+  }
+})
+
+test('5.118: slide em video, html que o slides.mjs nao desenha e carrossel sem a pasta html/ nao contam como falta', () => {
+  const quantos = p => montarPlano({ ...base, ls: pastas(p), medir: medidas({ 'slide-02.mp4': { largura: 1080, altura: 1350, duracao: 20 } }) }).slides.length
+  const video = ['slide-01.png', 'slide-02.mp4', 'slide-03.png']
+  assert.equal(quantos({ html: ['slide-01.html', 'slide-03.html'], final: video }), 3)
+  assert.equal(quantos({ html: htmls(3), final: video }), 3, 'o HTML da imagem que o video substituiu')
+  assert.equal(quantos({ html: [...htmls(3), 'rascunho.html', 'slide-4.html', 'slide-004.html', 'slide-04-antigo.html', 'slide-04.html.bak'], final: nSlides(3) }), 3)
+  assert.equal(quantos({ final: nSlides(3) }), 3)
+})
+
+test('5.118: na versao em pe, slide sem imagem tambem para, e so com o TikTok no plano', () => {
+  const plano = (final916, redes) => montarPlano({ ...base, redes, ls: pastas({ html: htmls(5), final: nSlides(5), 'html-916': htmls(5), 'final-916': final916 }) })
+  assert.equal(plano(nSlides(5)).slides916.length, 5, 'canario: a versao em pe inteira segue')
+  assert.throws(() => plano(semOs(5, '04')), /falta imagem em final-916\/: slide-04\. /)
+  // todos reprovados: sem parar aqui, o TikTok levaria a versao 4:5 calado
+  assert.throws(() => plano([]), /falta imagem em final-916\/: slide-01, slide-02, slide-03, slide-04, slide-05\. /)
+  assert.equal(plano(semOs(5, '04'), ['instagram']).slides.length, 5, 'so Instagram: a versao em pe nem entra')
 })
 
 test('idsValidosAgora le so a secao VALIDO AGORA', () => {

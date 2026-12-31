@@ -134,10 +134,18 @@ linha.
   computador o agente abre a pasta-mãe, e o projeto só depois): "no computador
   <nome>, com o SabinOS instalado e o Git configurado: abrir a pasta-mãe no VS Code
   ou no app do Claude e pedir 'baixa o projeto <pasta> do GitHub' (o agente roda `git clone <endereço do
-  repositório> <pasta>`); antes de abrir o projeto, criar na raiz dele o arquivo
+  repositório> <pasta>`; se a cópia parar no meio,
+  `node _modelo/.claude/hooks/auto-sync.mjs --trazer <pasta>`, de novo enquanto ele disser
+  `Ainda falta`, sem outro comando do git nela antes do `Tudo aqui`, porque o que não chegou
+  contaria como apagado); antes de abrir o projeto, criar na raiz dele o arquivo
   `.origem` contendo só `<nome>`; acrescentar a linha `<pasta>/` no `.gitignore`
   da pasta-mãe; abrir a pasta do projeto e rodar /syncar uma vez (ele acerta nome e
   email do Git e o login, se precisar)".
+  Computador que é de outra pessoa (sócio, funcionário) ganha antes uma linha do convite,
+  porque sem ele o GitHub responde que o projeto não existe: "depois do primeiro /syncar,
+  convidar <nome> no GitHub (os cliques estão no /syncar, em 'Outro computador no mesmo
+  projeto'); <nome> cria a própria conta no GitHub, aceita o convite que chega por e-mail (vale
+  7 dias), entra com essa conta no computador novo e só então baixa o projeto".
 - As skills base do dia a dia: `iniciar`, `conectar`, `mapear`, `atualizar`,
   `syncar`, `bastao`, `checar`, `agendar`, `atualizar-sabinos`, `faxina`,
   `compartilhar`, `segunda-opiniao`, `find-skills` (o `AGENTS.md` do projeto e o `/mapear`

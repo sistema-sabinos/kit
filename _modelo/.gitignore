@@ -70,7 +70,8 @@ secrets/
 _memoria/recados/*-auto-sync-parado.md
 _memoria/recados/*-auto-sync-segurou.md
 .claude/settings.local.json
-# lixo de execucao e de instalacao
+# lixo de execucao e de instalacao (o ~$ e o arquivo que o Office cria enquanto a planilha esta aberta)
+~$*
 node_modules/
 __pycache__/
 .venv/

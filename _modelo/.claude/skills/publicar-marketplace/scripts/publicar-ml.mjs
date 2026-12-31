@@ -20,6 +20,7 @@ import { lerConfiguracao } from '../../mercado-livre/scripts/lib/config.mjs'
 import { mlGet, mlEscrever, mlSubirImagem } from '../../mercado-livre/scripts/lib/ml-api.mjs'
 import { tokenMl } from '../../mercado-livre/scripts/lib/tokens.mjs'
 import { lerCsv } from '../../cadastrar-bling/scripts/cadastrar.mjs'
+import { buracosDoAnuncio } from '../../mercado-livre/scripts/lib/buracos.mjs'
 import { montarItem, normalizar } from './lib/montar-item.mjs'
 import { lerValidacao, IGNORAR_SEM_FOTO } from './lib/erros-ml.mjs'
 import { lerAutonomia } from '../../conectar/scripts/lib/autonomia.mjs'
@@ -291,9 +292,9 @@ export async function enviar(slug, { api, raiz = RAIZ, agora = () => new Date() 
   }
 
   if (!item) {
-    // payload montado antes da regra da marca (5.12) chega aqui sem passar pelo montarItem. Fica
-    // depois da busca da tentativa: anuncio que ja chegou se aproveita, a trava so barra criar outro
-    const marca = marcaDaFicha({ copy: d.copy, decisao: d.decisao }) || marcaNoTitulo({ copy: d.copy, decisao: d.decisao }) || palavraProibidaNoTitulo({ copy: d.copy })
+    // payload montado antes da regra da marca (5.12) ou do lugar por preencher (5.118) chega aqui sem passar pelo
+    // montarItem. Fica depois da busca da tentativa: anuncio que ja chegou se aproveita, a trava so barra criar outro
+    const marca = marcaDaFicha({ copy: d.copy, decisao: d.decisao }) || marcaNoTitulo({ copy: d.copy, decisao: d.decisao }) || palavraProibidaNoTitulo({ copy: d.copy }) || buracosDoAnuncio(d.copy)[0]
     if (marca) throw new Error(`${marca}. O ml-payload.json foi montado antes dessa regra: nada foi enviado`)
     const agoraCarimbos ={ copy: carimbo(join(d.pasta, 'copy.json')), imagens: carimbo(join(d.pasta, 'imagens.json')) }
     if (agoraCarimbos.copy !== p.carimbos?.copy || agoraCarimbos.imagens !== p.carimbos?.imagens) {

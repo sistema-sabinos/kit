@@ -13,10 +13,48 @@
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { quadroDe } from './faixas.mjs';
-import { ARQUIVO_ATA, lerAta, reavaliacoes, textoDaReavaliacao } from './ata.mjs';
+import { METODO, quadroDe } from './faixas.mjs';
+import { ARQUIVO_ATA, aumentosEmEspera, conferirTextoCru, dataLocal, lerAta, reavaliacoes, textoDaReavaliacao } from './ata.mjs';
 
-const NUMERICOS = new Set(['ticket', 'margem_minima', 'cobertura']);
+// Dinheiro da régua. A regra é a do `centavos`, no caixa/scripts/lib/dinheiro.mjs:
+// ponto de milhar, vírgula no centavo, "R$" na frente e "mil" no fim. Está escrita
+// aqui porque uma skill não importa de outra. Uma diferença: ponto fora do lugar do
+// milhar (1.50.00) volta sem leitura, porque adivinhar aqui pausa anúncio bom.
+function emReais(texto) {
+  const [, valor, mil] = texto.replace(/^R\$/i, '').replace(/\s/g, '').match(/^(.*?)(mil)?$/i);
+  const m = valor.match(/^([1-9]\d{0,2}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/) ?? valor.match(/^(\d+)\.(\d{1,2})$/);
+  return m && Number(`${m[1].replace(/\./g, '')}.${m[2] ?? 0}`) * (mil ? 1000 : 1);
+}
+
+// Fração e retorno não têm milhar: ponto e vírgula são decimal.
+function decimal(texto) {
+  const m = texto.match(/^(\d+)(?:[.,](\d+))?\s*(%?)$/);
+  return m && { valor: Number(`${m[1]}.${m[2] ?? 0}`), porcento: m[3] === '%' };
+}
+
+// Cobertura é parte do todo, de 0 a 1. O sinal de % resolve a dúvida; 90 sem ele
+// pode ser 90% ou 0,9 mal digitado, então é recusado.
+function parteDoTodo(texto) {
+  const d = decimal(texto);
+  if (!d || (d.porcento ? d.valor < 1 || d.valor > 100 : d.valor > 1)) return null;
+  return d.porcento ? d.valor / 100 : d.valor;
+}
+
+// margem_minima é retorno (1 dividido pela margem), e 2.5 é valor normal. Dez é onde
+// as duas leituras se cruzam: margem de 10% dá retorno 10. Acima disso pode ser a conta de
+// quem tem margem menor ou a margem digitada no lugar dela, então a régua pede a margem com
+// o sinal e faz a conta: 8% dá 12,5.
+function retornoMinimo(texto) {
+  const d = decimal(texto);
+  if (!d || (d.porcento ? d.valor < 1 || d.valor > 100 : d.valor > 10)) return null;
+  return d.porcento ? 100 / d.valor : d.valor;
+}
+
+const NUMERICOS = new Map([
+  ['ticket', { ler: emReais, esperava: 'um valor em reais, como 60, 1500, 1.500 ou 1.500,00' }],
+  ['cobertura', { ler: parteDoTodo, esperava: 'uma parte de 0 a 1, como 0,87, ou a porcentagem com o sinal, como 87%' }],
+  ['margem_minima', { ler: retornoMinimo, esperava: 'quantos reais precisam voltar de cada real de anúncio, de 0 a 10, ou a margem com o sinal, como 8%, que a régua faz a conta. A conta é 1 dividido pela margem: margem de 40% dá 2,5. Sem piso próprio, 0' }],
+]);
 
 /** Lê o bloco ```regua``` do markdown. O texto em volta é pra pessoa, e se ignora. */
 export function lerRegua(texto) {
@@ -30,8 +68,11 @@ export function lerRegua(texto) {
     if (!par) continue;
     const [, chave, valor] = par;
     if (chave === 'contas') r.contas = valor.split(',').map((x) => x.trim()).filter(Boolean);
-    else if (NUMERICOS.has(chave)) r[chave] = Number(String(valor).replace(',', '.'));
-    else r[chave] = valor;
+    else if (NUMERICOS.has(chave)) {
+      const { ler, esperava } = NUMERICOS.get(chave);
+      r[chave] = ler(valor);
+      if (r[chave] === null) throw new Error(`não entendi a linha \`${chave}: ${valor}\` da régua.\nEsperava ${esperava}. Corrija essa linha em _contexto/trafego.md e rode de novo.`);
+    } else r[chave] = valor;
   }
   if (!(r.ticket > 0)) {
     throw new Error('a régua está sem `ticket`.\nSem saber quanto vale um resultado não existe corte: o ticket é a régua de tudo. Rode /trafego e responda a entrevista.');
@@ -68,10 +109,30 @@ export function conferirConta(entrada, regua) {
   return { ok: true, conferida: true, aviso: null };
 }
 
+/**
+ * A mesma armadilha do ticket, na outra porta. O JavaScript lê o texto "1.500" como
+ * um e meio, e uma receita dessas derruba anúncio que vende. Número simples entre
+ * aspas passa, porque é assim que a Meta devolve o gasto ("5339.5").
+ */
+export function conferirNumeros(entrada) {
+  const simples = /^(?![1-9]\d{0,2}\.\d{3}$)\d+(\.\d+)?$/;
+  for (const a of entrada?.anuncios ?? []) {
+    const { gasto, gasto_ontem, resultados, receita, orcamento_dia_campanha, orcamento_dia_conjunto, semana } = a;
+    const campos = { gasto, gasto_ontem, resultados, receita, orcamento_dia_campanha, orcamento_dia_conjunto,
+      'semana.gasto': semana?.gasto, 'semana.resultados': semana?.resultados, 'semana.receita': semana?.receita };
+    for (const [campo, valor] of Object.entries(campos)) {
+      if (typeof valor === 'string' && !simples.test(valor)) {
+        throw new Error(`o extrato traz ${campo} "${valor}" no anúncio ${a.nome ?? a.id}, e a régua leria outro número.\nNo extrato, número vai sem aspas, sem símbolo e sem ponto de milhar: mil e quinhentos é 1500. Campo que a leitura não trouxe fica fora.`);
+      }
+    }
+  }
+}
+
 const brl = (n) => `R$ ${Number(n || 0).toFixed(2).replace('.', ',')}`;
 // Reais inteiros, com ponto no milhar: o dinheiro queimado já sai arredondado.
 const reais = (n) => `R$ ${String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
-const ORDEM = ['CRITICO', 'AVISO', 'PASSE', 'RONDA'];
+// A ordem em que o SKILL.md manda ler.
+const ORDEM = ['CRITICO', 'PASSE', 'AVISO', 'RONDA'];
 
 /** O quadro em texto, pronto pra skill ler em voz alta. */
 export function textoDoQuadro(resultado, regua) {
@@ -86,7 +147,8 @@ export function textoDoQuadro(resultado, regua) {
   linhas.push('');
 
   // O CRITICO sai na ordem da fila (quem mais queima dinheiro primeiro), com o
-  // valor na frente do motivo; as outras faixas, na ordem do extrato.
+  // valor na frente do motivo; as outras faixas, na ordem do extrato. O PASSE leva
+  // também o quanto subir, que é número e só pode sair daqui.
   const naFila = new Map((resultado.fila_critica ?? []).map((id, i) => [id, i]));
   for (const faixa of ORDEM) {
     const nesta = resultado.quadro.filter((x) => x.faixa === faixa);
@@ -96,7 +158,7 @@ export function textoDoQuadro(resultado, regua) {
       nesta.sort((x, y) => (naFila.get(x.id) ?? 0) - (naFila.get(y.id) ?? 0));
       for (const x of nesta) linhas.push(`  ${x.nome}: ${reais(x.queimado)} sem retorno. ${x.motivo}`);
     } else {
-      for (const x of nesta) linhas.push(`  ${x.nome}: ${x.motivo}`);
+      for (const x of nesta) linhas.push(`  ${x.nome}: ${x.motivo}${faixa === 'PASSE' ? `. O que fazer: ${x.acao}.` : ''}`);
     }
     linhas.push('');
   }
@@ -137,12 +199,19 @@ if (ehCLI) {
     const caminhoDados = arg('dados');
     if (!caminhoDados) throw new Error('falta --dados com o caminho do extrato da conta em JSON.');
     const regua = lerRegua(readFileSync(caminhoRegua, 'utf8'));
-    const entrada = JSON.parse(readFileSync(caminhoDados, 'utf8'));
+    const texto = readFileSync(caminhoDados, 'utf8');
+    conferirTextoCru(texto);
+    const entrada = JSON.parse(texto);
     const conferencia = conferirConta(entrada, regua);
     if (!conferencia.ok) throw new Error(conferencia.erro);
-    const resultado = quadroDe(entrada, regua);
+    conferirNumeros(entrada);
+    const avisosDaAta = [];
+    const ata = lerAta(arg('ata') ?? ARQUIVO_ATA, { log: (m) => avisosDaAta.push(m) });
+    const aumentos = aumentosEmEspera(ata, entrada.hoje ?? dataLocal(), METODO.passe.espera_dias[0]);
+    const resultado = quadroDe(entrada, regua, { aumentos });
     if (conferencia.aviso) resultado.alertas.unshift(conferencia.aviso);
-    resultado.reavaliar = reavaliacoes(lerAta(arg('ata') ?? ARQUIVO_ATA, { log: (m) => resultado.alertas.push(m) }), entrada);
+    resultado.alertas.push(...avisosDaAta);
+    resultado.reavaliar = reavaliacoes(ata, entrada);
     console.log(process.argv.includes('--json')
       ? JSON.stringify(resultado, null, 2)
       : textoDoQuadro(resultado, regua));

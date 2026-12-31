@@ -8,9 +8,11 @@ que nao esta no roteiro e mantida (ele pode ter falado mesmo); palavra do roteir
 dividindo o tempo da vizinha. Preco: "R$" + numero do roteiro dividem o mesmo tempo (acendem juntos no
 comeco do numero falado, achado pela palavra do whisper que fala o valor; se o whisper ja escreveu "R$" e o
 numero, no comeco do "R$") e o "reais"/"real" do whisper logo depois deles vai pro numero.
+No fim, avisa com o segundo o "corta, corta" que sobrou na voz (corta_corta.py), antes de gastar o render.
 """
 import json, os, re, sys, unicodedata
 from difflib import SequenceMatcher
+import corta_corta
 
 def norm(w):
     w = unicodedata.normalize("NFD", w.lower())
@@ -106,3 +108,4 @@ for op, i1, i2, j1, j2 in sm.get_opcodes():
 json.dump(res, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(f"{len(caps)} palavras do whisper -> {len(res)} alinhadas; trocas: {sum(1 for o in sm.get_opcodes() if o[0] != 'equal')}")
 print(" ".join(c["text"].strip() for c in res))
+for seg in corta_corta.segundos(caps): print("aviso:", corta_corta.aviso(seg))

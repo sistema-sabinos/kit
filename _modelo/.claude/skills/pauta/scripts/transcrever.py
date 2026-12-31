@@ -44,7 +44,8 @@ def main():
             continue
         alvo.parent.mkdir(parents=True, exist_ok=True)
         whisper = whisper or WhisperModel(modelo, device="auto", compute_type="int8")
-        segmentos, info = whisper.transcribe(str(video))
+        # sem o filtro de fala, o Reel so com musica volta como frase que ninguem disse
+        segmentos, info = whisper.transcribe(str(video), vad_filter=True)
         texto = " ".join(s.text.strip() for s in segmentos).strip()
         alvo.write_text(f"lingua: {info.language}\n\n{texto or 'sem fala'}", encoding="utf-8")
         print(f"ok: {alvo}")

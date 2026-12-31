@@ -15,6 +15,11 @@ mídia, e aí os áudios não vêm.
 - **iPhone:** abrir a conversa, tocar no nome do contato, "Exportar conversa" e escolher
   "Com todas as mídias". "Com as mídias selecionadas" também serve, se os áudios estiverem
   marcados. "Sem mídia" manda só o texto.
+- **O WhatsApp não deixa exportar:** no celular principal, tocar no nome do contato, no alto da
+  conversa, e olhar se a "Conversa restrita" está ligada (o nome antigo é "Privacidade avançada
+  da conversa"). Qualquer um dos dois pode ligar, e com ela ninguém exporta: desligar e exportar.
+  Se foi a cliente que ligou, combinar com ela antes. Se for pra ficar ligada, vale a rota de
+  sempre: a pessoa cola ou manda print das mensagens do pedido e conta o que ouviu nos áudios.
 
 Depois, mandar o arquivo pro computador (por e-mail, pelo Drive, o que for mais fácil) e
 deixar na pasta Downloads. Não precisa descompactar: eu leio o zip do jeito que ele chegou.
@@ -70,6 +75,12 @@ rascunho na voz da marca, `conferir` antes de mostrar.
   "Precisa de você".
 - `[número]` e `[e-mail]` são o que eu escondi. Se a pessoa precisar do número, ela olha no
   celular.
+- **"O que já combinamos?"** Reler a linha do tempo inteira e responder em três listas: o que a
+  cliente pediu, o que ficou combinado (item, prazo e valor) e o que falta responder, com o dia e
+  a hora da mensagem ao lado. Combinado é o que um propôs e o outro aceitou; proposta sem aceite
+  vai pra "falta responder". Mudou no caminho, vale a última mensagem. Valor ou prazo diferente da
+  tabela sai com esse aviso. O alto do arquivo diz quantas mensagens ele mostra ("Mostrando 300 de
+  812"): se o pedido começou antes, rodar de novo com `--desde`.
 - Cada item do resumo cita o dia e a hora da mensagem, do jeito que estão na linha do tempo.
 - Pedido fechado segue pro `/caixa` só com o sim, como no passo 5.
 

@@ -50,9 +50,9 @@ o Telegram depois") e anotar no `tarefas.md` "ligar o Telegram do robô".
 2. Guiar: no Telegram, procurar `@BotFather` (com o selo azul de verificado),
    mandar `/newbot`, escolher um nome e um usuário terminado em `bot`. Ele
    responde com um token, uma sequência longa com dois-pontos no meio.
-3. Pedir pra colar o token no `.env` do projeto, numa linha
-   `TELEGRAM_TOKEN=<o token>`, e salvar. Não pedir o token no chat: ele é a
-   chave do bot.
+3. Rodar `node .claude/skills/conectar/scripts/chave.mjs abrir TELEGRAM_TOKEN`:
+   abre o arquivo das chaves, o `.env`, com a linha pronta. A pessoa cola o token
+   ali, salva e fecha. Não pedir o token no chat: ele é a chave do bot.
 4. Pedir pra abrir a conversa com o bot novo no Telegram e mandar "oi".
 5. Rodar `node .claude/skills/agendar/scripts/avisar.mjs --descobrir-chat`.
    Uma conversa só: gravar com

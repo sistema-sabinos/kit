@@ -207,11 +207,12 @@ node .claude/skills/montar-anuncio/scripts/simular.mjs --termo "<produto ou cate
 
 - `--termo`: o que digitar na busca de categoria; o primeiro card sugerido é o
   escolhido (confira no JSON se a categoria faz sentido)
-- `--preco`: com vírgula ou ponto
+- `--preco`: com vírgula ou ponto; 1.500 são mil e quinhentos
 - `--tipo`: `classico` ou `premium`; `--frete`: `gratis` ou `comprador`
 - `--custo`: opcional; com ele o script calcula o lucro líquido usando o
   `imposto_pct` de `_contexto/mercado-livre.md` (sem imposto na configuração,
-  ele para e manda rodar `/mercado-livre`)
+  ele para e manda rodar `/mercado-livre`). Custo escrito 1.500 ele recusa,
+  porque dá pra ler de dois jeitos: escreva 1500 ou 1.50
 
 Saída em JSON: `tarifa_venda`, `custo_envio`, `voce_recebe` e, com `--custo`,
 `lucro` (imposto, lucro líquido, margem). `custo_envio` (e também

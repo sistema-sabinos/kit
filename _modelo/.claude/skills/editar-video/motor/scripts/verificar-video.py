@@ -16,6 +16,8 @@ Checa, a partir das props do VideoV2 (JSON) e do render/mix final:
   3. travada: imagem da pessoa parada por mais de 0,3 s onde ela aparece, e quadro repetido no final inteiro
      fora de imagem e cartao
   4. audio do final do mesmo tamanho do video, e silencio longo no meio
+  5. "corta, corta" (a palavra combinada de erro) que passou do corte e ficou na voz: so avisa, com o segundo do video, e
+     manda perguntar. Le a transcricao da voz, o voz.legendas.json do --public-dir (passo 3.5 da SKILL.md)
 O tempo de cada quadro sai do carimbo real dele (o cru de celular comeca fora do zero e perde quadro: contar o
 quadro N como N dividido pela taxa media errava ate 80 ms), na pessoa e no bruto. A pessoa conta do comeco do
 proprio arquivo (start_time do formato), como as props; o bruto segue no carimbo absoluto, imagem e voz.
@@ -64,6 +66,12 @@ def alinhar_quadros(mov, visivel):
 def janela_na_lenta(t0, lentas):
     """Camera lenta (preparar-props.py grava "lentas"): a janela de 1 s que encosta na repeticao tem imagem e voz esticadas de proposito."""
     return any(t0 < l["ateSeg"] and t0 + 1 > l["deSeg"] for l in lentas)
+def no_final(t, P):
+    """Segundo da fala (voz.wav, antes do preparar-props.py) -> segundo do video pronto: cada repeticao lenta e cada
+    buraco que entra ate ali anda o resto, com a folga de um quadro do deslocar do camera_lenta.py."""
+    for x in sorted(P.get("lentas", []) + P.get("buracos", []), key=lambda x: x["deSeg"]):
+        if t >= x["deSeg"] - 1 / 30: t += x["ateSeg"] - x["deSeg"]
+    return t
 def trechos_cobertos(P):
     """Onde a pessoa nao aparece: insercao em tela cheia, cartao e buraco (o clipe com o som original por cima da
     pessoa parada, que o preparar-props.py grava em "buracos")."""
@@ -149,6 +157,11 @@ def envelope(p, hz=100):
     return np.array([np.sqrt(np.mean(a[i:i + h] ** 2)) for i in range(0, len(a) - h, h)])
 
 def main():
+    # o console do Windows abre em cp1252 e come os acentos (o mesmo do loudness.py)
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError):
+        pass
     ap = argparse.ArgumentParser()
     ap.add_argument("props"); ap.add_argument("final")
     ap.add_argument("--bruto", default=None); ap.add_argument("--public-dir", required=True)
@@ -280,6 +293,18 @@ def main():
     o = subprocess.run(["ffmpeg", "-v", "info", "-i", str(final), "-af", "silencedetect=n=-45dB:d=1.2", "-f", "null", "-"],
                        capture_output=True, text=True, errors="replace").stderr
     for t in re.findall(r"silence_start: ([\d.]+)", o): avisos.append(f"silencio de mais de 1,2 s a partir de {float(t):.2f} s")
+
+    # ---------- 5) "corta, corta" que passou do corte e ficou na voz
+    # o conferir-final.mjs roda este arquivo de dentro do kit: __pycache__ ali muda o hash do motor, e o render seguinte
+    # sai com codigo 3 (o mesmo do guias-olhada.py)
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import corta_corta
+    transcricao = pub / "voz.legendas.json"
+    if transcricao.exists():
+        avisos += [corta_corta.aviso(no_final(t, P)) for t in corta_corta.segundos(json.loads(transcricao.read_text(encoding="utf-8")))]
+    else:
+        avisos.append('sem a transcrição da voz (public/voz.legendas.json): não conferi se sobrou "corta, corta"')
 
     print(f"verificado: {final.name}, {DUR:.2f} s")
     for a_ in avisos: print("  aviso:", a_)

@@ -17,8 +17,24 @@ test('precoParaDigitar aceita ponto ou virgula e devolve com virgula e dois deci
   assert.equal(precoParaDigitar('39.9'), '39,90')
   assert.equal(precoParaDigitar('39,90'), '39,90')
   assert.equal(precoParaDigitar('40'), '40,00')
-  assert.throws(() => precoParaDigitar('caro'), /39,90/)
+  assert.throws(() => precoParaDigitar('caro'), /49,90/)
   assert.throws(() => precoParaDigitar(''), /preco invalido/)
+})
+
+test('5.118: preco com ponto de milhar sao mil e quinhentos, nunca 1,50', () => {
+  const casos = { '1.500': '1500,00', '1.500,00': '1500,00', '2.350,90': '2350,90', '1500,50': '1500,50', '1500.50': '1500,50', 'R$ 319': '319,00' }
+  for (const [entrada, digitado] of Object.entries(casos)) assert.equal(precoParaDigitar(entrada), digitado, entrada)
+  assert.equal(numero(argumentos(['--termo', 'x', '--preco', '1.500']).preco), 1500, 'a conta do lucro usa o mesmo preco')
+  assert.throws(() => precoParaDigitar('1,500'), /preco invalido/, 'tres casas depois da virgula nao e preco')
+})
+
+test('5.118: custo com tres casas e recusado com as duas saidas, e o decimal do contrato continua', () => {
+  for (const [entrada, n] of [['22.5', 22.5], ['30.00', 30], ['0.875', 0.875], ['3.2142857', 3.2142857], ['1500.00', 1500], ['1.500,00', 1500], ['2.350,90', 2350.9]]) assert.equal(custoInformado(entrada), n, entrada)
+  for (const [entrada, cheio, centavos] of [['1.500', '1500', '1.50'], ['12.345', '12345', '12.35'], ['1,500', '1500', '1.50']]) {
+    assert.throws(() => custoInformado(entrada), e => e.message.includes(`"${entrada}" da pra ler de dois jeitos`) && e.message.includes(`${cheio} se`) && e.message.includes(`${centavos} se`), entrada)
+  }
+  assert.throws(() => argumentos(['--termo', 'x', '--preco', '10', '--custo', '1.500']), /dois jeitos/)
+  assert.throws(() => custoInformado('1,234.56'), /custo invalido/)
 })
 
 test('custoInformado aceita ponto ou virgula como decimal, e recusa negativo e nao numero', () => {

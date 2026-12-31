@@ -20,12 +20,41 @@ export const METODO = Object.freeze({
     janela_de_protecao_dias: 7,
   }),
   aviso: Object.freeze({ queda_de_ctr: 0.2, cpm_estavel: 0.15, frequencia_local: 3 }),
-  passe: Object.freeze({ resultados_minimos: 5 }),
+  // O passo e a espera são da Meta; a página e a data estão no referencias/metodo.md.
+  passe: Object.freeze({ resultados_minimos: 5, aumento_por_dia: 0.2, espera_dias: Object.freeze([2, 3]) }),
+  entrega: Object.freeze({ dias_minimos: 2 }),
+  // Verba copiada em centavos sai cem vezes maior. Metade disso já é estranho demais pra ser verba de verdade.
+  verba: Object.freeze({ vezes_a_media_da_semana: 50 }),
   plataforma_como_fonte: Object.freeze({ margem_de_aprovacao: 1.3 }),
   teto_de_acoes: 10,
 });
 
 const brl = (n) => `R$ ${Number(n || 0).toFixed(2).replace('.', ',')}`;
+// Zero lido e número que não veio são coisas diferentes: sem leitura volta null.
+const valorLido = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
+
+/**
+ * De quem é a verba deste anúncio: do conjunto, quando o extrato traz a dele, ou
+ * da campanha. A `chave` é a mesma que a ata usa pra saber quem subiu.
+ */
+export function verbaDe(a) {
+  const doConjunto = valorLido(a.orcamento_dia_conjunto);
+  return doConjunto > 0
+    ? { chave: `conjunto ${a.conjunto ?? a.id}`, valor: doConjunto }
+    : { chave: `campanha ${a.campanha ?? a.id}`, valor: Number(a.orcamento_dia_campanha || 0) };
+}
+const ehConjunto = (chave) => chave.startsWith('conjunto ');
+
+/**
+ * Quanto subir quem passou. O valor em reais só sai quando o extrato traz a verba
+ * de quem a tem. Se ela já é gasta inteira, quem confere é a pessoa: a soma do
+ * extrato pode estar no meio do dia.
+ */
+function acaoDoPasse({ chave, valor }, { aumento_por_dia: passo, espera_dias: [de, ate] }) {
+  const emReais = valor > 0 ? ` (de ${brl(valor)} pra no máximo ${brl(valor * (1 + passo))} por dia)` : '';
+  const [dono, quem] = ehConjunto(chave) ? ['do conjunto dele', 'ele'] : ['da campanha', 'ela'];
+  return `subir a verba ${dono} em até ${Math.round(passo * 100)}% num dia${emReais}, só se ${quem} já gasta a verba inteira, e esperar de ${de} a ${ate} dias antes de julgar ou subir de novo`;
+}
 
 /**
  * O ponto de empate. Não existe campo pra digitar, de propósito: se desse pra
@@ -62,12 +91,16 @@ export function empateDe({ origem = 'meta', cobertura = null, margem_declarada =
 
 export function faixaDoAnuncio(anuncio, ctx) {
   const { ticket, empate, metodo, nome_resultado: nome, fatia = 0 } = ctx;
-  const gasto = Number(anuncio.gasto || 0);
+  const gasto = valorLido(anuncio.gasto);
   const res = Number(anuncio.resultados || 0);
   const receita = Number(anuncio.receita || 0);
   const roas = gasto > 0 ? receita / gasto : null;
   const limite = ticket * metodo.corte.tickets_sem_resultado;
 
+  if (gasto === null) {
+    return { faixa: 'RONDA', acao: 'trazer o gasto e rodar de novo', protegido_por: 'sem_leitura',
+      motivo: 'o gasto não foi lido (o extrato veio sem o número), então a régua não julgou este anúncio' };
+  }
   if (res === 0 && gasto > limite) {
     return { faixa: 'CRITICO', acao: 'pausar', protegido_por: null,
       motivo: `gastou ${brl(gasto)}, mais de 1 ticket (${brl(ticket)}), sem nenhuma ${nome}` };
@@ -103,7 +136,7 @@ export function faixaDoAnuncio(anuncio, ctx) {
   }
 
   if (res >= metodo.passe.resultados_minimos && roas !== null && roas >= empate.aprova) {
-    return { faixa: 'PASSE', acao: 'liberar verba', protegido_por: null,
+    return { faixa: 'PASSE', acao: acaoDoPasse(verbaDe(anuncio), metodo.passe), protegido_por: null,
       motivo: `${res} ${nome}(s) com retorno ${roas.toFixed(2)}, acima de ${empate.aprova.toFixed(2)}` };
   }
 
@@ -236,11 +269,53 @@ export function portaoDoRastreio(entrada, objetivo) {
 }
 
 /**
+ * Anúncio ligado com gasto zero: não entrega, ou tem explicação? Null quando ele
+ * está pausado, gastou, ou o gasto não foi lido.
+ *
+ * O alarme pede quatro coisas escritas no extrato: ele está ligado, a campanha e
+ * o conjunto por cima também, ele já está no ar há dias_minimos (a Meta costuma
+ * analisar em 24 horas) e o zero cobre dias_minimos, porque de manhã a conta
+ * inteira está zerada. O segundo dia vem do período do extrato, do dia anterior
+ * (`gasto_ontem`) ou da semana toda em zero: sem ele, quem parou no meio da semana
+ * ficaria calado até a semana inteira zerar. Uma delas escrita ao contrário explica
+ * o zero, e o quadro só conta a explicação. Uma que não veio vira pergunta, com o
+ * nome do campo. Os 2 dias são escolha da rodada 5.118, sem medida.
+ */
+export function entregaDoAnuncio(a, entrada) {
+  if (a.ativo === false || valorLido(a.gasto) !== 0) return null;
+  const minimo = METODO.entrega.dias_minimos;
+  const dia = (x) => String(x ?? '').slice(0, 10).match(DIA)?.[0] ?? null;
+  const [de, ate, hoje, noAr] = [entrada.de, entrada.ate, entrada.hoje ?? entrada.ate, a.no_ar_desde].map(dia);
+  const semana = valorLido(a.semana?.gasto);
+  const ontem = valorLido(a.gasto_ontem);
+  const periodoBasta = Boolean(de && ate && de <= diaMenos(ate, minimo - 1));
+  const explicado = (motivo) => ({ estado: 'explicado', acao: 'deixar rodar', motivo });
+
+  if (a.campanha_ativa === false) return explicado('sem gasto, porque a campanha ou o conjunto por cima está pausado ou já terminou');
+  if (noAr && hoje && noAr > hoje) return explicado(`sem gasto, porque o começo está marcado pra ${noAr}`);
+  if (noAr && hoje && noAr > diaMenos(hoje, minimo)) return explicado(`sem gasto, e a data de entrada no ar é ${noAr}: com menos de ${minimo} dias no ar, a Meta ainda pode estar analisando`);
+  if (!periodoBasta && ontem > 0) return explicado(`sem gasto no período lido, e gastou ${brl(ontem)} no dia anterior`);
+
+  const falta = [];
+  if (a.ativo !== true) falta.push('ativo');
+  if (a.campanha_ativa !== true) falta.push('campanha_ativa');
+  if (!hoje) falta.push('hoje');
+  if (!noAr) falta.push('no_ar_desde');
+  if (!periodoBasta && ontem === null && semana !== 0) falta.push('gasto_ontem');
+  if (falta.length > 0) return { estado: 'pergunta', falta, acao: 'conferir a entrega',
+    motivo: `sem gasto, e o extrato não traz ${falta.join(', ')}: pode ser anúncio novo, desligado por cima ou sem entregar` };
+  const zero = periodoBasta ? `de ${de} a ${ate}` : semana === 0 ? 'nos últimos 7 dias'
+    : `no período lido nem no dia anterior${semana > 0 ? `, e gastou ${brl(semana)} nos últimos 7 dias` : ''}`;
+  return { estado: 'sem_entrega', acao: 'conferir a entrega', motivo: `ligado e sem entregar: nenhum gasto ${zero}` };
+}
+
+/**
  * O quadro: classifica o extrato inteiro e devolve o que a skill vai ler em voz
  * alta. Nenhuma ação é aplicada aqui, e este arquivo não sabe escrever em conta
- * nenhuma. Ele calcula e propõe.
+ * nenhuma. Ele calcula e propõe. `aumentos` é a verba que subiu há pouco, lida da
+ * ata pelo regua.mjs: { "campanha <id>": { data, ate, de, pra } }.
  */
-export function quadroDe(entrada, regua) {
+export function quadroDe(entrada, regua, { aumentos = new Map() } = {}) {
   const metodo = METODO;
   const objetivo = regua.objetivo ?? 'compra';
   const ticket = Number(regua.ticket || 0);
@@ -250,16 +325,37 @@ export function quadroDe(entrada, regua) {
     margem_declarada: regua.margem_minima ?? 0,
   });
   const alertas = [];
+  const nomes = (lista) => lista.map((a) => a.nome ?? a.id).join(', ');
 
-  // A fatia é o orçamento diário da campanha dividido pelos anúncios ativos
-  // dela. Se apura agrupando o extrato por campanha, sem exigir campo novo de
-  // quem preencheu o JSON.
-  const ativosPorCampanha = new Map();
-  for (const a of entrada.anuncios ?? []) {
-    if (a.ativo === false) continue;
-    const c = a.campanha ?? a.id;
-    ativosPorCampanha.set(c, (ativosPorCampanha.get(c) ?? 0) + 1);
+  // 1 dividido pela margem nunca dá menos que 1. Número abaixo do piso quase sempre é a
+  // margem em fração (0,40), que o piso cobre calado, e aí o PASSE sai sem contar a margem.
+  const margemSemEfeito = regua.margem_minima > 0 && regua.margem_minima < empate.piso;
+  if (margemSemEfeito) {
+    alertas.push(`margem mínima sem efeito: a linha \`margem_minima\` está em ${String(regua.margem_minima).replace('.', ',')}, abaixo do piso da régua, e não mudou nada. Ela é quantos reais precisam voltar de cada real de anúncio, e a conta é 1 dividido pela margem: margem de 40% dá 2,5. Corrija a linha em _contexto/trafego.md e rode de novo antes de subir verba, porque um PASSE desta rodada pode estar dando prejuízo.`);
   }
+
+  // A fatia é a verba diária de quem a tem (a campanha ou o conjunto) dividida
+  // pelos anúncios ativos dele. Se apura agrupando o extrato. A semana de um ativo
+  // que não veio deixa a soma sem número, e aí a verba não se compara com nada.
+  const donos = new Map();
+  for (const a of entrada.anuncios ?? []) {
+    const { chave, valor } = verbaDe(a);
+    const d = donos.get(chave) ?? { valor, ativos: 0, semana: 0 };
+    if (a.ativo !== false) d.ativos += 1;
+    d.semana += valorLido(a.semana?.gasto) ?? (a.ativo === false ? 0 : NaN);
+    donos.set(chave, d);
+  }
+  const foraDoTamanho = [...donos].filter(([, d]) => d.semana > 0 && d.valor > (metodo.verba.vezes_a_media_da_semana * d.semana) / 7);
+  for (const [chave, d] of foraDoTamanho) {
+    alertas.push(`verba fora do tamanho: ${ehConjunto(chave) ? 'o' : 'a'} ${chave} está com ${brl(d.valor)} por dia no extrato, e gastou em média ${brl(d.semana / 7)} por dia na semana. A Meta guarda verba em centavos: se foi esse o número copiado, divida por 100 e rode de novo. Com a verba errada, anúncio que dá prejuízo pode escapar do corte.`);
+  }
+  // O PASSE diz "subir a verba". Quando outra coisa vem antes, a linha dele diz qual.
+  const antesDaVerba = (chave) => {
+    if (margemSemEfeito) return 'acertar a margem mínima antes de mexer na verba';
+    if (foraDoTamanho.some(([c]) => c === chave)) return 'conferir a verba do extrato antes de subir';
+    const subiu = aumentos.get(chave);
+    return subiu ? `esperar até ${subiu.ate}: a verba ${ehConjunto(chave) ? 'do conjunto' : 'da campanha'} subiu de ${brl(subiu.de)} pra ${brl(subiu.pra)} em ${subiu.data}` : null;
+  };
 
   // Dado velho não decide. Um anúncio que converteu hoje apareceria com zero, e
   // o corte estaria julgando o atraso do arquivo em vez do anúncio.
@@ -276,23 +372,28 @@ export function quadroDe(entrada, regua) {
   if (naoLidos > 0) {
     alertas.push(`resultado não lido: ${naoLidos} anúncio(s) ativo(s) vieram sem o campo resultados. Campo ausente quer dizer que a leitura faltou, então nenhum deles recebe corte nesta rodada. Pra julgar, traga o número de resultados de cada anúncio, pela ferramenta do conector ou pelo export.`);
   }
+  const semGasto = (entrada.anuncios ?? []).filter((a) => a.ativo !== false && valorLido(a.gasto) === null);
+  if (semGasto.length > 0) {
+    alertas.push(`gasto não lido: ${semGasto.length} anúncio(s) ativo(s) vieram sem o número do gasto: ${nomes(semGasto)}. Pode ser leitura que faltou ou anúncio que não gastou nada, então a régua não julgou nenhum deles. Confira o gasto de cada um e escreva no extrato, com 0 quando a leitura disser zero.`);
+  }
   const portao = portaoDoRastreio(entrada, objetivo);
   if (portao) alertas.push(portao.alerta);
 
-  // Sem `orcamento_dia_campanha` a fatia vira zero, e o guarda `fatia > 0`
+  // Sem a verba da campanha nem a do conjunto a fatia vira zero, e o guarda `fatia > 0`
   // desliga o único corte por retorno que existe. A regra pode desligar; o que
   // não pode é desligar calada, porque o texto sai tranquilizador em cima de um
   // anúncio que está queimando dinheiro.
   const limiteSemResultado = ticket * metodo.corte.tickets_sem_resultado;
   let cegos = 0;
+  const entregas = [];
 
   const quadro = (entrada.anuncios ?? []).map((a) => {
-    const ativos = ativosPorCampanha.get(a.campanha ?? a.id) ?? 1;
-    const fatia = Number(a.orcamento_dia_campanha || 0) / ativos;
+    const { chave, valor: verba } = verbaDe(a);
+    const fatia = verba / (donos.get(chave).ativos || 1);
     // Só perde alguma coisa quem chegaria até a regra da fatia: anúncio pausado
     // nunca recebe corte, quem gastou menos de um ticket ainda não foi julgado,
     // e quem gastou mais de um ticket sem resultado já caiu antes dela.
-    const gastoA = Number(a.gasto || 0);
+    const gastoA = valorLido(a.gasto) ?? 0;
     const decididoAntes = a.ativo === false || gastoA < ticket
       || (Number(a.resultados || 0) === 0 && gastoA > limiteSemResultado);
     if (fatia <= 0 && !decididoAntes) cegos += 1;
@@ -322,12 +423,22 @@ export function quadroDe(entrada, regua) {
     } else if (faixa === 'CRITICO' && portao) {
       faixa = 'RONDA'; acao = 'deixar rodar, vigiado'; protegido_por = 'rastreio';
       motivo = `${v.motivo}, ${portao.sufixo}: nenhum corte proposto`;
+    } else if (faixa === 'PASSE' && (a.ativo === false || a.campanha_ativa === false)) {
+      // Verba nova não chega em anúncio pausado: vai pros outros da campanha.
+      acao = 'decidir se liga de novo, antes de pensar em verba';
+    } else if (faixa === 'PASSE') {
+      acao = antesDaVerba(chave) ?? acao;
+    }
+    const entrega = entregaDoAnuncio(a, entrada);
+    if (entrega) {
+      ({ acao, motivo } = entrega);
+      entregas.push({ nome: a.nome ?? a.id, ...entrega });
     }
 
     const linha = {
       id: a.id, nome: a.nome ?? a.id, faixa, acao, motivo, protegido_por,
-      gasto: Number(a.gasto || 0), resultados: Number(a.resultados || 0),
-      roas: Number(a.gasto || 0) > 0 ? receita / Number(a.gasto) : null,
+      gasto: gastoA, resultados: Number(a.resultados || 0),
+      roas: gastoA > 0 ? receita / gastoA : null,
     };
     // O dinheiro queimado: o gasto que o ponto de empate não cobre. Quem não
     // trouxe resultado nenhum queima o gasto inteiro.
@@ -337,6 +448,16 @@ export function quadroDe(entrada, regua) {
 
   if (cegos > 0) {
     alertas.push(`${cegos} anúncio(s) estão sem orcamento_dia_campanha, então neles a regra de corte por retorno ficou desligada e nenhum pode ser condenado por retorno ruim nesta rodada. Pra destravar, traga o orçamento diário da campanha e o campo campanha de cada anúncio.`);
+  }
+
+  const semEntrega = entregas.filter((x) => x.estado === 'sem_entrega');
+  if (semEntrega.length > 0) {
+    alertas.push(`ligado e sem entregar: ${semEntrega.length} anúncio(s) sem gastar nada: ${nomes(semEntrega)}. Olhe nesta ordem, no Gerenciador de Anúncios: se a Meta reprovou o anúncio, se o pagamento da conta falhou e se a campanha ou o conjunto por cima está pausado ou já terminou. Se nada disso aparecer, a campanha pode estar dando a verba toda pra outro anúncio dela.`);
+  }
+  const perguntas = entregas.filter((x) => x.estado === 'pergunta');
+  if (perguntas.length > 0) {
+    const lista = perguntas.map((x) => `${x.nome} (falta ${x.falta.join(', ')})`).join('; ');
+    alertas.push(`ligado e sem entregar, a conferir: ${lista}. Com gasto zero, pode ser anúncio novo, desligado por cima ou sem entregar. Traga no extrato o campo que falta, ou pergunte à pessoa, e rode de novo.`);
   }
 
   // Teto de dez. Bater no teto é sinal de régua errada, e não de dia ruim: uma
@@ -351,6 +472,8 @@ export function quadroDe(entrada, regua) {
       x.motivo = `${x.motivo}, e o teto de cortes bateu: nenhum corte proposto`;
       delete x.queimado;
     }
+    // A verba espera junto: o PASSE saiu da mesma régua que o teto pôs em dúvida.
+    for (const x of quadro.filter((q) => q.faixa === 'PASSE')) x.acao = 'conferir o ticket antes de mexer na verba';
   }
 
   // A fila do corte: o quadro segue na ordem do extrato, e a fila põe na

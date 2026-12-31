@@ -95,8 +95,11 @@ export function rodar(argv, { raiz = RAIZ, agora = new Date() } = {}) {
   }
   if (typeof a['fechar-reserva'] === 'string') return { codigo: 0, saida: { fechou: fecharReserva(a['fechar-reserva'], { raiz }) } }
   if (!a.definir) return { codigo: 2, saida: { erro: 'uso: --definir (com o orcamento e os precos do dia), --saldo ou --fechar-reserva <id>' } }
-  const num = (k, { min = 0, inteiro = false } = {}) => {
-    const n = Number(String(a[k] ?? '').replace(',', '.'))
+  // 5.118: em reais, "1.500" e "1.500,00" sao mil e quinhentos; dolar e cambio tem tres casas de verdade
+  const MILHAR = /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{1,2})?$/
+  const num = (k, { min = 0, inteiro = false, reais = false } = {}) => {
+    const s = String(a[k] ?? '')
+    const n = Number((reais && MILHAR.test(s) ? s.replace(/\./g, '') : s).replace(',', '.'))
     if (a[k] === undefined || a[k] === true || !Number.isFinite(n) || n < min || (inteiro && !Number.isInteger(n))) throw new Error(`--${k} precisa ser numero${inteiro ? ' inteiro' : ''} a partir de ${min}, e veio "${a[k] ?? ''}"`)
     return n
   }
@@ -104,7 +107,7 @@ export function rodar(argv, { raiz = RAIZ, agora = new Date() } = {}) {
   try {
     cambio = a.cambio === undefined ? null : num('cambio', { min: 0.01 })
     // em reais, o orcamento vira dolar pelo cambio do dia, pra baixo no centavo
-    const orcamentoUsd = a['orcamento-brl'] !== undefined && cambio ? Math.floor(num('orcamento-brl', { min: 0.01 }) / cambio * 100) / 100 : num('orcamento-usd', { min: 0.01 })
+    const orcamentoUsd = a['orcamento-brl'] !== undefined && cambio ? Math.floor(num('orcamento-brl', { min: 0.01, reais: true }) / cambio * 100) / 100 : num('orcamento-usd', { min: 0.01 })
     v = { orcamentoUsd, precoSegundoUsd: num('preco-segundo-usd'), precoCenaUsd: num('preco-cena-usd'), segundos: num('segundos', { min: 1 }), cenas: num('cenas', { inteiro: true }) }
     if (typeof a.fonte !== 'string' || !a.fonte.trim()) throw new Error('--fonte precisa da pagina oficial de onde saiu o preco do dia')
   } catch (e) { return { codigo: 2, saida: { erro: e.message } } }

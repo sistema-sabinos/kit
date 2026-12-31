@@ -262,7 +262,7 @@ e entra na fase 2. Secoes, nesta ordem:
   nas aulas, com a citacao no formato abaixo. A fase 2 usa essa lista pra nunca repassar promessa
   do curso como fato medido.
 - **Onde o curso briga com as regras do sistema:** comparar com o `AGENTS.md` do projeto (exemplo: o
-  curso manda publicar direto, e a regra daqui pede o "pode ir").
+  curso manda dobrar a verba do anuncio na hora, e a regra daqui pede o "pode ir" antes de gastar).
 - **O que o curso nao cobre:** os buracos, pra o mentor dizer "isso o curso nao ensina".
 - **Glossario:** termo que o curso usa, explicado como o curso explica. Termo que ele usa sem
   explicar fica com "o curso nao explica"; a explicacao de fora entra so na fase 2, marcada.

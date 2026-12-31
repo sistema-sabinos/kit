@@ -26,22 +26,29 @@ que cria só o que falta.
 
 Perguntar, no formato de 4 partes:
 
-> "Quem vai receber essa pasta, e a pessoa vai só olhar ou vai trabalhar nela
-> junto com você?
+> "Quem vai receber essa pasta, e a pessoa vai só acompanhar ou vai trabalhar
+> nela junto com você?
 >
-> Pergunto porque quem trabalha junto precisa do jeito de salvar e mandar de
-> volta, e quem só olha não.
+> Pergunto porque quem é convidado no GitHub lê, muda e apaga tudo que está ali.
+> Pra quem só acompanha, um resumo costuma resolver melhor.
 >
 > Tipo: 'o cliente, só pra acompanhar', 'minha sócia, vai editar também', ou
 > 'um freelancer que vai fazer os posts'."
+
+Só acompanhar: conta pessoal do GitHub não tem convite só de leitura, e todo
+convidado consegue mudar e apagar. Oferecer primeiro um resumo do `andamento.md`
+(o que foi feito, o que falta e a próxima data), sem os seus custos nem dado de
+outra pessoa, pra mandar por WhatsApp ou e-mail; com o resumo, esta skill para
+aqui. Se o dono preferir o convite mesmo assim, seguir com isso dito.
 
 Se a pasta já tem `.git` (um `/compartilhar` anterior parou no meio do envio):
 pedir de novo o "pode ir" do envio e, sem commit ainda (`git -C <pasta> log
 --oneline -1` falha), seguir do Passo 5 a partir da identidade; com commit e sem
 remoto (`git -C <pasta> remote get-url origin` falha), seguir do Passo 5 a
-partir do `remote add`; com remoto, conferir que o push saiu (`git -C <pasta>
-status -sb` sem `ahead`; com `ahead`, rodar o `push` do Passo 5) e seguir do
-Passo 6.
+partir do `remote add`; com remoto, conferir que o push saiu pela primeira linha
+do `git -C <pasta> status -sb`: com `...origin/` e sem `ahead` é envio feito,
+seguir do Passo 6; sem isso, rodar a conferência do cofre e o `push` do Passo 5
+antes.
 
 ## Passo 2, senha não viaja
 
@@ -57,14 +64,14 @@ corrigir e rodar de novo. `naoVarridos` e `ilegiveis`
 são arquivos que a varredura não conseguiu ler (planilha, PDF, arquivo grande):
 mostrar a lista e pedir que a pessoa confirme que não tem senha nem dado de
 cliente neles antes de seguir. Parar e mostrar onde está (arquivo e linha, nunca o valor), e oferecer tirar
-dali: com o sim, a pessoa abre o `.env` do projeto (que não viaja) no editor e
-cola a chave numa linha `NOME=valor` (senha de site também vai no `.env` do
-projeto, do mesmo jeito: a IA lê de lá só pra fazer o login, sem mostrar no
-chat); a IA roda
+dali: com o sim, a IA roda `node .claude/skills/conectar/scripts/chave.mjs abrir NOME`,
+que abre o `.env` do projeto (que não viaja) com a linha pronta, e a pessoa cola
+a chave ali, salva e fecha (senha de site também vai no `.env` do projeto, do
+mesmo jeito: a IA lê de lá só pra fazer o login, sem mostrar no chat); a IA roda
 `node .claude/skills/conectar/scripts/chave.mjs bate NOME --em <pasta>/<arquivo>:<linha>`
 (o `<arquivo>` do `varrer` vem a partir da `<pasta>`, e o `bate` roda da raiz) e
 só com `bate` tira a chave do arquivo da pasta, onde fica só o nome do serviço. A
-IA nunca grava o `.env`. CPF ou dado de cliente não vai pro
+IA nunca grava valor no `.env`. CPF ou dado de cliente não vai pro
 `.env`: sai do arquivo que viaja (fica só no projeto, ou some, se não é mais
 necessário). Se o arquivo já estava no backup do
 projeto (aparece em `git log --oneline -- <arquivo>`), avisar: tirar daqui não
@@ -185,8 +192,17 @@ git -C <pasta> config user.email "<email>"
 git -C <pasta> add -A
 git -C <pasta> commit -m "início (<origem>): pasta preparada pra compartilhar"
 git -C <pasta> remote add origin <link>
-git -C <pasta> push -u origin main
+node .claude/skills/syncar/scripts/conferir-cofre.mjs <pasta> && git -C <pasta> push -u origin main
 ```
+
+A última linha confere se o cofre é privado mesmo, e o `push` só roda depois de
+`privado`. Antes dela, avisar que a janela de login do GitHub pode abrir. Com
+`publico` ou `nao-conferi` nada sobe: seguir o passo 7 da "Primeira vez" da
+`/syncar` (`.claude/skills/syncar/SKILL.md`), com `<pasta>` no fim do comando da
+conferência. Endereço errado: `git -C <pasta> remote set-url origin <link>`,
+nunca os comandos do passo 5 de lá, que sem o `-C` trocam o cofre do projeto
+inteiro. Resolvido, repetir a última linha; se foi a pessoa que leu a etiqueta
+**Private** na tela, rodar só o `push`.
 
 `<origem>` é o que está no `.origem` do projeto (`dono` se não tiver). Se o
 `push` falhar (senha, link errado), dizer o motivo em uma frase e resolver
@@ -195,16 +211,25 @@ ls-files` mostrou, e o próximo `/compartilhar` retoma pelo Passo 1.
 
 Depois, o convite:
 
-> "Subiu. Pra dar acesso: no repositório, Settings, depois Collaborators, depois
-> Add people (o GitHub pode pedir a sua senha de novo antes), e põe o e-mail ou
-> o usuário do GitHub de [quem]. A pessoa aceita o convite que chega por e-mail."
+> "Subiu. Pra dar acesso: abre o repositório no GitHub e clica em **Settings**
+> (Configurações; se não aparecer, está nos três pontinhos), depois em
+> **Collaborators** (Colaboradores) e em **Add people** (Adicionar pessoas). O
+> GitHub pode pedir a sua senha de novo no meio. Digita o e-mail ou o usuário do
+> GitHub de [quem], clica no nome que aparecer e em **Add [quem] to
+> [repositório]** (Adicionar [quem] ao [repositório]). Quem entra lê e muda tudo
+> que está ali."
 
 O que dizer pra quem recebe:
 
-- **Só vai olhar:** abre o link do repositório no navegador; os arquivos aparecem
-  ali mesmo.
+- **Antes de tudo:** cria a conta dela no GitHub (cada um com a sua, sem emprestar
+  senha), abre o e-mail do convite e aceita; ele vale 7 dias. Sem aceitar, o link
+  responde que a página não existe.
+- **Só vai acompanhar:** abre o link do repositório no navegador, com essa conta;
+  os arquivos aparecem ali mesmo. Cuidado pra não mexer: por ali dá pra mudar e
+  apagar, e vale pra todo mundo.
 - **Vai trabalhar junto:** com o Claude Code aberto (no VS Code ou no app do
-  Claude), cola o link e pede pra IA baixar o repositório na pasta que escolher. Baixar como zip não
+  Claude), cola o link, pede pra IA baixar o repositório na pasta que escolher e
+  entra com essa conta quando a janela de login abrir. Baixar como zip não
   serve: a cópia sai sem o jeito de mandar de volta. Depois abre a pasta com o
   Claude Code ou o Codex: o `AGENTS.md` daqui já explica tudo pro assistente
   dela. No fim do dia, cada um roda o `/syncar` dentro da pasta, que manda o seu
@@ -245,4 +270,4 @@ No fim, uma linha no diário de hoje, no formato que o `AGENTS.md` manda: "pasta
   só a linha no `.gitignore`, o `git rm --cached` e a linha na Estrutura de
   pastas, e só depois do push e do ok do Passo 6.
 - A pasta leva o que usa, resumido. O projeto inteiro nunca vai junto.
-- Repositório sempre privado, e o envio só com o "pode ir".
+- Repositório sempre privado, conferido antes do envio, e o envio só com o "pode ir".

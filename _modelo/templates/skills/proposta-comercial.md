@@ -32,6 +32,13 @@ A proposta sai em três paradas, e cada uma espera o ok da pessoa antes da segui
 - **Início do prazo:** de quando o prazo começa a contar (a aprovação, o pagamento da entrada, a chegada do material do cliente)
 - **O que não está incluso:** o que fica por conta do cliente ou se cobra à parte
 
+**Orçamento separado.** Só pra serviço vendido a consumidor, que é quem contrata pra uso próprio: a pintura da casa, o conserto do carro, a festa do filho. O Código de Defesa do Consumidor, art. 40, manda entregar o orçamento antes do serviço, com estas partes escritas (sem resposta da pessoa, `[PREENCHER]` e pergunta, como nos campos de cima):
+- **Mão de obra, material e equipamento:** o valor de cada um na sua linha. O que o serviço não usa, diga também ("sem custo de equipamento")
+- **Condições de pagamento:** as mesmas do campo de cima
+- **Data de início e data de término:** as duas no calendário. Se o começo depende da aprovação, diga até quando ("aprovado até 10 de março, começa dia 15 e termina dia 30")
+
+A validade que está escrita é a que vale; sem ela, a lei dá 10 dias, contados do dia em que o cliente recebe. Aprovado, o orçamento segura os dois lados: preço e data só mudam com acordo, e serviço de terceiro que não estava escrito o cliente não paga. Empresa que contrata pra tocar o negócio dela pode ficar fora dessa regra; na dúvida, separe do mesmo jeito.
+
 ---
 
 ## Workflow
@@ -67,8 +74,10 @@ Criar um arquivo HTML completo. A ordem, os títulos e o tamanho de cada parte s
 - O investimento, visível
 - O próximo passo, claro
 - Os quatro campos obrigatórios: validade, forma de pagamento, início do prazo e o que não está incluso
+- Serviço vendido a consumidor: o orçamento separado, com mão de obra, material, equipamento e as datas de início e término
 
 Logo: se o design guide tiver logo na seção **Logo**, usar a imagem (largura 140-180px), na versão que combina com o fundo (claro ou escuro). Sem logo, o nome da empresa em texto.
+Copiar esse logo, e a foto que a proposta mostrar, pra pasta da proposta e chamar por lá (`logo.png`): a `/publicar-site` só leva arquivo que está perto da página.
 
 **Estilo visual:**
 - Aplicar cores e fontes do guia visual da marca
@@ -76,14 +85,17 @@ Logo: se o design guide tiver logo na seção **Logo**, usar a imagem (largura 1
 - Layout de uma coluna, responsivo, leve
 - Seções com espaçamento generoso
 - Valor em destaque visual (não escondido)
+- O fundo no PDF: quando a pessoa salva a página em PDF, o navegador tira a cor e a imagem de fundo. Por isso o `<style>` leva sempre esta linha, no `html` (só no `body`, o fundo da página continua sumindo): `@media print { html { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`
 
 ### Passo 4, Salvar e oferecer publicação
 
 Salvar na pasta do cliente, quando ela existe: `<pasta do cliente>/proposta-[nome-cliente]-[data].html`. Sem pasta do cliente, onde a Tabela de destinos do `AGENTS.md` do projeto manda guardar proposta; sem linha pra proposta lá, em `propostas/proposta-[nome-cliente]-[data].html`.
 
+O nome do cliente fica só no arquivo, no computador: quando a proposta vai pro ar, o link sai sorteado, sem o nome dele, e ninguém chega nela por adivinhação. Proposta corrigida depois de mandada vai pro mesmo link, com o `--mesmo-link` da `/publicar-site`: em link novo, o cliente continuaria vendo a errada.
+
 Antes de mostrar a proposta como pronta, rodar a conferência de número:
 `node .claude/skills/humanizar/scripts/conferir-fonte.mjs --texto <arquivo da proposta> --fonte dados/privado/humanizar/fonte.txt --fonte _contexto/empresa.md`
-Junte um `--fonte` pra cada outro arquivo de onde saiu número: a transcrição salva, a tabela de preço, o `contexto.md` e o `andamento.md` da pasta do cliente. A conferência só lê texto: PDF, Word ou planilha, copie o texto pra um `.txt` (planilha: salve como CSV) antes. Ela compara preço, porcentagem, parcela, prazo, data e quantidade da proposta com a fonte e aceita o mesmo número escrito de outro jeito (o mesmo preço com ou sem centavos, com ou sem ponto de milhar, com R$ ou escrito "reais"). Código 0: pode entregar. Código 1: ela lista cada número que não está na fonte; volte ao texto, troque pelo que a fonte diz ou por `[PREENCHER]` com a pergunta à pessoa, e rode de novo. Nunca acrescente na fonte um número que a pessoa não disse. Código 2, ou sem `node`: diga que a conferência não rodou e confira lendo, número por número, contra a fonte.
+Junte um `--fonte` pra cada outro arquivo de onde saiu número: a transcrição salva, a tabela de preço, o `contexto.md` e o `andamento.md` da pasta do cliente. A conferência só lê texto: PDF, Word ou planilha, copie o texto pra um `.txt` (planilha: salve como CSV) antes. Ela compara preço, porcentagem, parcela, prazo, data e quantidade da proposta com a fonte e aceita o mesmo número escrito de outro jeito (o mesmo preço com ou sem centavos, com ou sem ponto de milhar, com R$ ou escrito "reais"). Código 0: pode entregar. Código 1: ela lista cada número que não está na fonte e cada lugar que ficou por preencher (`[PREENCHER]`, `[a confirmar]`, `{{CAMPO}}`); volte ao texto, troque o número pelo que a fonte diz ou por `[PREENCHER]` com a pergunta à pessoa, e rode de novo. Enquanto sobrar lugar por preencher, a proposta é rascunho: mostre à pessoa dizendo o que falta. Pro cliente ou pro ar, só com código 0. Nunca acrescente na fonte um número que a pessoa não disse. Código 2, ou sem `node`: diga que a conferência não rodou e confira lendo, número por número, contra a fonte.
 
 Perguntar: "Quer que eu publique essa proposta com um link compartilhável? É só chamar `/publicar-site` passando o arquivo."
 

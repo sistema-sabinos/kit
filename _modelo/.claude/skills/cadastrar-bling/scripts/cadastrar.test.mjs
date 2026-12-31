@@ -77,6 +77,43 @@ test('montarPayload recusa o que falta de verdade', () => {
   assert.throws(() => montarPayload({ copy: { ...copy, precos: {} }, decisao, linha, config, categoriaId: 1, modalidade: 'classico' }), /ml_classico/)
 })
 
+// 5.118: do Bling o anuncio vai pro Mercado Livre, entao a marca de pendencia e a mesma trava da publicar-marketplace
+test('5.118: anuncio com lugar por preencher nao vira cadastro no Bling, com o campo e o trecho', () => {
+  const montar = troca => montarPayload({ copy: { ...copy, ...troca }, decisao, linha, config, categoriaId: 1, modalidade: 'classico' })
+  assert.ok(montar({}).payload, 'canario: o anuncio completo monta')
+  assert.throws(() => montar({ titulo: 'Suspiro [PREENCHER]' }), /o titulo tem lugar por preencher \("\[PREENCHER\]"\)/)
+  assert.throws(() => montar({ descricao: 'Validade: [a confirmar]' }), /a descricao tem lugar por preencher/)
+  assert.throws(() => montar({ gtin: '{{EAN}}' }), /o GTIN tem lugar por preencher/)
+  assert.throws(() => montar({ ficha: { ...copy.ficha, Sabor: '[PREENCHER]' } }), /a ficha, em "Sabor", tem lugar por preencher/)
+})
+
+test('5.118: payload antigo com lugar por preencher nao sai pelo Bling', () => {
+  const p = projetoBling()
+  try {
+    mkdirSync(join(p.raiz, 'anuncios', 'suspiro'), { recursive: true })
+    const gravar = troca => writeFileSync(join(p.raiz, 'anuncios', 'suspiro', 'bling-payload.json'), JSON.stringify({ nome: copy.titulo, marca: 'Genérica', descricaoCurta: 'Pronto', ...troca }))
+    gravar({})
+    assert.equal(payloadParaEnviar('suspiro', p.raiz).nome, copy.titulo, 'canario: payload completo sai')
+    for (const [troca, campo] of [[{ nome: 'Suspiro [PREENCHER]' }, 'o titulo'], [{ descricaoCurta: 'Validade:<br>[a confirmar]' }, 'a descricao'], [{ gtin: '{{EAN}}' }, 'o GTIN']]) {
+      gravar(troca)
+      assert.throws(() => payloadParaEnviar('suspiro', p.raiz), e => e.message.startsWith(`${campo} tem lugar por preencher`), campo)
+    }
+  } finally {
+    rmSync(p.raiz, { recursive: true, force: true })
+  }
+})
+
+test('5.118: peso do catalogo com ponto de milhar sao gramas inteiras, e custo de tres casas vira pendencia', () => {
+  const montar = troca => montarPayload({ copy, decisao: { tipo: 'individual', categoria: 'doces' }, linha: { ...linha, ...troca }, config, categoriaId: 1, modalidade: 'classico', cnpj: '1' })
+  assert.equal(montar({}).payload._fornecedor.custo, 30, 'canario: custo com ponto decimal segue')
+  assert.deepEqual(['1050', '1.050', '12.500'].map(p => montar({ peso_g: p }).payload.pesoBruto), [1.05, 1.05, 12.5])
+  for (const custo of ['1.500', '1,500']) {
+    const r = montar({ custo })
+    assert.ok(!('_fornecedor' in r.payload), custo)
+    assert.ok(r.pendencias.some(p => p.includes(`custo "${custo}" do catalogo da pra ler de dois jeitos: escreva 1500.00 ou 1.50`)), r.pendencias.join(' | '))
+  }
+})
+
 test('separar tira os campos com _ e o resumo mostra o SKU por gerar', () => {
   const { payload, pendencias } = montarPayload({ copy, decisao, linha, config, categoriaId: 123, modalidade: 'classico' })
   const { corpo, aux } = separar(payload)
@@ -476,7 +513,7 @@ test('--categorias testa a ligacao sem exigir a configuracao da /mercado-livre',
   // projeto sem .env e sem _contexto: o RAIZ dos scripts copiados e a pasta temporaria
   const raiz = mkdtempSync(join(tmpdir(), 'cadastrar-categorias-'))
   try {
-    for (const s of ['cadastrar-bling', 'mercado-livre', 'conectar']) cpSync(join(skills, s), join(raiz, '.claude', 'skills', s), { recursive: true })
+    for (const s of ['cadastrar-bling', 'mercado-livre', 'conectar', 'humanizar']) cpSync(join(skills, s), join(raiz, '.claude', 'skills', s), { recursive: true })
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('BLING_')))
     const r = spawnSync(process.execPath, [join(raiz, '.claude', 'skills', 'cadastrar-bling', 'scripts', 'cadastrar.mjs'), '--categorias'], { cwd: raiz, env, encoding: 'utf8' })
     assert.equal(r.status, 1, r.stderr)

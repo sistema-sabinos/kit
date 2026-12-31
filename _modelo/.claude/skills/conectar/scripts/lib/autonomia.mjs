@@ -49,10 +49,17 @@ export const PERIODOS_AUTONOMIA = ['dia', 'semana', 'mes']
 const CAMPOS = new Set(['area', 'pode', 'teto', 'por_vez', 'definido_em', 'definido_por', 'frase'])
 
 const problema = (area, codigo, mensagem) => ({ area, codigo, mensagem })
+// 5.118: "1.500" tanto pode ser mil e quinhentos quanto um e meio, e permissao de gasto nao se adivinha: a area cai, e
+// o recado mostra os dois jeitos de escrever. Centavo de dolar (0.035) segue valendo
+const DUBIO = /^([1-9]\d{0,2})[.,](\d{3})$/
 const numero = (s) => {
   if (!/^\d+(?:[.,]\d+)?$/.test(s)) return null
-  const n = Number(s.replace(',', '.'))
+  const n = DUBIO.test(s) ? NaN : Number(s.replace(',', '.'))
   return Number.isFinite(n) ? n : null
+}
+const doisJeitos = (s) => {
+  const [, inteiro, tres] = String(s ?? '').match(DUBIO) || []
+  return tres ? `; "${s}" da pra ler de dois jeitos: escreva ${inteiro}${tres} ou ${Number(`${inteiro}.${tres}`).toFixed(2)}` : ''
 }
 function dataReal(s) {
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/)
@@ -89,7 +96,7 @@ function validar(reg) {
     const periodo = m && m[3].toLowerCase()
     const moedas = area === 'gasto-ia' ? ['USD'] : ['BRL']
     if (!m || valor === null || !(valor > 0) || !moedas.includes(moeda) || !PERIODOS_AUTONOMIA.includes(periodo)) {
-      return { erro: problema(area, 'teto-invalido', `o teto da area ${area} precisa ser "valor moeda periodo" (ex.: 20 USD mes; moeda ${moedas.join(' ou ')}, periodo ${PERIODOS_AUTONOMIA.join(', ')}), e veio "${reg.teto}"`) }
+      return { erro: problema(area, 'teto-invalido', `o teto da area ${area} precisa ser "valor moeda periodo" (ex.: 20 USD mes; moeda ${moedas.join(' ou ')}, periodo ${PERIODOS_AUTONOMIA.join(', ')}), e veio "${reg.teto}"${doisJeitos(m?.[1])}`) }
     }
     teto = { valor, moeda, periodo }
   }
@@ -101,7 +108,7 @@ function validar(reg) {
     if (!dinheiro) return { erro: problema(area, 'por-vez-fora-de-dinheiro', `a area ${area} nao e de dinheiro e nao leva por_vez`) }
     por_vez = numero(reg.por_vez.trim())
     if (por_vez === null || !(por_vez > 0)) {
-      return { erro: problema(area, 'por-vez-invalido', `o por_vez da area ${area} precisa ser um numero maior que zero, e veio "${reg.por_vez}"`) }
+      return { erro: problema(area, 'por-vez-invalido', `o por_vez da area ${area} precisa ser um numero maior que zero, e veio "${reg.por_vez}"${doisJeitos(reg.por_vez.trim())}`) }
     }
     if (teto && por_vez > teto.valor) {
       return { erro: problema(area, 'por-vez-acima-do-teto', `o por_vez (${por_vez}) da area ${area} passa do teto (${teto.valor} ${teto.moeda})`) }

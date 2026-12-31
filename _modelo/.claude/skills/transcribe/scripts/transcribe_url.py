@@ -5,7 +5,7 @@ Downloads audio-only, transcribes with faster-whisper, prints transcript to stdo
 Supports YouTube, Instagram, X/Twitter, TikTok, Facebook, Vimeo, and 1000+ sites.
 
 Usage:
-    python3 transcribe_url.py <url> [--model medium] [--timestamps]
+    python3 transcribe_url.py <url> [--model medium] [--timestamps] [--sem-filtro]
 """
 
 import json
@@ -113,12 +113,14 @@ def download_audio(url: str, output_dir: str) -> tuple[str, dict]:
         return audio_path, info
 
 
-def transcribe_audio(audio_path: str, model_size: str) -> tuple[list, dict]:
+def transcribe_audio(audio_path: str, model_size: str, filtro: bool) -> tuple[list, dict]:
     """Transcribe audio file with faster-whisper. Returns (segments, info)."""
     from faster_whisper import WhisperModel
 
     model = WhisperModel(model_size, device="cpu", compute_type="int8")
-    segments_iter, info = model.transcribe(audio_path, beam_size=5)
+    # sem o filtro de fala, silencio e musica levam minutos e voltam como frase que ninguem disse. O start de
+    # cada trecho continua contado no video inteiro: e por ele que a /aprender-curso cita o minuto
+    segments_iter, info = model.transcribe(audio_path, beam_size=5, vad_filter=filtro)
 
     segments = []
     for segment in segments_iter:
@@ -142,7 +144,7 @@ def main():
             pass
 
     if len(sys.argv) < 2:
-        print("Usage: python3 transcribe_url.py <url> [--model medium] [--timestamps]")
+        print("Usage: python3 transcribe_url.py <url> [--model medium] [--timestamps] [--sem-filtro]")
         sys.exit(1)
 
     url = sys.argv[1]
@@ -157,6 +159,8 @@ def main():
             model_size = args[idx + 1]
     if "--timestamps" in args:
         show_timestamps = True
+    # voz muito baixa o filtro toma por silencio, e o Whisper sem ele ainda entende
+    filtro = "--sem-filtro" not in args
 
     check_dependencies()
 
@@ -177,14 +181,17 @@ def main():
 
         # Transcribe
         print(f"Transcribing with {model_size} model...", file=sys.stderr)
-        segments, trans_info = transcribe_audio(audio_path, model_size)
+        segments, trans_info = transcribe_audio(audio_path, model_size, filtro)
 
         # Print metadata header
         print(f"--- {platform} | {title} | {uploader} | {format_timestamp(duration or trans_info.duration)} ---")
         print()
 
         # Print transcript
-        if show_timestamps:
+        if not segments:
+            # sem isto sairia so o cabecalho; e o mesmo "(sem fala)" que a /atendimento poe no audio do WhatsApp
+            print("(sem fala)")
+        elif show_timestamps:
             for seg in segments:
                 print(f"[{seg['start_formatted']}] {seg['text']}")
         else:
@@ -205,7 +212,14 @@ def main():
 
             print("\n\n".join(paragraphs))
 
-        print(f"\n--- Transcription complete | {len(segments)} segments | Language: {trans_info.language} ---", file=sys.stderr)
+        # sem trecho nenhum a lingua e um chute do Whisper em cima do silencio
+        lingua = f" | Language: {trans_info.language}" if segments else ""
+        print(f"\n--- Transcription complete | {len(segments)} segments{lingua} ---", file=sys.stderr)
+
+        fora = trans_info.duration - trans_info.duration_after_vad
+        if fora >= 1:
+            print(f"Filtro de fala: {format_timestamp(fora)} de {format_timestamp(trans_info.duration)} ficou de fora, porque ele nao ouviu voz ali (silencio, musica, barulho ou voz baixa demais).", file=sys.stderr)
+            print("Se o usuario disser que falta fala, rode de novo com --sem-filtro: escuta o audio inteiro, demora mais e pode inventar frase onde ninguem fala.", file=sys.stderr)
 
     finally:
         # Clean up downloaded audio
